@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AFK · round 3 screens</title>
+<style>
+  body { margin:0; padding:28px; background:#e9ebf2; font-family:Inter,Roboto,system-ui,sans-serif; color:#1b1d26; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  .lead { margin:0 0 26px; color:#555a6e; font-size:14px; }
+  section { margin-bottom:40px; }
+  section h2 { font-size:17px; margin:0 0 4px; }
+  section p.q { margin:0 0 14px; color:#555a6e; font-size:13.5px; }
+  .row { display:flex; gap:26px; flex-wrap:wrap; align-items:flex-start; }
+  .cap { font-size:12.5px; color:#555a6e; text-align:center; margin-top:8px; max-width:300px; }
+  .cap b { color:#1b1d26; }
+
+  .ph { width:300px; height:620px; background:#12141c; color:#e4e6f0; border-radius:28px; border:6px solid #2a2e3d;
+        overflow:hidden; display:flex; flex-direction:column; font-size:13px; position:relative; box-shadow:0 10px 26px rgba(0,0,0,.25); }
+  .ph * { box-sizing:border-box; }
+  .sb { height:24px; flex:none; display:flex; justify-content:space-between; padding:0 16px; font-size:10.5px; color:#9da2b8; align-items:center; }
+  .pad { padding:14px 18px; }
+  .fill { flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px; }
+  .h { font-size:20px; font-weight:500; }
+  .step { display:flex; gap:10px; align-items:flex-start; font-size:13px; line-height:1.4; }
+  .num { width:22px; height:22px; border-radius:11px; background:#263a5e; color:#a8c8ff; font-weight:700; font-size:11px; display:flex; align-items:center; justify-content:center; flex:none; }
+  .code { display:inline-block; margin-top:5px; background:#232633; border-radius:6px; padding:4px 8px; font-family:Consolas,monospace; }
+  .btn { height:46px; border-radius:23px; background:#a8c8ff; color:#0f2547; font-weight:600; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .btn2 { height:40px; border-radius:20px; border:1px solid #4a5064; color:#a8c8ff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:500; }
+  .field { border:1px solid #4a5064; border-radius:6px; padding:11px 12px; color:#9da2b8; font-size:13px; }
+  .field.v { color:#e4e6f0; }
+  .hint { font-size:12px; color:#9da2b8; }
+
+  .bar { display:flex; align-items:center; gap:10px; padding:8px 14px; flex:none; }
+  .bar .t { font-size:16px; font-weight:700; }
+  .bar .sub { font-size:11px; color:#9da2b8; }
+  .sp { flex:1; }
+  .chips { display:flex; gap:6px; padding:4px 14px 10px; flex-wrap:wrap; }
+  .chip { border:1px solid #3a3f52; border-radius:9px; padding:5px 10px; font-size:11.5px; color:#c9cde0; }
+  .chip.on { background:#263a5e; border-color:#263a5e; color:#a8c8ff; }
+  .card { margin:0 12px 10px; border:1px solid #2c3142; border-left:3px solid #e8a27c; border-radius:14px; padding:10px 12px; background:#171a24; }
+  .card .n { font-weight:600; }
+  .card .s { font-size:11.5px; color:#9da2b8; margin-top:3px; }
+  .menu { position:absolute; right:12px; top:62px; width:190px; background:#232633; border-radius:10px; padding:6px 0; box-shadow:0 10px 24px rgba(0,0,0,.5); }
+  .menu div { padding:10px 14px; font-size:13px; }
+  .menu .new { background:#2c3a55; }
+  .menu .new small { display:block; font-size:10.5px; color:#9da2b8; margin-top:2px; }
+  .menu .red { color:#ffb4ab; }
+  .banner { margin:6px 12px 10px; background:#263a5e; color:#d6e3ff; border-radius:12px; padding:10px 12px; font-size:12px; display:flex; align-items:center; gap:10px; }
+  .banner b { display:block; font-size:13px; }
+  .banner .go { margin-left:auto; background:#a8c8ff; color:#0f2547; border-radius:14px; padding:6px 12px; font-weight:600; }
+  .set { padding:0 16px; }
+  .set .g { font-size:11.5px; color:#a8c8ff; margin:14px 0 6px; font-weight:600; }
+  .set .r { padding:10px 0; border-bottom:1px solid #262a38; }
+  .set .r small { display:block; color:#9da2b8; font-size:11px; margin-top:2px; }
+  .set .r.new { background:#1c2638; margin:0 -16px; padding:10px 16px; }
+  .set .red { color:#ffb4ab; }
+
+  .md { padding:6px 14px; line-height:1.45; font-size:12.5px; display:flex; flex-direction:column; gap:8px; overflow:hidden; }
+  .md h3 { margin:6px 0 0; font-size:14.5px; }
+  .md ul { margin:0; padding-left:18px; }
+  .tbl { overflow:hidden; border:1px solid #2c3142; border-radius:8px; }
+  .tbl table { border-collapse:collapse; font-size:11.5px; white-space:nowrap; }
+  .tbl th, .tbl td { padding:6px 9px; border-bottom:1px solid #2c3142; text-align:left; }
+  .tbl th { background:#1c2030; color:#c9cde0; }
+  .tbl tr:last-child td { border-bottom:none; }
+  .scrollhint { font-size:10.5px; color:#9da2b8; text-align:right; }
+</style>
+</head>
+<body>
+<h1>AFK · round 3 screens</h1>
+<p class="lead">Four changes for your OK before I build them. Reply per section: OK, or what to change.</p>
+
+<section>
+  <h2>1 · Pairing: Scan or Type, one at a time</h2>
+  <p class="q">The second button swaps the whole bottom half. It is centred and looks like a button.</p>
+  <div class="row">
+    <div>
+      <div class="ph"><div class="sb"><span>7:46</span><span>84%</span></div>
+        <div class="pad fill">
+          <div class="h">Pair with your laptop</div>
+          <div class="step"><span class="num">1</span><span>Install Tailscale on the laptop and on this phone, and sign in to the same account on both.</span></div>
+          <div class="step"><span class="num">2</span><span>On the laptop, open a terminal and run:<br><span class="code">afk pair</span></span></div>
+          <div class="step"><span class="num">3</span><span>Scan the QR code it shows.</span></div>
+          <div class="btn">Scan QR code</div>
+          <div class="btn2">Type the details instead</div>
+        </div>
+      </div>
+      <div class="cap"><b>Scan</b> (default)</div>
+    </div>
+    <div>
+      <div class="ph"><div class="sb"><span>7:47</span><span>84%</span></div>
+        <div class="pad fill">
+          <div class="h">Pair with your laptop</div>
+          <div class="step"><span class="num">1</span><span>Install Tailscale on the laptop and on this phone, and sign in to the same account on both.</span></div>
+          <div class="step"><span class="num">2</span><span>On the laptop, open a terminal and run:<br><span class="code">afk pair</span></span></div>
+          <div class="step"><span class="num">3</span><span>Type the host, port and token it prints.</span></div>
+          <div class="field">Host</div>
+          <div class="field v">2350</div>
+          <div class="field">Token</div>
+          <div class="btn">Connect</div>
+          <div class="btn2">Scan QR code instead</div>
+        </div>
+      </div>
+      <div class="cap"><b>Type</b>: step 3 changes, Connect takes Scan's place</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>2 · Hide one session from the phone</h2>
+  <p class="q">The agent keeps running on the laptop. Hidden sessions sit behind a "Hidden" chip, which only shows when something is hidden.</p>
+  <div class="row">
+    <div>
+      <div class="ph"><div class="sb"><span>12:37</span><span>54%</span></div>
+        <div class="bar"><span>←</span><div><div class="t">web-app</div><div class="sub">● Claude · idle</div></div><span class="sp"></span><span>⋮</span></div>
+        <div class="menu">
+          <div>Rename</div>
+          <div>Mute</div>
+          <div class="new">Hide from phone<small>Keeps running on the laptop</small></div>
+          <div class="red">Kill</div>
+          <div>Copy attach command</div>
+        </div>
+      </div>
+      <div class="cap"><b>Session menu</b>: new item above Kill</div>
+    </div>
+    <div>
+      <div class="ph"><div class="sb"><span>12:38</span><span>54%</span></div>
+        <div class="bar"><span class="t" style="font-size:20px">Sessions</span><span class="sp"></span><span>⚙</span></div>
+        <div class="chips"><span class="chip on">All</span><span class="chip">Needs you · 0</span><span class="chip">Working · 1</span><span class="chip">Hidden · 1</span></div>
+        <div class="card"><div class="n">api-server</div><div class="s">Claude · working</div></div>
+      </div>
+      <div class="cap"><b>List</b>: Hidden chip shows them; there, the menu says "Show on phone"</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>3 · Disconnect the phone (laptop keeps going)</h2>
+  <p class="q">Not Unpair. No connection and no notifications until you tap Connect. Nothing on the laptop stops.</p>
+  <div class="row">
+    <div>
+      <div class="ph"><div class="sb"><span>12:40</span><span>54%</span></div>
+        <div class="bar"><span>←</span><span class="t">Settings</span></div>
+        <div class="set">
+          <div class="g">Laptop</div>
+          <div class="r">My laptop<small>Connected · tap to rename</small></div>
+          <div class="r">Keep laptop awake while agents work<small>Off</small></div>
+          <div class="r new">Disconnect this phone<small>Agents keep running. Connect again any time.</small></div>
+          <div class="r red">Unpair<small>Ends every session and stops AFK on the laptop</small></div>
+        </div>
+      </div>
+      <div class="cap"><b>Settings</b>: Disconnect sits above Unpair; Keep awake is off by default</div>
+    </div>
+    <div>
+      <div class="ph"><div class="sb"><span>12:41</span><span>54%</span></div>
+        <div class="bar"><span class="t" style="font-size:20px">Sessions</span><span class="sp"></span><span>⚙</span></div>
+        <div class="banner"><div><b>Disconnected</b>Agents keep running on the laptop</div><span class="go">Connect</span></div>
+        <div class="card"><div class="n">api-server</div><div class="s">Claude · working (last seen)</div></div>
+      </div>
+      <div class="cap"><b>While disconnected</b>: last known list, one tap to come back</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>4 · Chat renders markdown</h2>
+  <p class="q">Headings, numbered lists and tables. A wide table scrolls sideways inside its box.</p>
+  <div class="row">
+    <div>
+      <div class="ph"><div class="sb"><span>12:37</span><span>54%</span></div>
+        <div class="md">
+          <div><b>No, we cannot decide the strip size reliably.</b> The estimator types the two numbers by hand.</div>
+          <h3>How they decide it</h3>
+          <ul><li><b>Typed by hand.</b> No formula behind them.</li><li><b>A drawing decision.</b> It depends on how parts fit.</li></ul>
+          <h3>How close our guess is</h3>
+          <div class="tbl"><table>
+            <tr><th>Parts per hit</th><th>Within 10 % of theirs</th></tr>
+            <tr><td>One</td><td>24 of 33</td></tr>
+            <tr><td>Two identical</td><td>10 of 36</td></tr>
+            <tr><td>A pair</td><td>27 of 65</td></tr>
+            <tr><td>All</td><td>61 of 134</td></tr>
+          </table></div>
+          <div class="scrollhint">wide tables: swipe sideways →</div>
+        </div>
+      </div>
+      <div class="cap"><b>Chat</b>: the same reply, rendered</div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
