@@ -91,8 +91,7 @@ object Markdown {
             val line = lines[i]
             val fence = FENCE.find(line)
             val heading = HEADING.find(line)
-            val bullet = BULLET.find(line)
-            val numbered = NUMBERED.find(line)
+            val listItem = listItem(line)
             val quoted = QUOTE.find(line)
             val table = if ('|' in line) tableAt(lines, i) else null
             when {
@@ -132,19 +131,12 @@ object Markdown {
                     quote += quoted.groupValues[1]
                 }
 
-                bullet != null || numbered != null -> {
+                listItem != null -> {
                     if (paragraph.isNotEmpty() || quote.isNotEmpty()) flush()
-                    val item = if (bullet != null) {
-                        Item(null, bullet.groupValues[2], level(bullet.groupValues[1]))
-                    } else {
-                        val match = numbered!!
-                        val (indent, number, rest) = match.destructured
-                        Item(number, rest, level(indent))
-                    }
                     // A run is one kind of list; nested items of the other kind start their own.
                     val kind = items.firstOrNull()?.let { it.number != null }
-                    if (kind != null && kind != (item.number != null)) flushItems()
-                    items += item
+                    if (kind != null && kind != (listItem.number != null)) flushItems()
+                    items += listItem
                 }
 
                 else -> {
@@ -156,6 +148,17 @@ object Markdown {
         }
         flush()
         return blocks
+    }
+
+    /** [line] as a bullet or numbered item, or null when it is neither. */
+    private fun listItem(line: String): Item? {
+        BULLET.find(line)?.let {
+            val (indent, rest) = it.destructured
+            return Item(null, rest, level(indent))
+        }
+        val numbered = NUMBERED.find(line) ?: return null
+        val (indent, number, rest) = numbered.destructured
+        return Item(number, rest, level(indent))
     }
 
     /** A list item's nesting from its [indent]; a tab counts as one level. */
