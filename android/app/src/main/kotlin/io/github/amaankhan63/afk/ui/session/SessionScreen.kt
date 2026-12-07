@@ -35,9 +35,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.ui.session.chat.ChatTab
@@ -114,8 +117,11 @@ fun SessionScreen(
     // Killed or deleted: back to the list.
     LaunchedEffect(viewModel) { viewModel.closed.collect { back() } }
     // Ended on the laptop: nothing can be done in it from here, and the list no longer has it.
+    // Once the screen is in front: back from a screen in the background does nothing.
     val ended = session?.state == SessionState.ended
-    LaunchedEffect(ended) { if (ended) back() }
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val inFront = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    LaunchedEffect(ended, inFront) { if (ended && inFront) back() }
     LaunchedEffect(chatError, hasChat) {
         val error = chatError
         if (hasChat && error != null) {
@@ -169,10 +175,11 @@ fun SessionScreen(
                 onCopied = { scope.launch { snackbar.showSnackbar("Copied") } },
                 muted = sessionId in settings.mutedSessions,
                 onMute = { appSettings.setMuted(sessionId, it) },
-                // Out of the phone's list, so back to it: the session runs on, unseen.
-                onHide = {
-                    appSettings.setHidden(sessionId, true)
-                    onBack()
+                hidden = sessionId in settings.hiddenSessions,
+                // Hidden, it is out of the phone's list, so back to it: the session runs on.
+                onHide = { hide ->
+                    appSettings.setHidden(sessionId, hide)
+                    if (hide) onBack()
                 },
                 onDelete = viewModel::kill
             )
