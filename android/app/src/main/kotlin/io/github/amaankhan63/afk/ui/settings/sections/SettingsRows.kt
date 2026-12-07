@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -57,12 +59,16 @@ internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() ->
     }
 }
 
-/** A row of a [SettingsGroup]: [title], an optional [note] under it, and [trailing] at its end. */
+/**
+ * A row of a [SettingsGroup]: [title], in [titleColor] when given, an optional [note] under it,
+ * and [trailing] at its end.
+ */
 @Composable
 internal fun SettingRow(
     title: String,
     modifier: Modifier = Modifier,
     note: String? = null,
+    titleColor: Color = Color.Unspecified,
     trailing: @Composable () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
@@ -76,7 +82,11 @@ internal fun SettingRow(
     ) {
         Column(Modifier.weight(1f)) {
             val type = MaterialTheme.typography
-            Text(title, style = type.bodyMedium, color = colors.onSurface)
+            Text(
+                title,
+                style = type.bodyMedium,
+                color = titleColor.takeOrElse { colors.onSurface }
+            )
             if (note != null) Text(note, style = type.bodySmall, color = colors.onSurfaceVariant)
         }
         trailing()

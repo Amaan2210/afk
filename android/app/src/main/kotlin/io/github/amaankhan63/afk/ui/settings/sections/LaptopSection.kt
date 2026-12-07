@@ -1,15 +1,10 @@
 package io.github.amaankhan63.afk.ui.settings.sections
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import io.github.amaankhan63.afk.ui.components.Dot
 import io.github.amaankhan63.afk.ui.settings.SettingsUiState
 import io.github.amaankhan63.afk.ui.theme.LocalAfkPalette
@@ -68,13 +63,13 @@ internal fun LaptopSection(
             modifier = Modifier.clickable(role = Role.Button) { onDisconnect(!disconnected) }
         )
         RowDivider()
-        TextButton(
-            onClick = onUnpair,
-            modifier = Modifier.padding(horizontal = 4.dp),
-            colors = ButtonDefaults.textButtonColors(contentColor = colors.error)
-        ) {
-            Text("Unpair")
-        }
+        // Set apart from Disconnect: this one does stop everything on the laptop.
+        SettingRow(
+            title = "Unpair",
+            note = "Ends every session and stops AFK on the laptop",
+            titleColor = colors.error,
+            modifier = Modifier.clickable(role = Role.Button, onClick = onUnpair)
+        )
     }
 }
 

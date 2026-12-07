@@ -184,7 +184,8 @@ fun SessionsScreen(
                         onLongClick = { actionsFor = session.id },
                         workingSince = state.workingSince[session.id],
                         now = now,
-                        muted = session.id in muted
+                        muted = session.id in muted,
+                        lastSeen = disconnected
                     )
                 }
             }
