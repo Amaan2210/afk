@@ -76,6 +76,38 @@ describe("SessionProcess", () => {
     expect(screen()).toContain("line-29");
   });
 
+  describe("snapshot mouse modes", () => {
+    const modesOf = async (output: string) => {
+      const { p, fake } = start();
+      fake.emitData(output);
+      await settle();
+      return p.snapshot().data.toString();
+    };
+
+    it("turns on every tracking level up to the program's, for terminals that lack the top one", async () => {
+      // Claude Code asks for all motion (1003) in SGR (1006); Termux knows 1000 and 1002 only.
+      const screen = await modesOf("\x1b[?1049h\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006hx");
+      for (const mode of ["?1000h", "?1002h", "?1003h", "?1006h"]) {
+        expect(screen).toContain(`\x1b[${mode}`);
+      }
+      // After the alternate screen: entering it later would not undo them, but order is kept.
+      expect(screen.indexOf("\x1b[?1006h")).toBeGreaterThan(screen.indexOf("\x1b[?1049h"));
+    });
+
+    it("keeps button-event tracking without all-motion and SGR when the program did not ask", async () => {
+      const screen = await modesOf("\x1b[?1002hx");
+      expect(screen).toContain("\x1b[?1000h");
+      expect(screen).toContain("\x1b[?1002h");
+      expect(screen).not.toContain("\x1b[?1003h");
+      expect(screen).not.toContain("\x1b[?1006h");
+    });
+
+    it("adds no mouse mode when the program asked for none", async () => {
+      const screen = await modesOf("plain");
+      for (const mode of [1000, 1002, 1003, 1006]) expect(screen).not.toContain(`\x1b[?${mode}h`);
+    });
+  });
+
   it("snapshot reflects the latest resize", () => {
     const { p, fake } = start();
     p.resize(100, 30);
