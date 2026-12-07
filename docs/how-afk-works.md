@@ -50,9 +50,14 @@ If the app is not connected, Unpair only makes the app forget the laptop.
 - The phone and the laptop window show the same terminal.
 - While the phone shows a session's terminal, Claude's own status line is hidden there. The
   app's strip shows the same facts.
-- Keep-awake holds the laptop awake while an agent works, and lets go about 10 minutes after
-  the last agent stops. You can change that time.
+- Keep-awake, when you turn it on (it is off by default), holds the laptop awake while an agent
+  works, and lets go about 10 minutes after the last agent stops. You can change that time.
 - A muted session sends no notifications. Mute is kept on the phone.
+- A hidden session leaves the phone's list and sends no notifications; it keeps running on the
+  laptop. The Hidden chip lists it, to show it again.
+- Disconnect this phone (Settings) stops the phone's connection and notifications, also after a
+  restart, and leaves every session running. Connect brings them back. A phone that drops off on
+  its own (Tailscale off, app closed) ends nothing either.
 
 ## 7. Ending a session
 
@@ -63,11 +68,12 @@ A session ends when:
 - you kill it (`afk kill`, or Kill in the app),
 - AFK stops.
 
-Ended Claude and Codex sessions stay listed for 24 hours so they can be resumed. **Delete**
-removes one sooner. Ended shell sessions are removed at once.
+An ended session leaves the phone's list, and a phone showing it goes back to the list. The
+laptop keeps ended Claude and Codex sessions for 24 hours. Ended shell sessions are removed at
+once.
 
 ## 8. Resuming
 
-- Resume starts a new session in the same folder, on the same conversation, and opens a window
-  for it on the laptop.
-- It takes the ended session's place in the list and keeps its name.
+- The phone does not resume ended sessions: they leave its list (owner's choice, 2026-12-07).
+- To go on with a conversation, start it again on the laptop through AFK, for example
+  `afk claude --resume` or `afk codex resume`. It shows on the phone like any new session.

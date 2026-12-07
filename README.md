@@ -102,7 +102,7 @@ afk service start       # start it by hand
 ```
 
 Session names are unique among live sessions: a second session in the same folder is `name-2`,
-then `name-3`. Ended sessions keep their name and stay listed for 24 hours, then are removed.
+then `name-3`. Ended sessions keep their name for 24 hours, then are removed.
 
 `afk ls`, `afk kill`, `afk attach` and `afk devices` do not start AFK: when it is not running
 they print a hint and exit 2; other failures exit 1. Only the daemon creates the configuration and
@@ -148,22 +148,24 @@ goes back to the pairing screen by itself.
 
 - **Sessions:** every session on the laptop, updated live, with the sessions that need you first.
   Search by name, folder or branch, and filter by state or agent. The strip at the top shows the
-  laptop's name, RAM and CPU. Long-press a session to rename it, mute its notifications, kill
-  it, or resume or delete an ended one. While the connection is down, a banner at the top of
-  every screen says so and the last known list stays usable.
+  laptop's name, RAM and CPU. Long-press a session to rename it, mute its notifications, hide
+  it from the phone (it keeps running on the laptop) or kill it. Ended sessions leave the list.
+  While the connection is down, a banner at the top of every screen says so and the last known
+  list stays usable.
 - **Terminal:** the session's real terminal, the same screen as the laptop window. Tap it and
   type: there is no separate text box. A key bar adds Esc, Tab, Ctrl and the arrows; pinch to
   zoom, long-press to copy and paste. While the phone shows the terminal, Claude's own status
-  line is hidden, since the app's strip shows the same.
+  line is hidden, since the app's strip shows the same. Codex sessions start without Codex's
+  status line, on the laptop too.
 - **Chat:** the agent's conversation as messages, tool calls and sub-agents, with a text box to
-  send the next prompt. Tap a sub-agent to open its thread. A plain shell has no chat.
+  send the next prompt. Markdown renders: headings, lists, quotes, code and tables. Tap a sub-agent to open its thread. A plain shell has no chat.
 - **Status strip:** the model, thinking level, context, cost and more, under the tabs.
-- **Questions:** when an agent asks a question or for permission, a card shows the choices, in
-  the chat and under the terminal. Tap one to answer, or **Other…** in the chat to type one.
+- **Questions:** when an agent asks a question or for permission, a card in the chat shows the
+  choices. Tap one to answer, or **Other…** to type one. The terminal shows the agent's own.
 - **New session:** pick a folder on the laptop, a name if you want one, the agent (Claude, Codex
   or a plain shell), its flags and an optional first prompt. Its window opens on the laptop.
-- **Settings:** the laptop's name and connection, keeping the laptop awake while agents work,
-  unpairing, which notifications to get and their sound, the terminal's font size, key bar and
+- **Settings:** the laptop's name and connection, keeping the laptop awake while agents work
+  (off by default), disconnecting the phone while every agent keeps running, unpairing, which notifications to get and their sound, the terminal's font size, key bar and
   swipe between tabs, the theme, the status strip's chips, and the licences.
 
 ### Notifications
@@ -201,8 +203,8 @@ Captured on a phone in Aurora, dark mode.
 - The daemon is Windows-only for now: it depends on ConPTY and a Windows keep-awake request. The
   CLI and the tests also run on Linux in CI, but the product targets Windows 11.
 - Stopping or restarting the daemon ends every session and clears the list. While the daemon keeps
-  running, ended Claude and Codex sessions stay listed for 24 hours (the retention setting) so they
-  can be resumed from the phone. Ended shell sessions are removed at once.
+  running, ended Claude and Codex sessions are kept for 24 hours (the retention setting); the
+  phone does not list them. Ended shell sessions are removed at once.
 - The Codex chat view is thinner than Claude's.
 - A free-text answer to a multi-select question is refused; use the terminal view for that.
 - Codex approval prompts are not detected: a Codex session waiting for an approval still shows as
