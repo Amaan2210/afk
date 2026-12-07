@@ -22,6 +22,7 @@ fun session(
     kind: SessionKind = SessionKind.claude,
     state: SessionState = SessionState.idle,
     lastActivityAt: String = "2026-10-30T10:00:00.000Z",
+    createdAt: String = "2026-10-30T09:00:00.000Z",
     gitBranch: String? = null,
     lastMessage: String? = null
 ) = Session(
@@ -30,7 +31,7 @@ fun session(
     cwd = cwd,
     kind = kind,
     state = state,
-    createdAt = "2026-10-30T09:00:00.000Z",
+    createdAt = createdAt,
     lastActivityAt = lastActivityAt,
     gitBranch = gitBranch,
     lastMessage = lastMessage

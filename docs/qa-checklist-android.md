@@ -42,8 +42,10 @@ bug.
 - [ ] Scan a QR code that is not from `afk pair`, for example any website's code. The app says
       "That QR code is not an AFK pairing code".
 - [ ] Pair by hand: unpair first (see Settings below), run `afk pair` again, tap **Type the
-      details instead**, and type the host, port and token it prints. Tap **Connect**: the
-      sessions list opens.
+      details instead** (a centred button under Scan). The fields replace the Scan button, step
+      3 says to type the values, and **Connect** sits where Scan was. **Scan QR code instead**
+      brings Scan back. Type the host, port and token it prints, tap **Connect**: the sessions
+      list opens.
 - [ ] Pair by hand with a wrong token, then tap **Connect**. The app says "Token rejected".
 - [ ] Pair by hand with port `70000`, then tap **Connect**. The app says
       "Port must be 1–65535".
@@ -55,20 +57,24 @@ bug.
 - [ ] The strip at the top shows the laptop's name, its RAM bar and its CPU %, and they change
       over time.
 - [ ] The list updates live. Start `afk shell` on the laptop: the new card appears within a
-      second or two. Start `afk claude`, then end it with `afk kill <name>`: its card shows
-      "Ended".
+      second or two. Start `afk claude`, then end it with `afk kill <name>`: its card leaves
+      the list.
 - [ ] Each card's state, age and last message follow the agent. Give the Claude session a
       prompt: its card reads "Working · …", then "Finished".
 - [ ] Search for part of a session name, a folder or a branch. Only matching cards stay.
 - [ ] The state chips (All, Needs you, Working, Done) and the agent chips filter the list. The
       counts on the state chips do not change when you filter.
-- [ ] Long-press a running card: the sheet offers Rename, Mute notifications and Kill. Rename
-      shows the current name. Kill asks first.
-- [ ] Long-press an ended Claude or Codex card: the sheet offers Rename, Resume and Delete.
-      Resume opens the new session, which takes the ended one's place. Delete removes the card.
+- [ ] Long-press a running card: the sheet offers Rename, Mute notifications, Hide from phone
+      and Kill. Rename shows the current name. Kill asks first.
+- [ ] Hide from phone: the card leaves the list, a **Hidden · 1** chip appears, and the session
+      sends no notification. On the laptop it keeps running. Tap **Hidden**: the card is there,
+      and its long press and ⋮ menu say **Show on phone**. Show it: it is back in All, and the
+      Hidden chip goes once nothing is hidden. Hide also works from the session's ⋮ menu, and
+      takes you back to the list.
 - [ ] Mute a session. Its card shows "Muted", and it sends no notification when it needs you or
       finishes. Other sessions still notify. Unmute it: its notifications are back.
-- [ ] End a shell session (`afk kill <name>`). Its card disappears: a shell cannot be resumed.
+- [ ] End a session while it is open on the phone (`afk kill <name>` on the laptop). The phone
+      goes back to the list, where the card is gone.
 - [ ] Double-tap a card quickly. The session opens once, and Back returns to the list in one
       press.
 - [ ] Compare the list with `docs/design/mockups/01-core-screens.html` (spacing, colours,
@@ -117,8 +123,14 @@ ask me which of three colours I like". To get a permission prompt, start `afk cl
 - [ ] While the phone shows a Claude session's terminal, Claude's own status line (the last
       lines under its input box) is not drawn. Leave the session on the phone: the laptop
       window shows it again after Claude's next update.
-- [ ] When Claude asks a question, a card with its options shows under the terminal. Tap an
-      option: Claude takes the answer, and the card goes.
+- [ ] When Claude asks a question, it shows once, in the terminal: there is no card under it.
+      Answer with the arrows and Enter on the key bar.
+- [ ] Freeze check: in Claude's terminal, swipe to scroll Claude's view. Leave the app for
+      another, come back: swiping still scrolls. Do the same from the Chat tab, then switch to
+      Terminal: swiping still scrolls, with no rotation or keyboard needed.
+- [ ] Open a Codex session's terminal. Codex's three status lines (model, usage, context) are
+      gone; one short hint line stays. While Codex works on its first prompt, the title and the
+      card say "working", not "finished".
 - [ ] Open a shell session. It has no Terminal and Chat tabs, only the terminal.
 - [ ] Swipe up and down on Claude's screen, leave the app and come back. Claude's input box
       stays empty: no old prompt returns to it.
@@ -171,6 +183,10 @@ ask me which of three colours I like". To get a permission prompt, start `afk cl
       text matches what you selected.
 - [ ] When Claude asks a question, the chat shows a question card. Tap an option: Claude gets
       that answer.
+- [ ] Ask Claude for a reply with a `##` heading, a numbered list, a nested bullet, a `>` quote
+      and a table of three columns. Chat shows a bold heading, the numbers, the nested item set
+      in, a quote with a bar on its left, and a bordered table with a shaded header row. A
+      table wider than the screen scrolls sideways inside its box.
 - [ ] A multi-select question shows checkbox rows and **Confirm**. Tick two, confirm: Claude
       gets both.
 - [ ] While a multi-select question is pending, type something in the composer and tap Send.
@@ -210,7 +226,6 @@ ask me which of three colours I like". To get a permission prompt, start `afk cl
 - [ ] Tap the "Connected to …" notification while the app is in the background. The app comes
       to the front, and Back leaves it: there is no second copy of the app behind it.
 - [ ] Unpair, pair again inside the app, then tap a session notification. The session opens.
-- [ ] In a session's ⋮ menu, tap **Resume** on an ended agent session. The new session opens.
 - [ ] Double-tap a Back arrow quickly. You go back one screen, and the app does not end up on a
       blank screen.
 
@@ -237,11 +252,19 @@ ask me which of three colours I like". To get a permission prompt, start `afk cl
 - [ ] Settings → Laptop shows the laptop's name and "Connected · <address>". Tap the row, type
       a name and save: Settings and the strip on the sessions list show the new name. Save an
       empty name: the computer's own name is back.
-- [ ] Turn on **Keep laptop awake while agents work** while an agent is working. On the laptop,
+- [ ] **Keep laptop awake while agents work** is off on a new install. Turn it on while an agent
+      is working. On the laptop,
       in an administrator PowerShell, `powercfg /requests` lists the daemon (`node.exe`) under
       SYSTEM: the laptop reports keep-awake as active. Turn the switch off: the entry goes away.
       Under the switch the app says "Keeping the laptop awake now" while an agent works, and
       "Waiting for an agent to start working" while none does.
+- [ ] Settings → Laptop → **Disconnect this phone**. The "Connected to …" notification goes,
+      and no session notifies. The sessions list shows a **Disconnected** banner with
+      **Connect**, and each card's state ends with "· last seen". On the laptop every session
+      keeps running (`afk ls`). Close the app and restart the phone: it stays disconnected.
+      Tap **Connect**: the notification and live list are back. The Settings row reads
+      **Connect this phone** while disconnected.
+- [ ] Unpair's row says it ends every session and stops AFK on the laptop.
 - [ ] Turn off the phone's Wi-Fi and mobile data. The keep-awake switch greys out within a
       few seconds, without a tap, until the connection is back.
 - [ ] Settings → Notifications → **Sound and vibration** opens Android's notification settings
@@ -318,15 +341,13 @@ ask me which of three colours I like". To get a permission prompt, start `afk cl
 - [ ] On the laptop, run `afk shell` in a folder, then close its window with the X button. The
       session ends: its card leaves the app, and `afk ls` no longer lists it.
 - [ ] Run `afk claude`, then `afk attach <name>` in a second window. Both show the same screen.
-      Close one window: the session keeps running. Close the other: it ends, and its card shows
-      "Ended".
+      Close one window: the session keeps running. Close the other: it ends, and its card leaves
+      the list.
 - [ ] Open a running session on the phone and type a command in the Terminal tab. The laptop
       window shows the same screen, including what you typed on the phone.
 - [ ] Kill a session from the phone (long-press → Kill, then confirm). Its laptop window closes.
-- [ ] In a Claude session, quit Claude (`/exit`). The session ends and its window closes. The
-      app shows it as "Ended", with Resume.
-- [ ] Resume it from the phone. A window opens on the laptop, on the same conversation, and the
-      list shows one session with that name, not two.
+- [ ] In a Claude session, quit Claude (`/exit`). The session ends and its window closes. Its
+      card leaves the app's list.
 - [ ] Turn on airplane mode on the phone for a minute, then turn it off during a running
       session. The session keeps running on the laptop. The phone reconnects and shows the
       current screen, with no second session created.

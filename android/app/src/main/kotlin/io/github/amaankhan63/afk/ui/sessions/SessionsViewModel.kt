@@ -7,12 +7,14 @@ import io.github.amaankhan63.afk.data.connection.ConnectionState
 import io.github.amaankhan63.afk.data.pairing.PairingStore
 import io.github.amaankhan63.afk.data.protocol.AfkError
 import io.github.amaankhan63.afk.data.protocol.Session
+import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.data.protocol.Stats
 import io.github.amaankhan63.afk.data.sessions.SessionFilter
 import io.github.amaankhan63.afk.data.sessions.SessionOrder
 import io.github.amaankhan63.afk.data.sessions.SessionSearch
 import io.github.amaankhan63.afk.data.sessions.SessionsRepository
 import io.github.amaankhan63.afk.data.sessions.StateFilter
+import io.github.amaankhan63.afk.data.settings.AppSettingsStore
 import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -35,7 +37,9 @@ import kotlinx.coroutines.launch
  * every session per state chip, whatever the filter and query; [hostname] is the name the owner
  * gave the laptop in Settings, else the laptop's own from the latest `hello`; [workingSince]
  * holds, per working session id, when it started working ([SessionsRepository.workingSince]);
- * [allSessions] is every session, unfiltered, as the repository lists them;
+ * [allSessions] is every session, unfiltered, as the repository lists them. Ended sessions are
+ * never listed or counted: nothing can be done in one from the phone. [hidden] holds the ids of the
+ * sessions hidden from the phone, which only the Hidden chip lists;
  * [pairingHost] is the host the app was paired with.
  */
 data class SessionsUiState(
@@ -48,19 +52,26 @@ data class SessionsUiState(
     val connection: ConnectionState = ConnectionState.Disconnected,
     val workingSince: Map<String, Instant> = emptyMap(),
     val allSessions: List<Session> = emptyList(),
-    val pairingHost: String? = null
+    val pairingHost: String? = null,
+    val hidden: Set<String> = emptySet()
 )
 
 /** The sessions list as the screen filters and searches it, and the actions of its cards. */
 @HiltViewModel
 class SessionsViewModel internal constructor(
     private val repo: SessionsRepository,
-    pairingHost: Flow<String?> = flowOf(null)
+    pairingHost: Flow<String?> = flowOf(null),
+    hiddenIds: Flow<Set<String>> = flowOf(emptySet())
 ) : ViewModel() {
-    @Inject constructor(repo: SessionsRepository, pairingStore: PairingStore) : this(
+    @Inject constructor(
+        repo: SessionsRepository,
+        pairingStore: PairingStore,
+        settingsStore: AppSettingsStore
+    ) : this(
         repo,
         // A pairing that cannot be read leaves the banner to say "the laptop".
-        pairingStore.pairing.catch { emit(null) }.map { it?.host }
+        pairingStore.pairing.catch { emit(null) }.map { it?.host },
+        settingsStore.settings.map { it.hiddenSessions }
     )
 
     private val query = MutableStateFlow("")
@@ -75,6 +86,9 @@ class SessionsViewModel internal constructor(
     // Eager, so the list never waits on the first read of the pairing.
     private val pairedHost: StateFlow<String?> =
         pairingHost.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val hidden: StateFlow<Set<String>> =
+        hiddenIds.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     // Buffered for the one screen that collects them, also across a rotation and while it shows
     // an earlier one.
@@ -92,14 +106,14 @@ class SessionsViewModel internal constructor(
 
     val ui: StateFlow<SessionsUiState> = combine(
         combine(repo.sessions, repo.workingSince, ::Pair),
-        combine(query, filter, ::Pair),
+        combine(query, filter, hidden, ::Triple),
         repo.stats,
         repo.connection,
         combine(hostname, repo.daemonSettings, pairedHost) { host, settings, paired ->
             (settings?.laptopName ?: host) to paired
         }
-    ) { (all, since), (q, f), stats, connection, (host, paired) ->
-        uiState(all, since, q, f, stats, connection, host, paired)
+    ) { (all, since), (q, f, hid), stats, connection, (host, paired) ->
+        uiState(all, since, q, f, stats, connection, host, paired, hid)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -113,7 +127,8 @@ class SessionsViewModel internal constructor(
             stats = repo.stats.value,
             connection = repo.connection.value,
             host = repo.daemonSettings.value?.laptopName ?: repo.connection.value.hostname(),
-            paired = pairedHost.value
+            paired = pairedHost.value,
+            hid = hidden.value
         )
     )
 
@@ -153,7 +168,10 @@ class SessionsViewModel internal constructor(
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
 
-        /** The screen's state from each source it combines; [q] is the query, [f] the filter. */
+        /**
+         * The screen's state from each source it combines; [q] is the query, [f] the filter, [hid]
+         * the hidden sessions' ids.
+         */
         fun uiState(
             all: List<Session>,
             since: Map<String, Instant>,
@@ -162,23 +180,30 @@ class SessionsViewModel internal constructor(
             stats: Stats?,
             connection: ConnectionState,
             host: String?,
-            paired: String?
-        ) = SessionsUiState(
-            sessions = SessionOrder.sorted(
-                all.filter(f::accepts).filter { SessionSearch.matches(it, q) }
-            ),
-            query = q,
-            filter = f,
-            counts = StateFilter.entries.associateWith { state ->
-                all.count(SessionFilter(state)::accepts)
-            },
-            stats = stats,
-            hostname = host,
-            connection = connection,
-            workingSince = since,
-            allSessions = all,
-            pairingHost = paired
-        )
+            paired: String?,
+            hid: Set<String> = emptySet()
+        ): SessionsUiState {
+            val live = all.filter { it.state != SessionState.ended }
+            val (hiddenOnes, shown) = live.partition { it.id in hid }
+            fun among(state: StateFilter) = if (state == StateFilter.Hidden) hiddenOnes else shown
+            return SessionsUiState(
+                sessions = SessionOrder.sorted(
+                    among(f.state).filter(f::accepts).filter { SessionSearch.matches(it, q) }
+                ),
+                query = q,
+                filter = f,
+                counts = StateFilter.entries.associateWith { state ->
+                    among(state).count(SessionFilter(state)::accepts)
+                },
+                stats = stats,
+                hostname = host,
+                connection = connection,
+                workingSince = since,
+                allSessions = all,
+                pairingHost = paired,
+                hidden = hid
+            )
+        }
 
         /** The laptop's name, from this connection's `hello`, if it is connected. */
         fun ConnectionState.hostname(): String? =

@@ -35,10 +35,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import io.github.amaankhan63.afk.data.protocol.SessionKind
+import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.ui.session.chat.ChatTab
 import io.github.amaankhan63.afk.ui.session.terminal.TerminalTab
 import io.github.amaankhan63.afk.ui.settings.AppSettingsViewModel
@@ -110,8 +114,14 @@ fun SessionScreen(
     }
     LaunchedEffect(viewModel) { viewModel.resumed.collect { openSession(it) } }
     val back by rememberUpdatedState(onBack)
-    // Killed or deleted: back to the list, where an ended card stays for Resume and Delete.
+    // Killed or deleted: back to the list.
     LaunchedEffect(viewModel) { viewModel.closed.collect { back() } }
+    // Ended on the laptop: nothing can be done in it from here, and the list no longer has it.
+    // Once the screen is in front: back from a screen in the background does nothing.
+    val ended = session?.state == SessionState.ended
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val inFront = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    LaunchedEffect(ended, inFront) { if (ended && inFront) back() }
     LaunchedEffect(chatError, hasChat) {
         val error = chatError
         if (hasChat && error != null) {
@@ -165,6 +175,12 @@ fun SessionScreen(
                 onCopied = { scope.launch { snackbar.showSnackbar("Copied") } },
                 muted = sessionId in settings.mutedSessions,
                 onMute = { appSettings.setMuted(sessionId, it) },
+                hidden = sessionId in settings.hiddenSessions,
+                // Hidden, it is out of the phone's list, so back to it: the session runs on.
+                onHide = { hide ->
+                    appSettings.setHidden(sessionId, hide)
+                    if (hide) onBack()
+                },
                 onDelete = viewModel::kill
             )
         },
@@ -198,9 +214,7 @@ fun SessionScreen(
                         onRetry = viewModel::attachTerminal,
                         // A shell's commands are not words: its keys go out as typed.
                         wordSuggestions = settings.wordSuggestions &&
-                            session?.kind != SessionKind.shell,
-                        prompt = session?.pending,
-                        onAnswer = viewModel::answer
+                            session?.kind != SessionKind.shell
                     )
 
                     SessionTab.Chat -> Column {

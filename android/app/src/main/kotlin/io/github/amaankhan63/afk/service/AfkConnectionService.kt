@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -76,7 +77,9 @@ class AfkConnectionService : Service() {
             return
         }
         // Read for each notification, so a switch in Settings counts from the next one.
-        val notifier = SessionNotifier(this, { settingsStore.settings.value.mutedSessions }) {
+        // A hidden session is silent too: the phone has stopped following it.
+        val silenced = { settingsStore.settings.value.let { it.mutedSessions + it.hiddenSessions } }
+        val notifier = SessionNotifier(this, silenced) {
             settingsStore.settings.value.notifications
         }
         // Undispatched, so it listens before the connection starts: `notify` is not replayed.
@@ -92,6 +95,12 @@ class AfkConnectionService : Service() {
         scope.launch { cancelAnsweredPrompts(repo.sessions, shown::cancel) }
         scope.launch { cancelOnScreen(ForegroundTracker.foregroundSessionId, shown::cancel) }
         scope.launch { followPairing(pairingStore.pairingOrNone, manager, ::stopSelf) }
+        // Disconnected by the owner: the connection and its notifications stop, the laptop's
+        // sessions run on, and the app starts the service again on Connect.
+        scope.launch {
+            settingsStore.disconnected.first { it }
+            stopSelf()
+        }
         scope.launch {
             forgetRejectedPairing(manager.state, pairingStore::clear, pairingEvents::say)
         }

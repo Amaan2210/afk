@@ -29,7 +29,7 @@ describe("config", () => {
     const paths = afkPaths(dir);
     const cfg = await loadConfig(paths);
     expect(cfg.port).toBe(2350);
-    expect(cfg.settings).toEqual({ keepAwake: true, keepAwakeGraceMin: 10, retentionHours: 24 });
+    expect(cfg.settings).toEqual({ keepAwake: false, keepAwakeGraceMin: 10, retentionHours: 24 });
     expect(verifyToken(await readLocalToken(paths), cfg.localTokenHash)).toBe(true);
     expect(existsSync(paths.configFile)).toBe(true);
   });
@@ -99,12 +99,12 @@ describe("config", () => {
   it("does not share mutable defaults between configs", async () => {
     const a = await loadConfig(afkPaths(tmp()));
     a.devices.push({ id: "x", name: "n", tokenHash: "h", createdAt: "t" });
-    a.settings.keepAwake = false;
+    a.settings.keepAwake = true;
     expect(defaultConfig.devices).toEqual([]);
-    expect(defaultConfig.settings.keepAwake).toBe(true);
+    expect(defaultConfig.settings.keepAwake).toBe(false);
     const b = await loadConfig(afkPaths(tmp()));
     expect(b.devices).toEqual([]);
-    expect(b.settings.keepAwake).toBe(true);
+    expect(b.settings.keepAwake).toBe(false);
   });
 
   it("regenerates the local token when the token file is missing", async () => {

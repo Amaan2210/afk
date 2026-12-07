@@ -46,6 +46,36 @@ class AppSettingsViewModel @Inject constructor(private val store: AppSettingsSto
         }
     }
 
+    /**
+     * Hides session [sessionId] from this phone's list ([hidden]), or shows it again. It keeps
+     * running on the laptop; while hidden it sends no notifications.
+     */
+    fun setHidden(sessionId: String, hidden: Boolean) {
+        viewModelScope.launch {
+            try {
+                store.update {
+                    val ids = it.hiddenSessions
+                    it.copy(hiddenSessions = if (hidden) ids + sessionId else ids - sessionId)
+                }
+            } catch (e: IOException) {
+                // It stays as it was; the next tap tries again.
+                Log.w(TAG, "hide not saved", e)
+            }
+        }
+    }
+
+    /** Connects the phone again after the owner disconnected it ([off] false), or disconnects it. */
+    fun setDisconnected(off: Boolean) {
+        viewModelScope.launch {
+            try {
+                store.update { it.copy(disconnected = off) }
+            } catch (e: IOException) {
+                // It stays as it was; the next tap tries again.
+                Log.w(TAG, "connection choice not saved", e)
+            }
+        }
+    }
+
     private companion object {
         const val TAG = "AppSettingsViewModel"
     }

@@ -56,7 +56,7 @@ describe("runExec", () => {
     expect(call.exe).toBe("/bin/agent");
     expect(call.args[0]).toBe("-c");
     expect(call.args[1]).toMatch(/^notify=\[".*","hook","codex-notify"\]$/);
-    expect(call.args.slice(2)).toEqual(["--model", "x"]);
+    expect(call.args.slice(2)).toEqual(["-c", "tui.status_line=[]", "--model", "x"]);
     expect(call.opts.stdio).toBe("inherit");
     expect(call.opts.env).toMatchObject({ KEEP: "1", AFK_SESSION_ID: "s_x", AFK_PORT: "4321" });
   });

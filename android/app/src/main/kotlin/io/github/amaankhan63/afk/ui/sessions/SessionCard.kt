@@ -49,7 +49,8 @@ fun SessionCard(
     modifier: Modifier = Modifier,
     workingSince: Instant? = null,
     now: Instant = Instant.now(),
-    muted: Boolean = false
+    muted: Boolean = false,
+    lastSeen: Boolean = false
 ) {
     val shape = MaterialTheme.shapes.large
     val colors = MaterialTheme.colorScheme
@@ -94,7 +95,8 @@ fun SessionCard(
                 )
             }
             Text(
-                text = stateLabel(session, workingSince, now),
+                // Disconnected, the state is the last one the phone heard of.
+                text = stateLabel(session, workingSince, now) + if (lastSeen) LAST_SEEN else "",
                 modifier = Modifier.padding(top = 5.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = labelColor(session.state)
@@ -123,6 +125,9 @@ fun SessionCard(
         }
     }
 }
+
+/** Added to a card's state while the phone is disconnected. */
+internal const val LAST_SEEN = " · last seen"
 
 /** The tag of a session whose agent runs without asking permission. */
 internal const val BYPASS_LABEL = "Bypass"

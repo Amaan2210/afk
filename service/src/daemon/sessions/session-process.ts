@@ -16,6 +16,25 @@ export interface PtySnapshot {
   data: Buffer;
 }
 
+/** The DECSET modes that make up each tracking level, lowest first. */
+const TRACKING_LEVELS: Record<string, number[]> = {
+  vt200: [1000],
+  drag: [1000, 1002],
+  any: [1000, 1002, 1003],
+};
+
+/** The DECSET mode of each mouse report format but the default one. */
+const ENCODING_MODES: Record<string, number | undefined> = { SGR: 1006, SGR_PIXELS: 1016 };
+
+/** The headless terminal's mouse report format; xterm keeps it out of its public API. */
+function mouseEncoding(terminal: Terminal): string | undefined {
+  const core = (
+    terminal as unknown as { _core?: { coreMouseService?: { activeEncoding?: unknown } } }
+  )._core;
+  const encoding = core?.coreMouseService?.activeEncoding;
+  return typeof encoding === "string" ? encoding : undefined;
+}
+
 /**
  * One session's pseudo-terminal. Every output chunk goes, as the same bytes, to a raw ring buffer,
  * to a headless xterm that serializes the screen and scrollback for late joiners, and to `onData`
@@ -94,12 +113,25 @@ export class SessionProcess {
    */
   snapshot(): PtySnapshot {
     if (this.lastSnapshot) return this.lastSnapshot;
-    const screen = this.serializer.serialize({ scrollback: this.scrollback });
+    const screen = this.serializer.serialize({ scrollback: this.scrollback }) + this.mouseModes();
     return {
       cols: this.width,
       rows: this.height,
       data: Buffer.concat([Buffer.from(screen, "utf8"), ...this.unparsed]),
     };
+  }
+
+  /**
+   * The mouse modes the serializer leaves out. It sets only the program's tracking level, such as
+   * 1003 (all motion) for Claude Code, which Termux does not know: the phone then had no tracking,
+   * and a swipe over Claude's full screen did nothing until a resize made Claude ask again. So
+   * every lower level goes too, and the report format (SGR), which the serializer never sends.
+   */
+  private mouseModes(): string {
+    const levels = TRACKING_LEVELS[this.terminal.modes.mouseTrackingMode] ?? [];
+    const encoding = mouseEncoding(this.terminal);
+    const format = encoding === undefined ? [] : [ENCODING_MODES[encoding]].filter((m) => m);
+    return [...levels, ...format].map((mode) => `[?${mode}h`).join("");
   }
 
   onData(cb: (chunk: Buffer) => void): () => void {

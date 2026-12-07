@@ -90,6 +90,9 @@ fun SessionsScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -
         onResume = viewModel::resume,
         muted = settings.mutedSessions,
         onMute = appSettings::setMuted,
+        onHide = appSettings::setHidden,
+        disconnected = settings.disconnected,
+        onConnect = { appSettings.setDisconnected(false) },
         snackbarHostState = snackbar,
         now = now
     )
@@ -110,6 +113,9 @@ fun SessionsScreen(
     onResume: (id: String) -> Unit = {},
     muted: Set<String> = emptySet(),
     onMute: (id: String, muted: Boolean) -> Unit = { _, _ -> },
+    onHide: (id: String, hidden: Boolean) -> Unit = { _, _ -> },
+    disconnected: Boolean = false,
+    onConnect: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     now: Instant = Instant.now()
 ) {
@@ -140,12 +146,17 @@ fun SessionsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            LaptopStrip(
-                hostname = state.hostname,
-                stats = state.stats,
-                connection = state.connection,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 8.dp)
-            )
+            val top = Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 8.dp)
+            if (disconnected) {
+                DisconnectedBanner(onConnect, top)
+            } else {
+                LaptopStrip(
+                    hostname = state.hostname,
+                    stats = state.stats,
+                    connection = state.connection,
+                    modifier = top
+                )
+            }
             OutlinedTextField(
                 value = state.query,
                 onValueChange = onQuery,
@@ -173,7 +184,8 @@ fun SessionsScreen(
                         onLongClick = { actionsFor = session.id },
                         workingSince = state.workingSince[session.id],
                         now = now,
-                        muted = session.id in muted
+                        muted = session.id in muted,
+                        lastSeen = disconnected
                     )
                 }
             }
@@ -191,7 +203,9 @@ fun SessionsScreen(
             onKill = { onKill(target.id) },
             onResume = { onResume(target.id) },
             muted = target.id in muted,
-            onMute = { onMute(target.id, it) }
+            onMute = { onMute(target.id, it) },
+            hidden = target.id in state.hidden,
+            onHide = { onHide(target.id, it) }
         )
     }
     // A session the daemon removes takes its actions with it for good.

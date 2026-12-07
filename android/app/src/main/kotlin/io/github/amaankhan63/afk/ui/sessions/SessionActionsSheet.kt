@@ -29,7 +29,8 @@ private enum class Step { Menu, Rename, Kill }
 
 /**
  * What a long press on [session] offers: a sheet with Rename; Mute or Unmute notifications
- * ([muted], [onMute]) and Kill while the session has not ended; Resume, for an agent session that
+ * ([muted], [onMute]), Hide from phone or Show on phone ([hidden], [onHide]) and Kill while the
+ * session has not ended; Resume, for an agent session that
  * can be picked up again, and Delete once it has. Renaming and killing go through a dialog first;
  * Delete calls [onKill] at once: a kill of an ended session takes it off the list.
  */
@@ -41,7 +42,9 @@ internal fun SessionActionsSheet(
     onKill: () -> Unit,
     onResume: () -> Unit,
     muted: Boolean = false,
-    onMute: (Boolean) -> Unit = {}
+    onMute: (Boolean) -> Unit = {},
+    hidden: Boolean = false,
+    onHide: (Boolean) -> Unit = {}
 ) {
     var step by rememberSaveable(session.id) { mutableStateOf(Step.Menu) }
     when (step) {
@@ -57,6 +60,11 @@ internal fun SessionActionsSheet(
             muted = muted,
             onMute = {
                 onMute(!muted)
+                onDismiss()
+            },
+            hidden = hidden,
+            onHide = {
+                onHide(!hidden)
                 onDismiss()
             },
             onDelete = {
@@ -88,6 +96,12 @@ internal fun SessionActionsSheet(
 /** What the action that turns a session's notifications off, or back on, is called. */
 internal fun muteLabel(muted: Boolean) = if (muted) "Unmute notifications" else "Mute notifications"
 
+/** What the action that hides a session from the phone's list, or shows it again, is called. */
+internal fun hideLabel(hidden: Boolean) = if (hidden) "Show on phone" else "Hide from phone"
+
+/** What the hide action says under its name: the laptop is not touched. */
+internal const val HIDE_NOTE = "Keeps running on the laptop"
+
 /** The daemon resumes an ended session from its agent's own session id. */
 internal fun Session.canResume() = state == SessionState.ended && agentSessionId != null
 
@@ -101,6 +115,8 @@ private fun ActionsMenu(
     onResume: () -> Unit,
     muted: Boolean,
     onMute: () -> Unit,
+    hidden: Boolean,
+    onHide: () -> Unit,
     onDelete: () -> Unit
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -118,6 +134,9 @@ private fun ActionsMenu(
         Action("Rename") { afterHiding(onRename) }
         if (session.state != SessionState.ended) {
             Action(muteLabel(muted)) { afterHiding(onMute) }
+            Action(hideLabel(hidden), note = HIDE_NOTE.takeUnless { hidden }) {
+                afterHiding(onHide)
+            }
             Action("Kill", color = MaterialTheme.colorScheme.error) { afterHiding(onKill) }
         }
         if (session.canResume()) Action("Resume") { afterHiding(onResume) }
@@ -128,9 +147,15 @@ private fun ActionsMenu(
 }
 
 @Composable
-private fun Action(label: String, color: Color = Color.Unspecified, onClick: () -> Unit) {
+private fun Action(
+    label: String,
+    color: Color = Color.Unspecified,
+    note: String? = null,
+    onClick: () -> Unit
+) {
     ListItem(
         headlineContent = { Text(label, color = color) },
+        supportingContent = note?.let { { Text(it) } },
         modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )

@@ -132,7 +132,7 @@ data class Stats(
 
 @Serializable
 data class DaemonSettings(
-    val keepAwake: Boolean = true,
+    val keepAwake: Boolean = false,
     val keepAwakeGraceMin: Int = 10,
     val retentionHours: Int = 24,
     /** What the owner calls the laptop; null while it goes by the computer's own name. */

@@ -395,7 +395,7 @@ describe("several http servers (one per bound address)", () => {
     for (const c of [phone, watcher]) {
       expect(await c.next("daemon.settings", (s) => s.settings.retentionHours === 12)).toEqual({
         type: "daemon.settings",
-        settings: { keepAwake: true, keepAwakeGraceMin: 10, retentionHours: 12 },
+        settings: { keepAwake: false, keepAwakeGraceMin: 10, retentionHours: 12 },
       });
     }
 

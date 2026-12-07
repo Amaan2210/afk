@@ -3,6 +3,7 @@ package io.github.amaankhan63.afk.ui.settings
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -116,6 +117,12 @@ class SettingsViewModel internal constructor(
 
     fun setAlwaysDark(on: Boolean) = save { it.copy(alwaysDarkTerminal = on) }
 
+    /**
+     * Disconnects the phone ([off]), or connects it again. Disconnected, it stays paired but does
+     * not connect, so no notifications come; the laptop and its sessions are not touched.
+     */
+    fun setDisconnected(off: Boolean) = save { it.copy(disconnected = off) }
+
     /** Shows or hides [chip] on the status strip, which keeps the order of [StripChip]. */
     fun setChip(chip: StripChip, shown: Boolean) = save { settings ->
         val picked = settings.stripChips
@@ -188,6 +195,12 @@ class SettingsViewModel internal constructor(
                 return@launch
             }
             stopService(context)
+            // The next pairing connects, whether or not this one was disconnected.
+            try {
+                store.update { it.copy(disconnected = false) }
+            } catch (e: IOException) {
+                Log.w(TAG, "disconnected flag not cleared", e)
+            }
             unpairedEvents.trySend(Unit)
         }
     }
@@ -231,6 +244,7 @@ class SettingsViewModel internal constructor(
     }
 
     private companion object {
+        const val TAG = "SettingsViewModel"
         const val ERROR_NOT_SAVED = "not_saved"
         const val NOT_SAVED = "The setting could not be saved"
         const val NOT_UNPAIRED = "Could not unpair; try again"
