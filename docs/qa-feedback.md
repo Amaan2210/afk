@@ -635,3 +635,11 @@ or run** (the owner tests the APK).
 - **R3-9 (Codex status line).** Codex sessions start with an empty status line
   (`-c tui.status_line=[]`): one short hint line stays. Hidden on the laptop window too.
 - **R3-10 (question twice).** The card under the terminal is gone; Chat keeps it.
+
+Still open after round 3:
+
+- **R3-8, part 2.** The fix explains why the session never showed "working". "Finished" needs a
+  turn-end during the first turn, and its source is not found: the log had nothing (normal
+  level). If it shows again, start AFK with `--verbose` and read the log around that time.
+- **Claude exited, window still open.** Such a card reads "Shell · idle" and stays listed: its
+  shell still takes typing. Owner to decide whether it should leave the list too.
