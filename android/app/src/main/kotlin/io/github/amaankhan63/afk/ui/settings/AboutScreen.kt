@@ -56,7 +56,7 @@ import kotlinx.coroutines.withContext
 internal const val TERMUX_NOTICE = "licenses/NOTICE.txt"
 internal const val APACHE_LICENSE = "licenses/APACHE-2.0.txt"
 
-private const val SOURCE_URL = "https://github.com/AmaanKhan63/afk"
+private const val SOURCE_URL = "https://github.com/Amaan2210/afk"
 private const val APACHE = "Apache License 2.0"
 private const val UNREADABLE = "The license text could not be read."
 
