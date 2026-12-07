@@ -27,7 +27,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,12 +51,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 
-/** The three things to do before the code can be scanned, in order. */
-private val STEPS = listOf(
+/** The three things to do to pair, in order; the last one depends on how ([steps]). */
+private val FIRST_STEPS = listOf(
     "Install Tailscale on the laptop and on this phone, and sign in to the same account on both.",
-    "On the laptop, open a terminal and run:",
-    "Scan the QR code it shows."
+    "On the laptop, open a terminal and run:"
 )
+
+/** The steps, the last one for scanning or, [byHand], for typing the values. */
+private fun steps(byHand: Boolean): List<String> = FIRST_STEPS +
+    if (byHand) "Type the host, port and token it prints." else "Scan the QR code it shows."
 private const val PAIR_COMMAND = "afk pair"
 private const val COMMAND_STEP = 1
 
@@ -116,23 +118,28 @@ internal fun PairingContent(
                     modifier = Modifier.semantics { heading() }
                 )
                 notice?.let { Notice(it) }
-                STEPS.forEachIndexed { index, text ->
+                steps(byHand).forEachIndexed { index, text ->
                     Step(index + 1, text, command = PAIR_COMMAND.takeIf { index == COMMAND_STEP })
                 }
-                Button(
-                    onClick = onScan,
-                    enabled = !state.testing,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                ) {
-                    Text("Scan QR code", style = MaterialTheme.typography.titleMedium)
+                // Scan and Type are a switch: one way shows at a time, with its own main button.
+                if (byHand) {
+                    Details(state, onEdit)
+                    MainButton(
+                        label = "Connect",
+                        onClick = onConnect,
+                        enabled = !state.testing && state.host.isNotBlank() &&
+                            state.token.isNotBlank()
+                    )
+                } else {
+                    MainButton("Scan QR code", onScan, enabled = !state.testing)
                 }
                 Status(state)
-                TextButton(onClick = { byHand = !byHand }) {
-                    Text(if (byHand) "Hide the details" else "Type the details instead")
+                OutlinedButton(
+                    onClick = { byHand = !byHand },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text(if (byHand) "Scan QR code instead" else "Type the details instead")
                 }
-                if (byHand) Details(state, onEdit, onConnect)
             }
             SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
@@ -204,17 +211,26 @@ private fun Status(state: PairingUiState) {
     }
 }
 
-/** The code's three values, typed, and the button that tries them. */
+/** The way to pair now shown: Scan QR code, or Connect with the typed values. */
+@Composable
+private fun MainButton(label: String, onClick: () -> Unit, enabled: Boolean) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+    ) {
+        Text(label, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** The code's three values, typed; [MainButton] tries them. */
 @Composable
 private fun Details(
     state: PairingUiState,
-    onEdit: (host: String, port: String, token: String) -> Unit,
-    onConnect: () -> Unit
+    onEdit: (host: String, port: String, token: String) -> Unit
 ) {
-    Text(
-        text = "afk pair prints these under the QR code.",
-        style = MaterialTheme.typography.bodyMedium
-    )
     OutlinedTextField(
         value = state.host,
         onValueChange = { onEdit(it, state.port, state.token) },
@@ -252,13 +268,6 @@ private fun Details(
         ),
         modifier = Modifier.fillMaxWidth()
     )
-    OutlinedButton(
-        onClick = onConnect,
-        enabled = !state.testing && state.host.isNotBlank() && state.token.isNotBlank(),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text("Connect")
-    }
 }
 
 private fun scanOptions(): ScanOptions = ScanOptions()
