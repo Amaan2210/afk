@@ -19,16 +19,23 @@ class MarkdownTest {
     private fun shape(text: String): List<String> = Markdown.parse(text).map {
         when (it) {
             is MdBlock.Paragraph -> "P:${it.text.text}"
+
             is MdBlock.Heading -> "H${it.level}:${it.text.text}"
+
             is MdBlock.Code -> "C(${it.lang}):${it.code}"
+
             is MdBlock.Bullets -> "B:" + it.items.indices.joinToString("|") { i ->
                 ">".repeat(it.levels[i]) + it.items[i].text
             }
+
             is MdBlock.Numbered -> "N:" + it.items.indices.joinToString("|") { i ->
                 ">".repeat(it.levels[i]) + it.numbers[i] + it.items[i].text
             }
+
             is MdBlock.Quote -> "Q:${it.text.text}"
+
             MdBlock.Rule -> "R"
+
             is MdBlock.Table -> "T:" + (listOf(it.header) + it.rows).joinToString("/") { row ->
                 row.joinToString(",") { cell -> cell.text }
             }
@@ -163,6 +170,8 @@ class MarkdownTest {
 
     @Test fun rulesAreNotBullets() {
         assertEquals(listOf("P:a", "R", "R", "R", "P:b"), shape("a\n---\n* * *\n___\nb"))
+        assertEquals(listOf("R"), shape("-".repeat(20_000)))
+        assertEquals(listOf("P:-*-"), shape("-*-"))
     }
 
     @Test fun pipeTablesBecomeTables() {

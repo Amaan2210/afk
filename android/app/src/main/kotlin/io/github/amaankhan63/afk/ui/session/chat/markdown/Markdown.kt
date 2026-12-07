@@ -24,11 +24,13 @@ import androidx.compose.ui.text.withStyle
 object Markdown {
     private val FENCE = Regex("""^\s*(`{3,})([^`]*)$""")
     private val HEADING = Regex("""^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$""")
-    private val RULE = Regex("""^\s{0,3}([-*_])(?:\s*\1){2,}\s*$""")
     private val BULLET = Regex("""^(\s*)[-*+] (.*)$""")
     private val NUMBERED = Regex("""^(\s*)(\d{1,9}[.)]) (.*)$""")
     private val QUOTE = Regex("""^\s{0,3}> ?(.*)$""")
     private val DELIMITER_CELL = Regex("""^\s*(:?)-+(:?)\s*$""")
+
+    /** The fewest marks a rule has. */
+    private const val RULE_MARKS = 3
 
     /** Spaces of indent per level of a nested list. */
     private const val INDENT = 2
@@ -115,7 +117,7 @@ object Markdown {
                     )
                 }
 
-                RULE.matches(line) -> {
+                isRule(line) -> {
                     flush()
                     blocks += MdBlock.Rule
                 }
@@ -150,6 +152,15 @@ object Markdown {
         return blocks
     }
 
+    /**
+     * Whether [line] is a rule: three or more of one of `-`, `*` and `_`, and nothing else but
+     * spaces. Read without a regex: one with a back-reference overflowed the stack on long lines.
+     */
+    private fun isRule(line: String): Boolean {
+        val marks = line.filterNot { it == ' ' || it == '\t' }
+        return marks.length >= RULE_MARKS && marks[0] in "-*_" && marks.all { it == marks[0] }
+    }
+
     /** [line] as a bullet or numbered item, or null when it is neither. */
     private fun listItem(line: String): Item? {
         BULLET.find(line)?.let {
@@ -162,8 +173,7 @@ object Markdown {
     }
 
     /** A list item's nesting from its [indent]; a tab counts as one level. */
-    private fun level(indent: String): Int =
-        indent.sumOf { if (it == '\t') INDENT else 1 } / INDENT
+    private fun level(indent: String): Int = indent.sumOf { if (it == '\t') INDENT else 1 } / INDENT
 
     /**
      * The table whose header row is line [at] of [lines] and the index of the first line after

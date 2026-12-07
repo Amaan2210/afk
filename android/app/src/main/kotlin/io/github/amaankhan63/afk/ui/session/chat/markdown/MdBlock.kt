@@ -17,10 +17,8 @@ sealed interface MdBlock {
      * Consecutive `- `, `* ` or `+ ` lines, one item each; [levels] holds each item's nesting,
      * 0 for an item that is not indented, one more per two spaces of indent.
      */
-    data class Bullets(
-        val items: List<AnnotatedString>,
-        val levels: List<Int> = items.map { 0 }
-    ) : MdBlock
+    data class Bullets(val items: List<AnnotatedString>, val levels: List<Int> = items.map { 0 }) :
+        MdBlock
 
     /** Consecutive `1. ` or `1) ` lines: each item's number as written, its text and nesting. */
     data class Numbered(

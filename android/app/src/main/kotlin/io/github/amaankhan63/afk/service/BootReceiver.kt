@@ -32,7 +32,9 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 // A phone the owner disconnected stays so after a restart.
                 if (!settingsStore.disconnected.first()) {
-                    reconnectIfPaired(pairingStore.pairingOrNone) { AfkConnectionService.start(app) }
+                    reconnectIfPaired(pairingStore.pairingOrNone) {
+                        AfkConnectionService.start(app)
+                    }
                 }
             } finally {
                 result.finish()
