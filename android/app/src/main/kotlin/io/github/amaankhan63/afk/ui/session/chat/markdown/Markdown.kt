@@ -10,17 +10,31 @@ import androidx.compose.ui.text.withStyle
 
 /**
  * The markdown subset chat messages use. Blocks, line by line: fenced code (three or more
- * backticks and an optional language; an unclosed fence runs to the end, as in CommonMark), runs of
- * `- ` or `* ` bullets, and paragraphs of the other lines, split by blank lines and keeping their
- * line breaks. Spans, within a line and not nested: `` `code` `` (found first: markers in it stay
- * literal, and none outside can close into it), then `**bold**`, `*italic*`, `_italic_` (not inside
- * a word) and `[label](url)`, which shows the label.
- * Anything else, such as a heading, a numbered or nested list or an unclosed marker, stays as
+ * backticks and an optional language; an unclosed fence runs to the end, as in CommonMark),
+ * `#` headings, `---` rules, pipe tables (a header row, then a delimiter row such as
+ * `| --- | :-: |`), `> ` quotes, runs of `- `, `* ` or `+ ` bullets and of `1. ` or `1) `
+ * numbered items (nested by their indent), and paragraphs of the other lines, split by blank lines
+ * and keeping their line breaks.
+ *
+ * Spans, within a line and not nested: `` `code` `` (found first: markers in it stay literal, and
+ * none outside can close into it), then `**bold**`, `*italic*`, `_italic_` (not inside a word) and
+ * `[label](url)`, which shows the label. Anything else, such as an unclosed marker, stays as
  * written.
  */
 object Markdown {
     private val FENCE = Regex("""^\s*(`{3,})([^`]*)$""")
-    private val BULLET = Regex("""^[-*] (.*)$""")
+    private val HEADING = Regex("""^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$""")
+    private val RULE = Regex("""^\s{0,3}([-*_])(?:\s*\1){2,}\s*$""")
+    private val BULLET = Regex("""^(\s*)[-*+] (.*)$""")
+    private val NUMBERED = Regex("""^(\s*)(\d{1,9}[.)]) (.*)$""")
+    private val QUOTE = Regex("""^\s{0,3}> ?(.*)$""")
+    private val DELIMITER_CELL = Regex("""^\s*(:?)-+(:?)\s*$""")
+
+    /** Spaces of indent per level of a nested list. */
+    private const val INDENT = 2
+
+    /** The most columns a table may have; a wider "table" is read as text. */
+    private const val MAX_COLUMNS = 32
 
     // Code spans are found first, so no other marker can reach into one; the other spans, one
     // alternative each, are then found between them, tried in this order at each place. Each
@@ -37,18 +51,38 @@ object Markdown {
     private val BOLD = SpanStyle(fontWeight = FontWeight.Bold)
     private val ITALIC = SpanStyle(fontStyle = FontStyle.Italic)
 
+    /** A list item while its run is read: its marker (a number, or null), text and nesting. */
+    private class Item(val number: String?, val text: String, val level: Int)
+
     fun parse(text: String): List<MdBlock> {
         val blocks = mutableListOf<MdBlock>()
         val paragraph = mutableListOf<String>()
-        val bullets = mutableListOf<String>()
+        val quote = mutableListOf<String>()
+        val items = mutableListOf<Item>()
+
+        fun flushItems() {
+            if (items.isEmpty()) return
+            val numbered = items.first().number != null
+            blocks += if (numbered) {
+                MdBlock.Numbered(
+                    items.map { it.number.orEmpty() },
+                    items.map { spans(it.text) },
+                    items.map { it.level }
+                )
+            } else {
+                MdBlock.Bullets(items.map { spans(it.text) }, items.map { it.level })
+            }
+            items.clear()
+        }
 
         fun flush() {
             if (paragraph.isNotEmpty()) {
                 blocks += MdBlock.Paragraph(spans(paragraph.joinToString("\n")))
             }
-            if (bullets.isNotEmpty()) blocks += MdBlock.Bullets(bullets.map { spans(it) })
+            if (quote.isNotEmpty()) blocks += MdBlock.Quote(spans(quote.joinToString("\n")))
+            flushItems()
             paragraph.clear()
-            bullets.clear()
+            quote.clear()
         }
 
         val lines = text.lines()
@@ -56,7 +90,11 @@ object Markdown {
         while (i < lines.size) {
             val line = lines[i]
             val fence = FENCE.find(line)
+            val heading = HEADING.find(line)
             val bullet = BULLET.find(line)
+            val numbered = NUMBERED.find(line)
+            val quoted = QUOTE.find(line)
+            val table = if ('|' in line) tableAt(lines, i) else null
             when {
                 fence != null -> {
                     flush()
@@ -70,13 +108,47 @@ object Markdown {
 
                 line.isBlank() -> flush()
 
-                bullet != null -> {
-                    if (paragraph.isNotEmpty()) flush()
-                    bullets += bullet.groupValues[1]
+                heading != null -> {
+                    flush()
+                    blocks += MdBlock.Heading(
+                        heading.groupValues[1].length,
+                        spans(heading.groupValues[2])
+                    )
+                }
+
+                RULE.matches(line) -> {
+                    flush()
+                    blocks += MdBlock.Rule
+                }
+
+                table != null -> {
+                    flush()
+                    blocks += table.first
+                    i = table.second - 1
+                }
+
+                quoted != null -> {
+                    if (paragraph.isNotEmpty() || items.isNotEmpty()) flush()
+                    quote += quoted.groupValues[1]
+                }
+
+                bullet != null || numbered != null -> {
+                    if (paragraph.isNotEmpty() || quote.isNotEmpty()) flush()
+                    val item = if (bullet != null) {
+                        Item(null, bullet.groupValues[2], level(bullet.groupValues[1]))
+                    } else {
+                        val match = numbered!!
+                        val (indent, number, rest) = match.destructured
+                        Item(number, rest, level(indent))
+                    }
+                    // A run is one kind of list; nested items of the other kind start their own.
+                    val kind = items.firstOrNull()?.let { it.number != null }
+                    if (kind != null && kind != (item.number != null)) flushItems()
+                    items += item
                 }
 
                 else -> {
-                    if (bullets.isNotEmpty()) flush()
+                    if (items.isNotEmpty() || quote.isNotEmpty()) flush()
                     paragraph += line
                 }
             }
@@ -84,6 +156,67 @@ object Markdown {
         }
         flush()
         return blocks
+    }
+
+    /** A list item's nesting from its [indent]; a tab counts as one level. */
+    private fun level(indent: String): Int =
+        indent.sumOf { if (it == '\t') INDENT else 1 } / INDENT
+
+    /**
+     * The table whose header row is line [at] of [lines] and the index of the first line after
+     * it, or null when the next line is not a delimiter row with as many cells.
+     */
+    private fun tableAt(lines: List<String>, at: Int): Pair<MdBlock.Table, Int>? {
+        val header = cells(lines[at])
+        val delimiter = lines.getOrNull(at + 1)?.let(::cells) ?: return null
+        val columns = header.size
+        if (columns < 2 || columns > MAX_COLUMNS || delimiter.size != columns) return null
+        val align = delimiter.map { cell ->
+            val match = DELIMITER_CELL.find(cell) ?: return null
+            val (left, right) = match.destructured
+            when {
+                left.isNotEmpty() && right.isNotEmpty() -> CellAlign.Center
+                right.isNotEmpty() -> CellAlign.End
+                else -> CellAlign.Start
+            }
+        }
+        val rows = mutableListOf<List<AnnotatedString>>()
+        var end = at + 2
+        while (end < lines.size && '|' in lines[end] && lines[end].isNotBlank()) {
+            val row = cells(lines[end])
+            rows += List(header.size) { spans(row.getOrElse(it) { "" }) }
+            end++
+        }
+        return MdBlock.Table(header.map(::spans), rows, align) to end
+    }
+
+    /** A table row's cells: split at each `|` not escaped, its outer pipes dropped, trimmed. */
+    private fun cells(line: String): List<String> {
+        var row = line.trim()
+        if (row.startsWith('|')) row = row.substring(1)
+        if (row.endsWith('|') && !row.endsWith("\\|")) row = row.dropLast(1)
+        val cells = mutableListOf<String>()
+        val cell = StringBuilder()
+        var k = 0
+        while (k < row.length) {
+            val c = row[k]
+            when {
+                c == '\\' && row.getOrNull(k + 1) == '|' -> {
+                    cell.append('|')
+                    k++
+                }
+
+                c == '|' -> {
+                    cells += cell.toString().trim()
+                    cell.clear()
+                }
+
+                else -> cell.append(c)
+            }
+            k++
+        }
+        cells += cell.toString().trim()
+        return cells
     }
 
     /** Whether [line] closes a fence opened with [length] backticks. */

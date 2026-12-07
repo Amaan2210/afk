@@ -11,12 +11,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MarkdownTest {
-    /** The blocks of [text] as plain strings: `P:` paragraph, `C(lang):` code, `B:` bullets. */
+    /**
+     * The blocks of [text] as plain strings: `P:` paragraph, `H2:` heading, `C(lang):` code,
+     * `B:` bullets, `N:` numbered items, `Q:` quote, `R` rule, `T:` table rows; a list item's
+     * nesting shows as `>` before it.
+     */
     private fun shape(text: String): List<String> = Markdown.parse(text).map {
         when (it) {
             is MdBlock.Paragraph -> "P:${it.text.text}"
+            is MdBlock.Heading -> "H${it.level}:${it.text.text}"
             is MdBlock.Code -> "C(${it.lang}):${it.code}"
-            is MdBlock.Bullets -> "B:" + it.items.joinToString("|") { item -> item.text }
+            is MdBlock.Bullets -> "B:" + it.items.indices.joinToString("|") { i ->
+                ">".repeat(it.levels[i]) + it.items[i].text
+            }
+            is MdBlock.Numbered -> "N:" + it.items.indices.joinToString("|") { i ->
+                ">".repeat(it.levels[i]) + it.numbers[i] + it.items[i].text
+            }
+            is MdBlock.Quote -> "Q:${it.text.text}"
+            MdBlock.Rule -> "R"
+            is MdBlock.Table -> "T:" + (listOf(it.header) + it.rows).joinToString("/") { row ->
+                row.joinToString(",") { cell -> cell.text }
+            }
         }
     }
 
@@ -119,9 +134,61 @@ class MarkdownTest {
         assertEquals(listOf("P:one\ntwo", "P:three"), shape("one\ntwo\n\n\nthree"))
     }
 
-    @Test fun unsupportedSyntaxStaysAsWritten() {
-        val text = "# Title\n1. first\n| a | b |\n  - nested\n> quote"
-        assertEquals(listOf("P:$text"), shape(text))
+    @Test fun headingsTakeTheirLevelAndSpans() {
+        assertEquals(listOf("H2:How it works", "P:text"), shape("## How it works\ntext"))
+        assertEquals(listOf("H1:Title"), shape("# Title #"))
+        val heading = Markdown.parse("### **Bold** part")[0] as MdBlock.Heading
+        assertEquals(1, heading.text.spanStyles.size)
+    }
+
+    @Test fun hashWithoutSpaceIsText() {
+        assertEquals(listOf("P:#hashtag and #1"), shape("#hashtag and #1"))
+    }
+
+    @Test fun numberedItemsKeepTheirNumbers() {
+        assertEquals(
+            listOf("P:Steps", "N:1.one|2.two|10)ten"),
+            shape("Steps\n1. one\n2. two\n10) ten")
+        )
+    }
+
+    @Test fun nestedItemsCarryTheirLevel() {
+        assertEquals(listOf("B:a|>b|>>c|d"), shape("- a\n  - b\n    - c\n- d"))
+        assertEquals(listOf("N:1.a", "B:>b", "N:2.c"), shape("1. a\n   - b\n2. c"))
+    }
+
+    @Test fun quotesJoinTheirLines() {
+        assertEquals(listOf("Q:one\ntwo", "P:after"), shape("> one\n>two\n\nafter"))
+    }
+
+    @Test fun rulesAreNotBullets() {
+        assertEquals(listOf("P:a", "R", "R", "R", "P:b"), shape("a\n---\n* * *\n___\nb"))
+    }
+
+    @Test fun pipeTablesBecomeTables() {
+        val text = "| Parts per hit | Within 10 % |\n| --- | ---: |\n" +
+            "| One | 24 of 33 |\n| All | 61 |"
+        assertEquals(listOf("T:Parts per hit,Within 10 %/One,24 of 33/All,61"), shape(text))
+        val table = Markdown.parse(text)[0] as MdBlock.Table
+        assertEquals(listOf(CellAlign.Start, CellAlign.End), table.align)
+    }
+
+    @Test fun tableRowsAreFittedToTheHeader() {
+        val text = "a | b | c\n:-: | - | -\n1 | 2\n1 | 2 | 3 | 4"
+        assertEquals(listOf("T:a,b,c/1,2,/1,2,3"), shape(text))
+        assertEquals(CellAlign.Center, (Markdown.parse(text)[0] as MdBlock.Table).align[0])
+    }
+
+    @Test fun escapedPipesStayInTheCell() {
+        assertEquals(listOf("T:a,b/x | y,z"), shape("| a | b |\n|---|---|\n| x \\| y | z |"))
+    }
+
+    @Test fun pipesWithoutADelimiterRowAreText() {
+        assertEquals(listOf("P:| a | b |\n| c | d |"), shape("| a | b |\n| c | d |"))
+    }
+
+    @Test fun tableEndsAtAPipelessLine() {
+        assertEquals(listOf("T:a,b/1,2", "P:after"), shape("|a|b|\n|-|-|\n|1|2|\nafter"))
     }
 
     @Test fun unterminatedMarkersAreLiteral() {
