@@ -65,6 +65,7 @@ class AppSettingsStore @Inject constructor(
         val SWIPE_TABS = booleanPreferencesKey("settings.swipeTabs")
         val WORD_SUGGESTIONS = booleanPreferencesKey("settings.wordSuggestions")
         val MUTED_SESSIONS = stringSetPreferencesKey("settings.mutedSessions")
+        val HIDDEN_SESSIONS = stringSetPreferencesKey("settings.hiddenSessions")
 
         const val SEPARATOR = ","
         const val READ_RETRY_MS = 1_000L
@@ -88,7 +89,8 @@ class AppSettingsStore @Inject constructor(
                 keyBar = prefs[KEY_BAR] ?: defaults.keyBar,
                 swipeTabs = prefs[SWIPE_TABS] ?: defaults.swipeTabs,
                 wordSuggestions = prefs[WORD_SUGGESTIONS] ?: defaults.wordSuggestions,
-                mutedSessions = prefs[MUTED_SESSIONS] ?: defaults.mutedSessions
+                mutedSessions = prefs[MUTED_SESSIONS] ?: defaults.mutedSessions,
+                hiddenSessions = prefs[HIDDEN_SESSIONS] ?: defaults.hiddenSessions
             )
         }
 
@@ -105,6 +107,7 @@ class AppSettingsStore @Inject constructor(
             prefs[SWIPE_TABS] = settings.swipeTabs
             prefs[WORD_SUGGESTIONS] = settings.wordSuggestions
             prefs[MUTED_SESSIONS] = settings.mutedSessions
+            prefs[HIDDEN_SESSIONS] = settings.hiddenSessions
         }
 
         /** The chips [saved] names, in its order; an empty string is no chips at all. */

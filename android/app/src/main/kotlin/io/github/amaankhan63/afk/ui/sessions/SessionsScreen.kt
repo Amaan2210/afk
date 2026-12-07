@@ -90,6 +90,7 @@ fun SessionsScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -
         onResume = viewModel::resume,
         muted = settings.mutedSessions,
         onMute = appSettings::setMuted,
+        onHide = appSettings::setHidden,
         snackbarHostState = snackbar,
         now = now
     )
@@ -110,6 +111,7 @@ fun SessionsScreen(
     onResume: (id: String) -> Unit = {},
     muted: Set<String> = emptySet(),
     onMute: (id: String, muted: Boolean) -> Unit = { _, _ -> },
+    onHide: (id: String, hidden: Boolean) -> Unit = { _, _ -> },
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     now: Instant = Instant.now()
 ) {
@@ -191,7 +193,9 @@ fun SessionsScreen(
             onKill = { onKill(target.id) },
             onResume = { onResume(target.id) },
             muted = target.id in muted,
-            onMute = { onMute(target.id, it) }
+            onMute = { onMute(target.id, it) },
+            hidden = target.id in state.hidden,
+            onHide = { onHide(target.id, it) }
         )
     }
     // A session the daemon removes takes its actions with it for good.

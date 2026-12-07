@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.amaankhan63.afk.data.protocol.SessionKind
+import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.ui.session.chat.ChatTab
 import io.github.amaankhan63.afk.ui.session.terminal.TerminalTab
 import io.github.amaankhan63.afk.ui.settings.AppSettingsViewModel
@@ -110,8 +111,11 @@ fun SessionScreen(
     }
     LaunchedEffect(viewModel) { viewModel.resumed.collect { openSession(it) } }
     val back by rememberUpdatedState(onBack)
-    // Killed or deleted: back to the list, where an ended card stays for Resume and Delete.
+    // Killed or deleted: back to the list.
     LaunchedEffect(viewModel) { viewModel.closed.collect { back() } }
+    // Ended on the laptop: nothing can be done in it from here, and the list no longer has it.
+    val ended = session?.state == SessionState.ended
+    LaunchedEffect(ended) { if (ended) back() }
     LaunchedEffect(chatError, hasChat) {
         val error = chatError
         if (hasChat && error != null) {
@@ -165,6 +169,11 @@ fun SessionScreen(
                 onCopied = { scope.launch { snackbar.showSnackbar("Copied") } },
                 muted = sessionId in settings.mutedSessions,
                 onMute = { appSettings.setMuted(sessionId, it) },
+                // Out of the phone's list, so back to it: the session runs on, unseen.
+                onHide = {
+                    appSettings.setHidden(sessionId, true)
+                    onBack()
+                },
                 onDelete = viewModel::kill
             )
         },

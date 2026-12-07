@@ -16,7 +16,8 @@ const val MAX_TERMINAL_FONT_SP = 20
  * status strip's chips in the order it shows them. [swipeTabs] lets a sideways swipe change
  * between a session's Terminal and Chat. [wordSuggestions] lets the keyboard suggest and correct
  * words typed into an agent's terminal. [mutedSessions] holds the ids of the sessions whose
- * notifications are off.
+ * notifications are off; [hiddenSessions] those the owner hid from the phone's list, which keep
+ * running on the laptop and send no notifications.
  */
 data class AppSettings(
     val theme: AfkThemeId = AfkThemeId.Graphite,
@@ -28,5 +29,6 @@ data class AppSettings(
     val keyBar: Boolean = true,
     val swipeTabs: Boolean = false,
     val wordSuggestions: Boolean = true,
-    val mutedSessions: Set<String> = emptySet()
+    val mutedSessions: Set<String> = emptySet(),
+    val hiddenSessions: Set<String> = emptySet()
 )

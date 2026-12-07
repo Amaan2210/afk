@@ -76,7 +76,8 @@ class SessionsViewModelTest {
 
         vm.onQuery("")
         vm.onFilter(SessionFilter(agents = setOf(SessionKind.claude)))
-        assertEquals(listOf("s_work", "s_ended"), vm.ids())
+        // An ended session is never listed: nothing can be done in it from the phone.
+        assertEquals(listOf("s_work"), vm.ids())
 
         vm.onFilter(SessionFilter())
         vm.onQuery("toolkit")
@@ -88,11 +89,13 @@ class SessionsViewModelTest {
     @Test fun countsReflectUnfilteredSessions() = runTest {
         repo.sessions.value = listOf(needsCodex, workingClaude, idleShell, endedClaude)
         val vm = shownViewModel()
+        // The ended session is not counted, not even under Done.
         val everything = mapOf(
-            StateFilter.All to 4,
+            StateFilter.All to 3,
             StateFilter.NeedsYou to 1,
             StateFilter.Working to 1,
-            StateFilter.Done to 1
+            StateFilter.Done to 0,
+            StateFilter.Hidden to 0
         )
 
         vm.onFilter(SessionFilter(state = StateFilter.Working))
@@ -106,6 +109,24 @@ class SessionsViewModelTest {
         // Every session stays reachable for the long-press actions, whatever the list shows.
         val all = vm.ui.value.allSessions.map { it.id }
         assertEquals(listOf("s_codex", "s_work", "s_shell", "s_ended"), all)
+    }
+
+    @Test fun hiddenSessionsAreListedAndCountedOnlyUnderHidden() = runTest {
+        repo.sessions.value = listOf(needsCodex, workingClaude, idleShell)
+        val hidden = MutableStateFlow(setOf("s_work"))
+        val vm = SessionsViewModel(repo, hiddenIds = hidden).also { collecting(it.ui) }
+
+        assertEquals(listOf("s_codex", "s_shell"), vm.ids())
+        assertEquals(0, vm.ui.value.counts[StateFilter.Working])
+        assertEquals(1, vm.ui.value.counts[StateFilter.Hidden])
+
+        vm.onFilter(SessionFilter(state = StateFilter.Hidden))
+        assertEquals(listOf("s_work"), vm.ids())
+
+        hidden.value = emptySet()
+        assertEquals(emptyList<String>(), vm.ids())
+        vm.onFilter(SessionFilter())
+        assertEquals(listOf("s_codex", "s_work", "s_shell"), vm.ids())
     }
 
     @Test fun carriesStatsAndConnection() = runTest {

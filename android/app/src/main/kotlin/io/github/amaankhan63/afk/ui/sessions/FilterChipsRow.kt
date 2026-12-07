@@ -23,7 +23,8 @@ private val CHIP_GAP = 6.dp
 
 /**
  * The state chips, one of which is always selected, above the agent chips, any of which can be;
- * no agent selected means every agent. State chips but `All` show [counts].
+ * no agent selected means every agent. State chips but `All` show [counts]. `Hidden` shows only
+ * while some session is hidden, or while it is selected.
  */
 @Composable
 fun FilterChipsRow(
@@ -37,7 +38,10 @@ fun FilterChipsRow(
             contentPadding = ROW_PADDING,
             horizontalArrangement = Arrangement.spacedBy(CHIP_GAP)
         ) {
-            items(StateFilter.entries) { state ->
+            val states = StateFilter.entries.filter {
+                it != StateFilter.Hidden || (counts[it] ?: 0) > 0 || filter.state == it
+            }
+            items(states) { state ->
                 FilterChip(
                     selected = filter.state == state,
                     onClick = { onFilter(filter.copy(state = state)) },
@@ -71,6 +75,7 @@ private fun stateChipLabel(state: StateFilter, count: Int?): String {
         StateFilter.NeedsYou -> "Needs you"
         StateFilter.Working -> "Working"
         StateFilter.Done -> "Done"
+        StateFilter.Hidden -> "Hidden"
     }
     return if (count == null) name else "$name · $count"
 }
