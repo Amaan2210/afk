@@ -1,6 +1,6 @@
 name: release
 
-# A tag `vX.Y.Z` publishes the afkdev npm package, and builds the Android APK and attaches it to
+# A tag `vX.Y.Z` publishes the @amaan063/afk npm package, and builds the Android APK and attaches it to
 # the GitHub Release for the same tag.
 on:
   push:
@@ -87,7 +87,12 @@ jobs:
             echo "::error::ANDROID_KEYSTORE_B64 is set but these secrets are empty:$missing"
             exit 1
           fi
-          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/afk.jks"
+          # Line breaks and spaces, as some base64 tools write them, are not part of the value.
+          if ! printf '%s' "$ANDROID_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode \
+            > "$RUNNER_TEMP/afk.jks"; then
+            echo "::error::ANDROID_KEYSTORE_B64 is not base64 of the keystore file: set it again (docs/releasing.md)"
+            exit 1
+          fi
           echo "AFK_KEYSTORE_PATH=$RUNNER_TEMP/afk.jks" >> "$GITHUB_ENV"
       # As the npm job tests before it publishes, a release never ships untested code. The build
       # script always reads the passwords and alias, and signs with them only when
