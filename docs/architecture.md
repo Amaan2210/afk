@@ -54,7 +54,7 @@ Codex a `-c notify=[...]` override. The user's own settings are never rewritten.
 takes the place of the user's own Codex `notify` program, so `afk hook codex-notify` reads
 `notify` from `$CODEX_HOME/config.toml` (read-only, `cli/user-notify.ts`) and runs it after
 relaying, with the same JSON.
-`resolve-binary.ts` finds the real `claude` or `codex` on `PATH`, skipping the afkdev package
+`resolve-binary.ts` finds the real `claude` or `codex` on `PATH`, skipping the @amaan063/afk package
 itself.
 
 ## Agents: `agents/`

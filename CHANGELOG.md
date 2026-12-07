@@ -6,7 +6,9 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-The scope of 0.1.0, the first release: the service (daemon and CLI) and the Android app.
+## [0.1.0] - 2026-12-07
+
+The first release: the service (daemon and CLI) and the Android app.
 
 ### Added
 
@@ -31,7 +33,7 @@ The scope of 0.1.0, the first release: the service (daemon and CLI) and the Andr
   ended with no phone paired.
 - Every session has a window on the laptop, also one started or resumed from the phone, and ends
   when its last window closes or its agent quits.
-- README, architecture notes, and a release workflow that publishes the `afkdev` package to npm
+- README, architecture notes, and a release workflow that publishes the `@amaan063/afk` package to npm
   with provenance on a `v*` tag.
 - Android app (`android/`): pairs with the daemon by QR code over Tailscale and shows the session
   list with filters and search, a live terminal (vendored Termux emulator with a key bar and pinch
@@ -39,8 +41,12 @@ The scope of 0.1.0, the first release: the service (daemon and CLI) and the Andr
   thread screen, new sessions with a folder picker and launch flags, settings (laptop, themes and
   modes, status strip, notifications, terminal), an offline banner and an About screen with the
   bundled licences.
-- In the app: typing goes straight into the terminal, a session can be muted, an ended one
-  deleted, the laptop named, and Unpair ends every session and stops AFK on the laptop.
+- In the app: typing goes straight into the terminal, a session can be muted or hidden from the
+  phone, the laptop named, and the chat renders markdown (headings, lists, quotes, tables).
+  Ended sessions leave the list. Disconnect this phone stops the phone's connection and
+  notifications while every agent keeps running; Unpair ends every session and stops AFK on
+  the laptop.
+- Keep laptop awake is off by default, and Codex sessions start without Codex's status line.
 - `android/install-on-phone.ps1` builds the release APK and installs it over USB in one step.
 - A foreground service on the phone keeps the connection alive, starts on boot when paired, and
   posts notifications for questions, finished turns and sub-agents with up to three actions.
@@ -63,3 +69,6 @@ The scope of 0.1.0, the first release: the service (daemon and CLI) and the Andr
   24.22 and newer.
 - Android app limitations are listed in `docs/android-follow-ups.md` and in the QA checklist's
   Known limitations.
+
+[Unreleased]: https://github.com/Amaan2210/afk/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Amaan2210/afk/releases/tag/v0.1.0

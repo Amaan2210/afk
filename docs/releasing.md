@@ -1,7 +1,7 @@
 # Releasing
 
 One tag releases both halves. Pushing `vX.Y.Z` runs `.github/workflows/release.yml`, whose `npm`
-job publishes `afkdev` X.Y.Z to npm with provenance and whose `android` job builds the release
+job publishes `@amaan063/afk` X.Y.Z to npm with provenance and whose `android` job builds the release
 APK, signs it and attaches it as `afk-vX.Y.Z.apk` to the GitHub Release for the tag. Each job
 refuses a tag whose version differs from the one in its files, so a mistyped tag fails instead of
 publishing the wrong version.
@@ -45,7 +45,7 @@ backticks.
    | `ANDROID_KEY_PASSWORD`      | the key password                        |
 
    The `npm` job needs `NPM_TOKEN` as well: an npm granular access token allowed to publish
-   `afkdev`.
+   `@amaan063/afk`.
 
 4. **Check the signature locally** if you want to. In a fresh PowerShell window that you close
    afterwards, from `android/`. `Read-Host` asks for the password on the spot, so it never goes
@@ -83,7 +83,7 @@ backticks.
    ```
 
 4. **Watch the workflow** on the Actions tab. When it finishes, the Release page for the tag has
-   `afk-vX.Y.Z.apk`, with generated release notes, and `npm view afkdev version` prints X.Y.Z.
+   `afk-vX.Y.Z.apk`, with generated release notes, and `npm view @amaan063/afk version` prints X.Y.Z.
    If a job failed, fix the cause, delete the tag locally and on GitHub, and tag again; the
    workflow runs only on a tag push. If the `android` job warned that no keystore secret is set,
    the APK on the release is debug-signed: add the secrets and re-run the job from the Actions

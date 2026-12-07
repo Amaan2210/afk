@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { findOnPath } from "../util/which.js";
 
-/** The afkdev package root: `service/` in the repo, `node_modules/afkdev` once installed. */
+/** The package root: `service/` in the repo, `node_modules/@amaan063/afk` once installed. */
 const PACKAGE_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 /**

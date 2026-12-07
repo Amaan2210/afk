@@ -1,5 +1,5 @@
 {
-  "name": "afkdev",
+  "name": "@amaan063/afk",
   "version": "0.1.0",
   "description": "Daemon and CLI that owns Claude Code and Codex terminal sessions so they can be controlled remotely",
   "license": "MIT",
@@ -14,7 +14,7 @@
   },
   "type": "module",
   "bin": {
-    "afk": "./dist/cli.js"
+    "afk": "dist/cli.js"
   },
   "engines": {
     "node": ">=22"
