@@ -88,7 +88,8 @@ export class ChatHub extends EventEmitter<ChatHubEvents> {
   }
 
   attachCodex(sessionId: string, rolloutPath: string): void {
-    this.attach(sessionId, rolloutPath, (sink) => new CodexSource(rolloutPath, sink));
+    const since = this.registry.get(sessionId)?.session.createdAt;
+    this.attach(sessionId, rolloutPath, (sink) => new CodexSource(rolloutPath, sink, since));
   }
 
   /**

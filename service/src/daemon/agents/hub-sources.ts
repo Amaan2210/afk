@@ -33,6 +33,8 @@ interface ThreadHandlers {
   line(obj: unknown, live: boolean): void;
   /** The file shrank and will be replayed from its start. */
   reset(): void;
+  /** Every line the file held when reading (re)started has been read. */
+  caughtUp?(): void;
 }
 
 /** Tails one thread's JSONL file and tells the lines it replays from the ones appended later. */
@@ -43,7 +45,11 @@ class ThreadTail {
   constructor(path: string, sink: SourceSink, handlers: ThreadHandlers) {
     this.tailer = new JsonlTailer(path, { pollMs: sink.pollMs });
     this.tailer.on("line", (obj) => handlers.line(obj, !this.replaying));
-    this.tailer.on("caughtUp", () => (this.replaying = false));
+    this.tailer.on("caughtUp", () => {
+      if (!this.replaying) return;
+      this.replaying = false;
+      handlers.caughtUp?.();
+    });
     this.tailer.on("reset", () => {
       this.replaying = true;
       handlers.reset();
@@ -164,10 +170,15 @@ export class ClaudeSource implements AttachedSource {
 export class CodexSource implements AttachedSource {
   private rollout = new CodexRolloutNormalizer(MAIN_THREAD);
   private readonly tail: ThreadTail;
+  /** The last turn signal among the lines first read, and its line's time; until all are read. */
+  private replayedTurn: { kind: AgentSignal["kind"]; at: number } | undefined;
+  private firstRead = true;
 
+  /** `since`: when the session started, as an ISO time; an older open turn is not its own. */
   constructor(
     rolloutPath: string,
     private readonly sink: SourceSink,
+    private readonly since?: string,
   ) {
     this.tail = new ThreadTail(rolloutPath, sink, {
       line: (obj, live) => this.line(obj, live),
@@ -175,6 +186,7 @@ export class CodexSource implements AttachedSource {
         sink.clear(MAIN_THREAD);
         this.rollout = new CodexRolloutNormalizer(MAIN_THREAD);
       },
+      caughtUp: () => this.caughtUp(),
     });
   }
 
@@ -199,6 +211,40 @@ export class CodexSource implements AttachedSource {
     for (const event of events) this.sink.chat(MAIN_THREAD, event, live);
     if (strip !== undefined) this.sink.strip(strip);
     if (meta !== undefined) this.sink.meta(meta);
-    if (live) for (const signal of signals) this.sink.signal(signal);
+    if (live) {
+      for (const signal of signals) this.sink.signal(signal);
+      return;
+    }
+    if (!this.firstRead) return;
+    for (const signal of signals) {
+      if (TURN_SIGNALS.has(signal.kind))
+        this.replayedTurn = { kind: signal.kind, at: lineTime(obj) };
+    }
+  }
+
+  /**
+   * Codex writes a turn's start as it creates its rollout, which the daemon finds a moment later:
+   * replayed, that start was never forwarded, and the session showed as not working all through
+   * its first turn. A first read that ends inside a turn started since the session did now starts
+   * it; an older one, as in a rollout resumed after Codex was killed mid-turn, does not. A file
+   * rewritten later is replayed without signals, as before.
+   */
+  private caughtUp(): void {
+    const turn = this.replayedTurn;
+    const since = this.since === undefined ? Number.NaN : Date.parse(this.since);
+    if (this.firstRead && turn?.kind === "turn_start" && turn.at >= since) {
+      this.sink.signal({ kind: "turn_start" });
+    }
+    this.firstRead = false;
+    this.replayedTurn = undefined;
   }
 }
+
+/** A rollout line's time in ms, NaN without one. */
+function lineTime(obj: unknown): number {
+  const at = (obj as { timestamp?: unknown } | null)?.timestamp;
+  return typeof at === "string" ? Date.parse(at) : Number.NaN;
+}
+
+/** The signals that open or close a turn. */
+const TURN_SIGNALS = new Set<AgentSignal["kind"]>(["turn_start", "turn_end", "turn_abort"]);

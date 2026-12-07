@@ -17,6 +17,8 @@ const ESCAPE_MS = 60;
 const ESC = Buffer.from([0x1b]);
 const NOW = "2026-10-31T10:00:00.000Z";
 const LINE_AT = "2026-10-30T13:40:00.000Z";
+/** A line written after the test sessions started (at NOW). */
+const AFTER_START = "2026-10-31T10:00:05.000Z";
 const HOUR = 3_600_000;
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 /** Claude's sub-agent folder is derived with Windows path rules (`subagentDirFor`). */
@@ -111,7 +113,11 @@ function userToolResult(uuid: string, toolUseId: string, content: string) {
 }
 
 function codexEvent(payload: Record<string, unknown>) {
-  return { timestamp: LINE_AT, type: "event_msg", payload };
+  return codexEventAt(LINE_AT, payload);
+}
+
+function codexEventAt(timestamp: string, payload: Record<string, unknown>) {
+  return { timestamp, type: "event_msg", payload };
 }
 
 async function newSession(kind: "claude" | "codex" = "claude"): Promise<string> {
@@ -436,6 +442,43 @@ describe("ChatHub with a Codex rollout", () => {
       { id: "turn-1", kind: "turn", turn: { phase: "start" } },
       { id: "turn-2", kind: "turn", turn: { phase: "end" } },
     ]);
+  });
+
+  it("a rollout found with its turn still open puts the session to work", async () => {
+    // Codex writes its first turn's start as it creates the file, before the daemon finds it.
+    write(rollout, [
+      ...ROLLOUT,
+      codexEventAt(AFTER_START, { type: "task_started", turn_id: "t2" }),
+    ]);
+    hub.attachCodex(sid, rollout);
+    await vi.waitFor(() => expect(session().state).toBe("working"));
+
+    append(
+      rollout,
+      codexEvent({ type: "task_complete", turn_id: "t2", last_agent_message: "Done." }),
+    );
+    await vi.waitFor(() => expect(session().state).toBe("finished"));
+  });
+
+  it("an open turn from before the session started does not put it to work", async () => {
+    // A rollout resumed after Codex was killed in the middle of a turn.
+    write(rollout, [...ROLLOUT, codexEvent({ type: "task_started", turn_id: "t2" })]);
+    hub.attachCodex(sid, rollout);
+    await vi.waitFor(() => expect(hub.latestStrip(sid)?.contextSize).toBe(258400));
+    await pause(POLL_MS * 3);
+    expect(session().state).toBe("idle");
+  });
+
+  it("a rollout found after its turn was aborted leaves the session as it was", async () => {
+    write(rollout, [
+      ...ROLLOUT,
+      codexEventAt(AFTER_START, { type: "task_started", turn_id: "t2" }),
+      codexEventAt(AFTER_START, { type: "turn_aborted", turn_id: "t2", reason: "interrupted" }),
+    ]);
+    hub.attachCodex(sid, rollout);
+    await vi.waitFor(() => expect(hub.latestStrip(sid)?.contextSize).toBe(258400));
+    await pause(POLL_MS * 3);
+    expect(session().state).toBe("idle");
   });
 
   it("sets agentSessionId from the rollout only when the session has none", async () => {
