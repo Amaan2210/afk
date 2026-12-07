@@ -29,7 +29,7 @@ describe("config", () => {
     const paths = afkPaths(dir);
     const cfg = await loadConfig(paths);
     expect(cfg.port).toBe(2350);
-    expect(cfg.settings).toEqual({ keepAwake: true, keepAwakeGraceMin: 10, retentionHours: 24 });
+    expect(cfg.settings).toEqual({ keepAwake: false, keepAwakeGraceMin: 10, retentionHours: 24 });
     expect(verifyToken(await readLocalToken(paths), cfg.localTokenHash)).toBe(true);
     expect(existsSync(paths.configFile)).toBe(true);
   });

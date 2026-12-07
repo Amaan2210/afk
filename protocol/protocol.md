@@ -134,7 +134,7 @@ interface Stats {
 }
 
 interface DaemonSettings {
-  keepAwake: boolean; // default true
+  keepAwake: boolean; // default false
   keepAwakeGraceMin: number; // default 10
   retentionHours: number; // default 24
   laptopName?: string; // what `hello` gives as `hostname`; absent = the computer's own name

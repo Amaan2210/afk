@@ -26,7 +26,7 @@ export const defaultConfig: Omit<DaemonConfig, "localTokenHash"> = {
   port: DEFAULT_PORT,
   bind: "tailscale",
   devices: [],
-  settings: { keepAwake: true, keepAwakeGraceMin: 10, retentionHours: 24 },
+  settings: { keepAwake: false, keepAwakeGraceMin: 10, retentionHours: 24 },
   ringBufferBytes: 2097152,
   snapshotScrollback: 2000,
 };
