@@ -406,6 +406,59 @@ State
       in Terminal, pressed Enter by mistake, pressed Esc at once. Claude cancelled and put
       the text back (correct), but the session still shows "working", not "idle".
 
+## Re-test round 3 (2026-12-07)
+
+Owner's note: the UI and UX need more care. Screenshots stay with the owner. Do not commit.
+
+Pairing
+
+- [ ] **R3-1. "Type the details instead" sits on the left and looks like a link.** It should
+      be a centred button.
+- [ ] **R3-2. Typing the details should replace the Scan option, not add a form under it.**
+      Scan and Type act as a switch: one or the other shows.
+
+Settings
+
+- [ ] **R3-3. The "Always on" switch should be off by default.** Owner: this is "Keep laptop
+      awake while agents work". New installs only: a laptop that saved the switch keeps it.
+
+Sessions
+
+- [ ] **R3-4. An ended session still opens.** Nothing can be done inside it (it shows the
+      laptop's shell prompt and "Claude · ended"), so there is no point showing it.
+      Owner: ended sessions leave the phone's list on their own; no Resume from the phone.
+      This replaces S3-4 and R2-11 (ended card kept for Resume and Delete).
+- [ ] **R3-5. Soft Kill.** A way to stop following a session from the phone only, without
+      stopping the agent on the laptop. Owner wants both: hide one session from the phone,
+      and disconnect the whole phone with every agent left running. Turning off Tailscale or
+      closing AFK must never stop anything on the laptop. Checked: a phone dropping off ends
+      nothing; only closing the laptop's own window ends a session.
+
+Chat
+
+- [ ] **R3-6. Chat shows markdown as raw text.** Headings (`##`) and tables (`| --- |`) show
+      as typed. Render them.
+
+Terminal
+
+- [ ] **R3-7. The terminal freezes after leaving the app, every time.** On Chat, leave the
+      app, come back, switch to Terminal: it does not scroll or move, typing still reaches
+      the laptop. The same happens when leaving the app from Terminal. Going back and opening
+      the session again fixes it. R2-6 and R2-9 did not fix this.
+- [ ] **R3-9. Codex's status line still shows at the bottom of the terminal.** Claude's is
+      hidden; Codex's is not.
+- [ ] **R3-10. A question shows twice on the Terminal tab.** Claude's own question in the
+      terminal, and Chat's question card under it. Show only the terminal's. This replaces
+      the choice of 2026-11-12 (card under the terminal).
+
+State
+
+- [ ] **R3-8. A Codex session shows "finished" while it is working.** The terminal shows
+      "Working (2m 34s · esc to interrupt)" while the title says "Codex · finished".
+      Cause found: it was the session's first turn. Codex writes "turn started" when it
+      creates its log file; the laptop finds the file a moment later and skips what is
+      already in it, so it never saw the turn start.
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):
