@@ -43,12 +43,16 @@ export async function buildClaudeLaunch(c: LaunchContext): Promise<LaunchSpec> {
   };
 }
 
-/** Codex gets the turn-complete relay through a `-c notify=[...]` config override. */
+/**
+ * Codex gets the turn-complete relay through a `-c notify=[...]` config override, and an empty
+ * status line: its three lines of model and usage crowd a phone's screen. Codex cannot tell when a
+ * phone watches, so the laptop's window goes without them too.
+ */
 export function buildCodexLaunch(c: LaunchContext): LaunchSpec {
   const notify = [c.nodeExe, c.cliEntry, "hook", "codex-notify"].map(tomlString).join(",");
   return {
     exe: c.realBinary,
-    args: ["-c", `notify=[${notify}]`, ...c.userArgs],
+    args: ["-c", `notify=[${notify}]`, "-c", "tui.status_line=[]", ...c.userArgs],
     env: sessionEnv(c),
     filesWritten: [],
   };

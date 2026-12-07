@@ -71,7 +71,7 @@ describe("buildCodexLaunch", () => {
     expect(spec.args[1]).toBe(
       `notify=["C:\\\\n\\\\node.exe","D:\\\\a b\\\\cli.js","hook","codex-notify"]`,
     );
-    expect(spec.args.slice(2)).toEqual(["--yolo"]);
+    expect(spec.args.slice(2)).toEqual(["-c", "tui.status_line=[]", "--yolo"]);
   });
 
   it("escapes double quotes for TOML, writes no files and sets the session env", () => {
@@ -87,6 +87,8 @@ describe("buildCodexLaunch", () => {
     expect(spec.args).toEqual([
       "-c",
       `notify=["/opt/\\"n\\"/node","/a/cli.js","hook","codex-notify"]`,
+      "-c",
+      "tui.status_line=[]",
     ]);
     expect(spec.exe).toBe("codex");
     expect(spec.env).toEqual({ AFK_SESSION_ID: "s_x", AFK_PORT: "2350" });
