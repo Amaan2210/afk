@@ -412,23 +412,23 @@ Owner's note: the UI and UX need more care. Screenshots stay with the owner. Do 
 
 Pairing
 
-- [ ] **R3-1. "Type the details instead" sits on the left and looks like a link.** It should
+- [x] **R3-1. "Type the details instead" sits on the left and looks like a link.** It should
       be a centred button.
-- [ ] **R3-2. Typing the details should replace the Scan option, not add a form under it.**
+- [x] **R3-2. Typing the details should replace the Scan option, not add a form under it.**
       Scan and Type act as a switch: one or the other shows.
 
 Settings
 
-- [ ] **R3-3. The "Always on" switch should be off by default.** Owner: this is "Keep laptop
+- [x] **R3-3. The "Always on" switch should be off by default.** Owner: this is "Keep laptop
       awake while agents work". New installs only: a laptop that saved the switch keeps it.
 
 Sessions
 
-- [ ] **R3-4. An ended session still opens.** Nothing can be done inside it (it shows the
+- [x] **R3-4. An ended session still opens.** Nothing can be done inside it (it shows the
       laptop's shell prompt and "Claude · ended"), so there is no point showing it.
       Owner: ended sessions leave the phone's list on their own; no Resume from the phone.
       This replaces S3-4 and R2-11 (ended card kept for Resume and Delete).
-- [ ] **R3-5. Soft Kill.** A way to stop following a session from the phone only, without
+- [x] **R3-5. Soft Kill.** A way to stop following a session from the phone only, without
       stopping the agent on the laptop. Owner wants both: hide one session from the phone,
       and disconnect the whole phone with every agent left running. Turning off Tailscale or
       closing AFK must never stop anything on the laptop. Checked: a phone dropping off ends
@@ -436,24 +436,24 @@ Sessions
 
 Chat
 
-- [ ] **R3-6. Chat shows markdown as raw text.** Headings (`##`) and tables (`| --- |`) show
+- [x] **R3-6. Chat shows markdown as raw text.** Headings (`##`) and tables (`| --- |`) show
       as typed. Render them.
 
 Terminal
 
-- [ ] **R3-7. The terminal freezes after leaving the app, every time.** On Chat, leave the
+- [x] **R3-7. The terminal freezes after leaving the app, every time.** On Chat, leave the
       app, come back, switch to Terminal: it does not scroll or move, typing still reaches
       the laptop. The same happens when leaving the app from Terminal. Going back and opening
       the session again fixes it. R2-6 and R2-9 did not fix this.
-- [ ] **R3-9. Codex's status line still shows at the bottom of the terminal.** Claude's is
+- [x] **R3-9. Codex's status line still shows at the bottom of the terminal.** Claude's is
       hidden; Codex's is not.
-- [ ] **R3-10. A question shows twice on the Terminal tab.** Claude's own question in the
+- [x] **R3-10. A question shows twice on the Terminal tab.** Claude's own question in the
       terminal, and Chat's question card under it. Show only the terminal's. This replaces
       the choice of 2026-11-12 (card under the terminal).
 
 State
 
-- [ ] **R3-8. A Codex session shows "finished" while it is working.** The terminal shows
+- [x] **R3-8. A Codex session shows "finished" while it is working.** The terminal shows
       "Working (2m 34s · esc to interrupt)" while the title says "Codex · finished".
       Cause found: it was the session's first turn. Codex writes "turn started" when it
       creates its log file; the laptop finds the file a moment later and skips what is
@@ -610,3 +610,28 @@ Still open:
   Node, exit code 0xC0000409). It is not from the Batch 1 changes. The same crash can stop
   AFK itself, which ends every session. Fix: install Node 24.22 or newer, or 22.23 or newer.
 - Round 2 fixes: build the app, then check them on the phone (fix log above).
+
+Re-test round 3 fixes (2026-12-07). Laptop side unit-tested. App side written; **not yet built
+or run** (the owner tests the APK).
+
+- **R3-1, R3-2 (pairing).** Scan and Type are a switch: a centred button swaps the bottom half.
+  In Type, step 3 says to type the values and Connect takes Scan's place.
+- **R3-3 (keep awake).** Off by default for new installs. A laptop that already saved "on"
+  keeps it: turn it off once in Settings.
+- **R3-4 (ended sessions).** Not listed or counted, and an open one goes back to the list.
+- **R3-5 (Soft Kill).** Two parts. *Hide from phone* (session menu, long press): off the list
+  and silent, still running on the laptop; a Hidden chip lists them, with Show on phone.
+  *Disconnect this phone* (Settings → Laptop): no connection and no notifications, also after a
+  restart; the list shows a Disconnected banner with Connect. Neither touches the laptop.
+- **R3-6 (markdown).** Headings, numbered and nested lists, quotes, rules and tables render. A
+  wide table scrolls sideways.
+- **R3-7 (terminal freeze).** Cause found: Claude asks for all mouse motion (mode 1003) in SGR
+  format (1006). The laptop's snapshot replayed only 1003, which the phone's terminal does not
+  know, and never 1006. After leaving the app the phone had no mouse tracking on Claude's full
+  screen, so a swipe did nothing; a resize (rotation, keyboard) made Claude ask again. The
+  snapshot now sends 1000, 1002, 1003 and 1006. Laptop side: reinstall AFK on the laptop.
+- **R3-8 (Codex "finished").** Cause found (see above). A first read of the rollout that ends
+  inside a turn begun since the session started now marks it working.
+- **R3-9 (Codex status line).** Codex sessions start with an empty status line
+  (`-c tui.status_line=[]`): one short hint line stays. Hidden on the laptop window too.
+- **R3-10 (question twice).** The card under the terminal is gone; Chat keeps it.
