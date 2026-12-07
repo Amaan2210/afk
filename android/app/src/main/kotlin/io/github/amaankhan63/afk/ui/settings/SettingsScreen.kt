@@ -97,7 +97,8 @@ fun SettingsScreen(onBack: () -> Unit, onUnpaired: () -> Unit, onAbout: () -> Un
                 state = state,
                 onKeepAwake = viewModel::setKeepAwake,
                 onUnpair = { confirmUnpair = true },
-                onRename = { naming = true }
+                onRename = { naming = true },
+                onDisconnect = viewModel::setDisconnected
             )
             AppearanceSection(
                 settings = settings,

@@ -6,6 +6,7 @@ import android.content.Intent
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.amaankhan63.afk.data.pairing.PairingPayload
 import io.github.amaankhan63.afk.data.pairing.PairingStore
+import io.github.amaankhan63.afk.data.settings.AppSettingsStore
 import io.github.amaankhan63.afk.di.AppScope
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +19,8 @@ import kotlinx.coroutines.launch
 class BootReceiver : BroadcastReceiver() {
     @Inject lateinit var pairingStore: PairingStore
 
+    @Inject lateinit var settingsStore: AppSettingsStore
+
     @Inject @AppScope
     lateinit var scope: CoroutineScope
 
@@ -27,7 +30,10 @@ class BootReceiver : BroadcastReceiver() {
         val result = goAsync()
         scope.launch {
             try {
-                reconnectIfPaired(pairingStore.pairingOrNone) { AfkConnectionService.start(app) }
+                // A phone the owner disconnected stays so after a restart.
+                if (!settingsStore.disconnected.first()) {
+                    reconnectIfPaired(pairingStore.pairingOrNone) { AfkConnectionService.start(app) }
+                }
             } finally {
                 result.finish()
             }

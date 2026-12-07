@@ -45,6 +45,8 @@ import io.github.amaankhan63.afk.ui.theme.LocalAfkDark
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -150,11 +152,14 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (savedInstanceState == null) requestNotificationPermission()
-        // Starts the connection service whenever a pairing exists, one saved in the app included.
-        // Starting it again while it runs is harmless; preferences that cannot be read hold none.
+        // Starts the connection service whenever a pairing exists, one saved in the app included,
+        // unless the owner disconnected the phone. Starting it again while it runs is harmless;
+        // preferences that cannot be read hold none.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                pairingStore.pairingOrNone.filterNotNull().collect {
+                combine(pairingStore.pairingOrNone, settingsStore.disconnected) { pairing, off ->
+                    pairing != null && !off
+                }.filter { it }.collect {
                     AfkConnectionService.start(applicationContext)
                 }
             }

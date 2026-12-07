@@ -91,6 +91,8 @@ fun SessionsScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -
         muted = settings.mutedSessions,
         onMute = appSettings::setMuted,
         onHide = appSettings::setHidden,
+        disconnected = settings.disconnected,
+        onConnect = { appSettings.setDisconnected(false) },
         snackbarHostState = snackbar,
         now = now
     )
@@ -112,6 +114,8 @@ fun SessionsScreen(
     muted: Set<String> = emptySet(),
     onMute: (id: String, muted: Boolean) -> Unit = { _, _ -> },
     onHide: (id: String, hidden: Boolean) -> Unit = { _, _ -> },
+    disconnected: Boolean = false,
+    onConnect: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     now: Instant = Instant.now()
 ) {
@@ -142,12 +146,17 @@ fun SessionsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            LaptopStrip(
-                hostname = state.hostname,
-                stats = state.stats,
-                connection = state.connection,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 8.dp)
-            )
+            val top = Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 8.dp)
+            if (disconnected) {
+                DisconnectedBanner(onConnect, top)
+            } else {
+                LaptopStrip(
+                    hostname = state.hostname,
+                    stats = state.stats,
+                    connection = state.connection,
+                    modifier = top
+                )
+            }
             OutlinedTextField(
                 value = state.query,
                 onValueChange = onQuery,

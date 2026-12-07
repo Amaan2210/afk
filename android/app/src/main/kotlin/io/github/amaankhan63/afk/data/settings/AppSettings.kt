@@ -17,7 +17,8 @@ const val MAX_TERMINAL_FONT_SP = 20
  * between a session's Terminal and Chat. [wordSuggestions] lets the keyboard suggest and correct
  * words typed into an agent's terminal. [mutedSessions] holds the ids of the sessions whose
  * notifications are off; [hiddenSessions] those the owner hid from the phone's list, which keep
- * running on the laptop and send no notifications.
+ * running on the laptop and send no notifications. [disconnected] says the owner disconnected the
+ * phone: it stays paired but does not connect, and nothing on the laptop stops.
  */
 data class AppSettings(
     val theme: AfkThemeId = AfkThemeId.Graphite,
@@ -30,5 +31,6 @@ data class AppSettings(
     val swipeTabs: Boolean = false,
     val wordSuggestions: Boolean = true,
     val mutedSessions: Set<String> = emptySet(),
-    val hiddenSessions: Set<String> = emptySet()
+    val hiddenSessions: Set<String> = emptySet(),
+    val disconnected: Boolean = false
 )

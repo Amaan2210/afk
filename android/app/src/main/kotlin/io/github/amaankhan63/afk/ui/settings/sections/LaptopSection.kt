@@ -16,7 +16,7 @@ import io.github.amaankhan63.afk.ui.theme.LocalAfkPalette
 
 /**
  * The paired laptop: its name, which a tap changes ([onRename]), and address, whether it stays
- * awake while agents work, and Unpair. The switch waits for the daemon's settings, and for its
+ * awake while agents work, Disconnect this phone or Connect it again ([onDisconnect]), and Unpair. The switch waits for the daemon's settings, and for its
  * answer to a change.
  */
 @Composable
@@ -24,7 +24,8 @@ internal fun LaptopSection(
     state: SettingsUiState,
     onKeepAwake: (Boolean) -> Unit,
     onUnpair: () -> Unit,
-    onRename: () -> Unit = {}
+    onRename: () -> Unit = {},
+    onDisconnect: (Boolean) -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     val palette = LocalAfkPalette.current
@@ -54,6 +55,17 @@ internal fun LaptopSection(
             checked = state.keepAwake == true,
             enabled = state.keepAwake != null && !state.keepAwakeBusy,
             onChange = onKeepAwake
+        )
+        RowDivider()
+        val disconnected = state.settings.disconnected
+        SettingRow(
+            title = if (disconnected) "Connect this phone" else "Disconnect this phone",
+            note = if (disconnected) {
+                "Disconnected. Agents keep running on the laptop."
+            } else {
+                "Agents keep running. Connect again any time."
+            },
+            modifier = Modifier.clickable(role = Role.Button) { onDisconnect(!disconnected) }
         )
         RowDivider()
         TextButton(

@@ -19,8 +19,11 @@ import javax.inject.Singleton
 import kotlin.enums.enumEntries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
@@ -47,6 +50,16 @@ class AppSettingsStore @Inject constructor(
         .retryWhen { cause, _ -> (cause is IOException).also { if (it) delay(READ_RETRY_MS) } }
         .stateIn(scope, SharingStarted.Eagerly, AppSettings())
 
+    /**
+     * Whether the owner disconnected the phone, from the file itself: unlike [settings], it never
+     * says false before the file is read, so nothing connects for a moment at start. A file that
+     * cannot be read says false, as a phone that was never disconnected.
+     */
+    val disconnected: Flow<Boolean> = dataStore.data
+        .map { decode(it).disconnected }
+        .catch { if (it is IOException) emit(false) else throw it }
+        .distinctUntilChanged()
+
     /** Saves [transform] of the settings as saved, every field written; a failed write throws. */
     suspend fun update(transform: (AppSettings) -> AppSettings) {
         dataStore.edit { prefs -> encode(transform(decode(prefs)), prefs) }
@@ -66,6 +79,7 @@ class AppSettingsStore @Inject constructor(
         val WORD_SUGGESTIONS = booleanPreferencesKey("settings.wordSuggestions")
         val MUTED_SESSIONS = stringSetPreferencesKey("settings.mutedSessions")
         val HIDDEN_SESSIONS = stringSetPreferencesKey("settings.hiddenSessions")
+        val DISCONNECTED = booleanPreferencesKey("settings.disconnected")
 
         const val SEPARATOR = ","
         const val READ_RETRY_MS = 1_000L
@@ -90,7 +104,8 @@ class AppSettingsStore @Inject constructor(
                 swipeTabs = prefs[SWIPE_TABS] ?: defaults.swipeTabs,
                 wordSuggestions = prefs[WORD_SUGGESTIONS] ?: defaults.wordSuggestions,
                 mutedSessions = prefs[MUTED_SESSIONS] ?: defaults.mutedSessions,
-                hiddenSessions = prefs[HIDDEN_SESSIONS] ?: defaults.hiddenSessions
+                hiddenSessions = prefs[HIDDEN_SESSIONS] ?: defaults.hiddenSessions,
+                disconnected = prefs[DISCONNECTED] ?: defaults.disconnected
             )
         }
 
@@ -108,6 +123,7 @@ class AppSettingsStore @Inject constructor(
             prefs[WORD_SUGGESTIONS] = settings.wordSuggestions
             prefs[MUTED_SESSIONS] = settings.mutedSessions
             prefs[HIDDEN_SESSIONS] = settings.hiddenSessions
+            prefs[DISCONNECTED] = settings.disconnected
         }
 
         /** The chips [saved] names, in its order; an empty string is no chips at all. */
