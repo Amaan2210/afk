@@ -198,9 +198,7 @@ fun SessionScreen(
                         onRetry = viewModel::attachTerminal,
                         // A shell's commands are not words: its keys go out as typed.
                         wordSuggestions = settings.wordSuggestions &&
-                            session?.kind != SessionKind.shell,
-                        prompt = session?.pending,
-                        onAnswer = viewModel::answer
+                            session?.kind != SessionKind.shell
                     )
 
                     SessionTab.Chat -> Column {
