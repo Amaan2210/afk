@@ -33,7 +33,7 @@ The first release: the service (daemon and CLI) and the Android app.
   ended with no phone paired.
 - Every session has a window on the laptop, also one started or resumed from the phone, and ends
   when its last window closes or its agent quits.
-- README, architecture notes, and a release workflow that publishes the `afkdev` package to npm
+- README, architecture notes, and a release workflow that publishes the `@amaan063/afk` package to npm
   with provenance on a `v*` tag.
 - Android app (`android/`): pairs with the daemon by QR code over Tailscale and shows the session
   list with filters and search, a live terminal (vendored Termux emulator with a key bar and pinch

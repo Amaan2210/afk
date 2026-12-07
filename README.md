@@ -1,7 +1,7 @@
 # AFK
 
 AFK lets you stay in control of your coding agents while away from your desk. A Node and
-TypeScript daemon and CLI (`afkdev`, binary `afk`) runs on your Windows laptop and owns your
+TypeScript daemon and CLI (`@amaan063/afk`, command `afk`) runs on your Windows laptop and owns your
 Claude Code and Codex terminal sessions, and a native Android app connects to it over Tailscale so
 you can watch, answer and steer those sessions from your phone.
 
@@ -51,7 +51,7 @@ daemon listens only on your Tailscale address and `127.0.0.1`. More in
    known crash), then the CLI:
 
    ```
-   npm i -g afkdev
+   npm i -g @amaan063/afk
    ```
 
 3. Install the app: on the phone, download `afk-vX.Y.Z.apk` from the latest
