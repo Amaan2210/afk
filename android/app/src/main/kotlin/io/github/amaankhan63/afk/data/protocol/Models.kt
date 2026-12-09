@@ -128,8 +128,13 @@ data class Stats(
     val ramUsedBytes: Long,
     val ramTotalBytes: Long,
     val cpuPercent: Double,
-    val keepAwakeActive: Boolean
+    val keepAwakeActive: Boolean,
+    /** Null when the laptop has no battery or it could not be read. */
+    val battery: Battery? = null
 )
+
+@Serializable
+data class Battery(val percent: Int, val pluggedIn: Boolean, val charging: Boolean)
 
 @Serializable
 data class DaemonSettings(

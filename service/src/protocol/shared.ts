@@ -110,12 +110,22 @@ export const StripSchema = z.object({
 });
 export type Strip = z.infer<typeof StripSchema>;
 
+export const BatterySchema = z.object({
+  percent: z.number(),
+  /** On mains power. */
+  pluggedIn: z.boolean(),
+  charging: z.boolean(),
+});
+export type Battery = z.infer<typeof BatterySchema>;
+
 export const StatsSchema = z.object({
   at: z.string(),
   ramUsedBytes: z.number(),
   ramTotalBytes: z.number(),
   cpuPercent: z.number(),
   keepAwakeActive: z.boolean(),
+  /** Absent when the laptop has no battery or it cannot be read. */
+  battery: BatterySchema.optional(),
 });
 export type Stats = z.infer<typeof StatsSchema>;
 

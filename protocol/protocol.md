@@ -132,6 +132,7 @@ interface Stats {
   ramTotalBytes: number;
   cpuPercent: number; // 0–100
   keepAwakeActive: boolean;
+  battery?: { percent: number; pluggedIn: boolean; charging: boolean }; // absent: none or unknown; read once a minute
 }
 
 interface DaemonSettings {

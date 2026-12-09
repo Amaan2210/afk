@@ -105,4 +105,24 @@ describe("StatsSampler", () => {
     expect(spy).toHaveBeenCalledTimes(1);
     s.stop();
   });
+
+  it("reads the battery once a minute and repeats it in between", () => {
+    let t = 0;
+    let reads = 0;
+    const s = new StatsSampler({
+      os: fakeOs([[cpu(300, 100)]]),
+      now: () => new Date(t),
+      readBattery: () => ({ percent: 50 + reads++, pluggedIn: false, charging: false }),
+    });
+    expect(s.current(false).battery?.percent).toBe(50);
+    t = 59_999;
+    expect(s.current(false).battery?.percent).toBe(50);
+    t = 60_000;
+    expect(s.current(false).battery?.percent).toBe(51);
+  });
+
+  it("leaves battery out when there is none", () => {
+    const s = new StatsSampler({ os: fakeOs([[cpu(1, 1)]]), readBattery: () => undefined });
+    expect(s.current(false)).not.toHaveProperty("battery");
+  });
 });

@@ -962,6 +962,26 @@
             "keepAwakeActive": {
               "type": "boolean"
             },
+            "battery": {
+              "type": "object",
+              "properties": {
+                "percent": {
+                  "type": "number"
+                },
+                "pluggedIn": {
+                  "type": "boolean"
+                },
+                "charging": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "percent",
+                "pluggedIn",
+                "charging"
+              ],
+              "additionalProperties": true
+            },
             "type": {
               "type": "string",
               "const": "stats"
@@ -2199,6 +2219,26 @@
         },
         "keepAwakeActive": {
           "type": "boolean"
+        },
+        "battery": {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "number"
+            },
+            "pluggedIn": {
+              "type": "boolean"
+            },
+            "charging": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "percent",
+            "pluggedIn",
+            "charging"
+          ],
+          "additionalProperties": true
         }
       },
       "required": [
