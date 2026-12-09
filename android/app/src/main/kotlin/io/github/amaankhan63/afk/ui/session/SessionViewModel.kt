@@ -65,6 +65,7 @@ class SessionViewModel internal constructor(
     val chat = ChatEvents(repo, sessionId, scope = viewModelScope)
 
     private val tab = MutableStateFlow(SessionTab.Terminal)
+
     // Starts from the draft left when the session was last open; every change is kept as the draft.
     private val composer = MutableStateFlow(drafts[sessionId])
 

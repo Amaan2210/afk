@@ -82,7 +82,9 @@ internal fun activityLine(session: Session?, events: List<ChatEvent>?): String? 
         }
 
         session.subagentsRunning == 1 -> "1 sub-agent working"
+
         session.subagentsRunning > 1 -> "${session.subagentsRunning} sub-agents working"
+
         else -> "Thinking…"
     }
 }

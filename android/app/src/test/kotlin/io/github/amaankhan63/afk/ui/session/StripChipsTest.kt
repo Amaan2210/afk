@@ -54,8 +54,10 @@ class StripChipsTest {
         assertEquals("268 in · 32.8k out", render(StripChip.TokensInOut))
     }
 
-    @Test fun ctxTokensWithoutSizeShowsTheCountAlone() =
-        assertEquals("ctx 980", render(StripChip.CtxTokens, Strip(at = "t", contextUsedTokens = 980)))
+    @Test fun ctxTokensWithoutSizeShowsTheCountAlone() {
+        val strip = Strip(at = "t", contextUsedTokens = 980)
+        assertEquals("ctx 980", render(StripChip.CtxTokens, strip))
+    }
 
     @Test fun sessionTimeShowsHoursAboveAnHour() {
         val strip = Strip(at = "t", durationMs = 65 * 60_000L)
