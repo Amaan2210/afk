@@ -70,6 +70,7 @@ export class SessionRegistry extends EventEmitter<RegistryEvents> {
       cwd: o.cwd,
       kind: o.kind,
       name: o.name || folderName(o.cwd),
+      namedByUser: Boolean(o.name),
       launchLine,
       origin: { kind: o.kind, args: [...o.args] },
       cols: o.cols ?? DEFAULT_COLS,
@@ -98,7 +99,22 @@ export class SessionRegistry extends EventEmitter<RegistryEvents> {
   /** A name another live session holds gets the first free `-2`, `-3`, … suffix, as on create. */
   rename(id: string, name: string): void {
     const rec = this.require(id);
+    rec.namedByUser = true;
     rec.session.name = freeName(name, this.records.values(), rec);
+    this.emitUpdated(rec);
+  }
+
+  /**
+   * The agent's own name for its conversation (Claude's `/rename`) names the session, unless the
+   * user named the session in AFK. Unknown ids are ignored: the session may have just gone.
+   */
+  adoptAgentTitle(id: string, title: string): void {
+    const rec = this.records.get(id);
+    const wanted = title.trim();
+    if (rec === undefined || rec.namedByUser || wanted === "") return;
+    const name = freeName(wanted, this.records.values(), rec);
+    if (name === rec.session.name) return;
+    rec.session.name = name;
     this.emitUpdated(rec);
   }
 
@@ -108,7 +124,7 @@ export class SessionRegistry extends EventEmitter<RegistryEvents> {
    * <id>`, `codex <args> resume <id>`. The ended session leaves the list: the new one replaces it.
    */
   async resume(id: string): Promise<Session> {
-    const { session: source, origin } = this.require(id);
+    const { session: source, origin, namedByUser } = this.require(id);
     const agentId = source.agentSessionId;
     if (source.state !== "ended") throw badRequest(`session ${id} has not ended`);
     if (agentId === undefined || source.kind === "shell") {
@@ -120,6 +136,7 @@ export class SessionRegistry extends EventEmitter<RegistryEvents> {
       cwd: source.cwd,
       kind: source.kind,
       name: source.name,
+      namedByUser,
       launchLine: buildLaunchLine(source.kind, [...args, ...resumeArgs]),
       origin: { kind: source.kind, args },
       cols: DEFAULT_COLS,

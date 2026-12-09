@@ -212,6 +212,7 @@ export class ChatHub extends EventEmitter<ChatHubEvents> {
       strip: (strip) => this.updateStrip(sessionId, strip),
       meta: (meta) => this.codexMeta(sessionId, meta),
       permissionMode: (mode) => this.permissionMode(sessionId, mode),
+      title: (title) => this.registry.adoptAgentTitle(sessionId, title),
       error: (err) => this.onError(sessionId, err),
     };
   }

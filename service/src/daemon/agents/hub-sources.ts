@@ -4,6 +4,7 @@ import { parentUuidOf, subagentDirFor, SubagentWatcher } from "./claude/subagent
 import {
   ClaudeTranscriptNormalizer,
   isInterruptLine,
+  customTitleOf,
   permissionModeOf,
 } from "./claude/transcript.js";
 import { CodexRolloutNormalizer, type RolloutMeta } from "./codex/rollout.js";
@@ -25,6 +26,8 @@ export interface SourceSink {
   meta(meta: RolloutMeta): void;
   /** Claude's permission mode, from each prompt it writes; Shift+Tab changes it between prompts. */
   permissionMode(mode: string): void;
+  /** The agent's own name for the conversation. */
+  title(title: string): void;
   error(err: Error): void;
 }
 
@@ -121,6 +124,9 @@ export class ClaudeSource implements AttachedSource {
     const before = this.main.pendingQuestion;
     for (const event of this.main.push(obj)) this.sink.chat(MAIN_THREAD, event, live);
     const after = this.main.pendingQuestion;
+    // Read from the history too: a resumed conversation's name sits in the lines already there.
+    const title = customTitleOf(obj);
+    if (title !== undefined) this.sink.title(title);
     if (!live) return;
     if (after?.id !== before?.id) {
       if (after !== undefined) this.sink.signal({ kind: "pending", pending: after });

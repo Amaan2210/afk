@@ -455,6 +455,33 @@ describe("SessionRegistry names", () => {
     expect(reg.get(api.id)!.session.name).toBe("api");
   });
 
+  it("takes the agent's title unless the user named the session", async () => {
+    const plain = await reg.create({ cwd: "D:\\proj", kind: "claude", args: [] });
+    const named = await reg.create({ cwd: "D:\\proj", kind: "claude", args: [], name: "mine" });
+    const renamed = await reg.create({ cwd: "D:\\web", kind: "claude", args: [] });
+    reg.rename(renamed.id, "also mine");
+    const { updates } = collect();
+
+    reg.adoptAgentTitle(plain.id, "Debug R17");
+    reg.adoptAgentTitle(plain.id, "Debug R17"); // the same title again sends nothing
+    reg.adoptAgentTitle(named.id, "Debug R18");
+    reg.adoptAgentTitle(renamed.id, "Debug R19");
+    reg.adoptAgentTitle(plain.id, "  ");
+    reg.adoptAgentTitle("s_gone", "x");
+
+    expect(updates.map((u) => u.name)).toEqual(["Debug R17"]);
+    expect(names()).toEqual(["Debug R17", "mine", "also mine"]);
+  });
+
+  it("a resumed session keeps whether the user named it", async () => {
+    const s = await reg.create({ cwd: "D:\\proj", kind: "claude", args: [], name: "mine" });
+    reg.setMeta(s.id, { agentSessionId: "conv-1" });
+    fake.emitExit(0);
+    const resumed = await reg.resume(s.id);
+    reg.adoptAgentTitle(resumed.id, "Claude's");
+    expect(reg.get(resumed.id)!.session.name).toBe("mine");
+  });
+
   it("lets a name be reused once the session holding it has ended", async () => {
     const first = await reg.create({ cwd: "D:\\proj", kind: "claude", args: [] });
     const firstPty = fake;

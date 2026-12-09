@@ -248,6 +248,12 @@ export function isInterruptLine(line: unknown): boolean {
 }
 
 /** The permission mode Claude Code was in when it wrote a user line (`permissionMode`). */
+/** The name the user gave the conversation in Claude (`/rename`), from a `custom-title` line. */
+export function customTitleOf(line: unknown): string | undefined {
+  if (!isRecord(line) || line.type !== "custom-title") return undefined;
+  return typeof line.customTitle === "string" ? line.customTitle : undefined;
+}
+
 export function permissionModeOf(line: unknown): string | undefined {
   if (!isRecord(line) || line.type !== "user") return undefined;
   return typeof line.permissionMode === "string" ? line.permissionMode : undefined;
