@@ -73,7 +73,7 @@ internal fun toolsStatus(events: List<ChatEvent>): ToolStatus {
  * running (the last event, still running), its sub-agents, or thinking. Null unless working.
  */
 internal fun activityLine(session: Session?, events: List<ChatEvent>?): String? {
-    if (session?.state != SessionState.working) return null
+    if (session == null || session.state != SessionState.working) return null
     val tool = events?.lastOrNull()?.tool
     return when {
         tool != null && tool.status == ToolStatus.running -> buildString {
