@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.ui.session.chat.ChatTab
+import io.github.amaankhan63.afk.ui.session.chat.activityLine
 import io.github.amaankhan63.afk.ui.session.terminal.TerminalTab
 import io.github.amaankhan63.afk.ui.settings.AppSettingsViewModel
 import io.github.amaankhan63.afk.ui.theme.LocalAfkDark
@@ -224,7 +225,8 @@ fun SessionScreen(
                             onOpenThread = onOpenThread,
                             onAnswer = viewModel::answer,
                             onFocusComposer = { composerFocus.requestFocus() },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            activity = activityLine(session, events)
                         )
                         Composer(
                             value = composer,

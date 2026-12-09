@@ -4,12 +4,16 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,10 +26,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.amaankhan63.afk.data.protocol.AfkError
 import io.github.amaankhan63.afk.data.protocol.ChatEvent
 import io.github.amaankhan63.afk.data.protocol.ChatKind
+import io.github.amaankhan63.afk.ui.theme.LocalAfkPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -39,6 +46,9 @@ import kotlinx.coroutines.launch
  * which says whether the answer went out; "Other…" focuses the composer through
  * [onFocusComposer], and is not offered without one (a sub-agent's thread).
  *
+ * Runs of tool calls fold into one row each (see [chatRows]). While the agent works, [activity]
+ * says what it is doing on a line under the last row.
+ *
  * The list keeps its end in view, through new events and a keyboard shrinking it, until the reader
  * scrolls away from the end; scrolling back to the end makes it follow again.
  */
@@ -48,11 +58,15 @@ fun ChatTab(
     onOpenThread: (String) -> Unit,
     onAnswer: (pendingId: String, choices: List<Int>?, text: String?, decision: String?) -> Boolean,
     onFocusComposer: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    activity: String? = null
 ) {
-    val rows = remember(events) { events?.filter(::hasRow) }
+    val rows = remember(events) { events?.filter(::hasRow)?.let(::chatRows) }
     val list = rememberLazyListState()
-    // The ids of the tool cards opened, and whether the list keeps its end in view.
+    // The last item: the activity line while there is one, else the last row.
+    val lastIndex = (rows?.size ?: 0) - 1 + (if (activity != null) 1 else 0)
+    // The keys of the tool cards and folded runs opened, and whether the list keeps its end in
+    // view.
     var expanded by rememberSaveable { mutableStateOf(listOf<String>()) }
     var pinned by rememberSaveable { mutableStateOf(true) }
 
@@ -71,9 +85,9 @@ fun ChatTab(
         }
     }
     // An append, or a keyboard shrinking the list, keeps a pinned list's end in view.
-    LaunchedEffect(list, rows?.size) {
+    LaunchedEffect(list, lastIndex) {
         snapshotFlow { list.layoutInfo.viewportSize.height }.collect {
-            if (pinned && !rows.isNullOrEmpty()) list.jumpTo(rows.lastIndex)
+            if (pinned && !rows.isNullOrEmpty()) list.jumpTo(lastIndex)
         }
     }
 
@@ -90,17 +104,63 @@ fun ChatTab(
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            items(rows, key = { it.id }, contentType = { it.kind }) { event ->
-                ChatEventRow(
-                    event = event,
-                    toolExpanded = event.id in expanded,
-                    onToggleTool = { expanded = expanded.toggled(event.id) },
-                    onOpenThread = onOpenThread,
-                    onAnswer = onAnswer,
-                    onFocusComposer = onFocusComposer
-                )
+            items(rows, key = { it.key }, contentType = ::contentType) { row ->
+                when (row) {
+                    is ChatRow.Single -> ChatEventRow(
+                        event = row.event,
+                        toolExpanded = row.key in expanded,
+                        onToggleTool = { expanded = expanded.toggled(row.key) },
+                        onOpenThread = onOpenThread,
+                        onAnswer = onAnswer,
+                        onFocusComposer = onFocusComposer
+                    )
+
+                    is ChatRow.Tools -> ToolGroupRow(
+                        events = row.events,
+                        expanded = row.key in expanded,
+                        onToggle = { expanded = expanded.toggled(row.key) },
+                        opened = expanded,
+                        onToggleTool = { id -> expanded = expanded.toggled(id) }
+                    )
+                }
+            }
+            if (activity != null) {
+                item(key = ACTIVITY_KEY, contentType = ACTIVITY_KEY) { ActivityLine(activity) }
             }
         }
+    }
+}
+
+private const val ACTIVITY_KEY = "activity"
+private const val TOOLS_CONTENT = "tools"
+
+private fun contentType(row: ChatRow): Any = when (row) {
+    is ChatRow.Single -> row.event.kind
+    is ChatRow.Tools -> TOOLS_CONTENT
+}
+
+/** What the agent is doing now, quiet, with a small spinner. */
+@Composable
+private fun ActivityLine(text: String) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(12.dp),
+            color = LocalAfkPalette.current.amber,
+            strokeWidth = 1.5.dp
+        )
+        Text(
+            text = text,
+            color = colors.onSurfaceVariant,
+            fontStyle = FontStyle.Italic,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
