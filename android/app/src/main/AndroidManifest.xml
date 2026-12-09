@@ -22,11 +22,14 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Afk"
         android:usesCleartextTraffic="true">
-        <!-- Launches on the splash theme; installSplashScreen() swaps in Theme.Afk. -->
+        <!-- Launches on the splash theme; installSplashScreen() swaps in Theme.Afk.
+             adjustResize: Compose makes room for the keyboard itself (imePadding). Left unset,
+             Android may also pan the window, and the Chat box then sat above a blank gap. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.Afk.Splash">
+            android:theme="@style/Theme.Afk.Splash"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -85,7 +85,7 @@ fun SessionScreen(
     val chatError by viewModel.chat.error.collectAsStateWithLifecycle()
     // The field's text lives here, not in the round trip through the view model's flows: a
     // recomposition before that trip ends would put stale text back under the keyboard.
-    var composer by rememberSaveable { mutableStateOf(viewModel.ui.value.composer) }
+    var composer by rememberSaveable { mutableStateOf(viewModel.composerText) }
     val keyBarState = remember { KeyBarState() }
     val composerFocus = remember { FocusRequester() }
     val snackbar = remember { SnackbarHostState() }

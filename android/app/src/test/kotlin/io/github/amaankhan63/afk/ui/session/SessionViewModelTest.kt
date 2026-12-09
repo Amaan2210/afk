@@ -9,6 +9,7 @@ import io.github.amaankhan63.afk.data.protocol.Pending
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.data.protocol.Strip
+import io.github.amaankhan63.afk.data.sessions.ComposerDrafts
 import io.github.amaankhan63.afk.data.sessions.FakeSessionsRepository
 import io.github.amaankhan63.afk.data.sessions.HELLO
 import io.github.amaankhan63.afk.data.sessions.session
@@ -81,6 +82,24 @@ class SessionViewModelTest {
 
         assertArrayEquals("hello\r".toByteArray(), repo.lastInput)
         assertEquals("", vm.ui.value.composer)
+    }
+
+    /** Leaving the session and opening it again finds the unsent text; a sent one is gone. */
+    @Test fun theDraftOutlivesTheScreen() {
+        repo.connection.value = ConnectionState.Connected(HELLO)
+        val drafts = ComposerDrafts()
+        val store = ViewModelStore()
+        store.holding { SessionViewModel(repo, "s_1", drafts = drafts) }.onComposer("half typed")
+        store.clear()
+
+        val reopened = ViewModelStore()
+        val again = reopened.holding { SessionViewModel(repo, "s_1", drafts = drafts) }
+        assertEquals("half typed", again.composerText)
+        assertEquals("", drafts["s_2"])
+
+        assertTrue(again.sendLine())
+        reopened.clear()
+        assertEquals("", drafts["s_1"])
     }
 
     /** Nothing typed sends Enter alone, as the Enter key would. */
