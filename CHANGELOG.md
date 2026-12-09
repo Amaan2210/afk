@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Added
 
 - Chat suggests slash commands while you type one: the agent's built-ins, your own and the
@@ -87,5 +89,6 @@ The first release: the service (daemon and CLI) and the Android app.
 - Android app limitations are listed in `docs/android-follow-ups.md` and in the QA checklist's
   Known limitations.
 
-[Unreleased]: https://github.com/Amaan2210/afk/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Amaan2210/afk/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Amaan2210/afk/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Amaan2210/afk/releases/tag/v0.1.0
