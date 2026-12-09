@@ -98,6 +98,8 @@ export const StripSchema = z.object({
   model: z.object({ id: z.string(), name: z.string() }).optional(),
   thinking: z.string().optional(),
   contextUsedPct: z.number().optional(),
+  /** Tokens in the context now (the latest request's input side). */
+  contextUsedTokens: z.number().optional(),
   contextSize: z.number().optional(),
   costUsd: z.number().optional(),
   durationMs: z.number().optional(),

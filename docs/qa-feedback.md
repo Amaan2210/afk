@@ -459,6 +459,37 @@ State
       creates its log file; the laptop finds the file a moment later and skips what is
       already in it, so it never saw the turn start.
 
+## Feedback round 4 (2026-12-09, v0.1.0)
+
+Screenshots stay with the owner. Do not commit.
+
+Sessions
+
+- [ ] **R4-1. Use the Claude session's own name.** A session started on the laptop, renamed
+      there (`/rename`) and resumed, shows the folder name on the phone. Use the session's
+      own name when it has one.
+- [ ] **R4-2. Show the laptop's battery** (percent and charging or not) next to RAM in the
+      top strip.
+
+Status strip
+
+- [ ] **R4-3. Context as a number, not a percent.** Offer the tokens used (for example
+      `ctx 98k`), not only `ctx 10%`.
+
+Chat
+
+- [ ] **R4-4. No slash-command suggestions in the Chat box.** Typing `/mode` suggests
+      nothing; the laptop's Claude does.
+- [ ] **R4-5. Group runs of tool calls.** Several Bash/Write rows in a row should fold into
+      one collapsed row that opens to show them all.
+- [ ] **R4-6. The Chat box loses its draft.** Type, go back to the list, open the session
+      again: the text is gone. The Terminal keeps it.
+- [ ] **R4-7. Blank space under the Chat box.** Sometimes, when the box takes focus, a large
+      empty area shows between the box and the keyboard.
+- [ ] **R4-8. Chat does not show what the agent is doing.** The title says "working", but
+      Chat ends at the last message. The Terminal shows the running command and
+      "Slithering… (thinking with high effort)".
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):

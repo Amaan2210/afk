@@ -66,7 +66,7 @@ export class CodexRolloutNormalizer {
         this.eventMsg(payload, at, out);
         break;
       case "token_usage_record":
-        this.recordUsage(payload.usage, at, out);
+        this.recordUsage(payload.usage, undefined, at, out);
         break;
       case "response_item":
         this.responseItem(payload, line.ordinal, at, out);
@@ -118,7 +118,7 @@ export class CodexRolloutNormalizer {
       case "token_count": {
         if (!isRecord(payload.info)) break;
         this.rememberContextSize(payload.info.model_context_window);
-        this.recordUsage(payload.info.total_token_usage, at, out);
+        this.recordUsage(payload.info.total_token_usage, payload.info.last_token_usage, at, out);
         break;
       }
       default:
@@ -130,16 +130,25 @@ export class CodexRolloutNormalizer {
     if (typeof value === "number" && Number.isFinite(value) && value > 0) this.contextSize = value;
   }
 
-  /** A strip from a usage object (`input_tokens`, `output_tokens`, `total_tokens`). */
-  private recordUsage(usage: unknown, at: string, out: RolloutResult): void {
+  /**
+   * A strip from the session's usage totals (`input_tokens`, `output_tokens`) and the latest
+   * request's usage, whose `total_tokens` is what the context holds now. The session totals keep
+   * growing past the context size, so they only stand in when the latest usage is absent.
+   */
+  private recordUsage(usage: unknown, last: unknown, at: string, out: RolloutResult): void {
     if (!isRecord(usage)) return;
     const strip: Strip = { at };
     if (this.model !== undefined) strip.model = { id: this.model, name: this.model };
     if (this.contextSize !== undefined) strip.contextSize = this.contextSize;
     if (isNumber(usage.input_tokens)) strip.tokensIn = usage.input_tokens;
     if (isNumber(usage.output_tokens)) strip.tokensOut = usage.output_tokens;
-    if (this.contextSize !== undefined && isNumber(usage.total_tokens)) {
-      strip.contextUsedPct = Math.min(100, (usage.total_tokens / this.contextSize) * 100);
+    const inContext =
+      isRecord(last) && isNumber(last.total_tokens) ? last.total_tokens : usage.total_tokens;
+    if (isNumber(inContext)) {
+      strip.contextUsedTokens = inContext;
+      if (this.contextSize !== undefined) {
+        strip.contextUsedPct = Math.min(100, (inContext / this.contextSize) * 100);
+      }
     }
     out.strip = strip;
   }

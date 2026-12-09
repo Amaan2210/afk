@@ -1570,6 +1570,9 @@
                 "contextUsedPct": {
                   "type": "number"
                 },
+                "contextUsedTokens": {
+                  "type": "number"
+                },
                 "contextSize": {
                   "type": "number"
                 },
@@ -2147,6 +2150,9 @@
           "type": "string"
         },
         "contextUsedPct": {
+          "type": "number"
+        },
+        "contextUsedTokens": {
           "type": "number"
         },
         "contextSize": {

@@ -70,6 +70,7 @@ class AppSettingsStore @Inject constructor(
         val MODE = stringPreferencesKey("settings.mode")
         val ALWAYS_DARK_TERMINAL = booleanPreferencesKey("settings.alwaysDarkTerminal")
         val STRIP_CHIPS = stringPreferencesKey("settings.stripChips")
+        val STRIP_CHIPS_KNOWN = stringPreferencesKey("settings.stripChipsKnown")
         val NOTIF_NEEDS_INPUT = booleanPreferencesKey("settings.notif.needsInput")
         val NOTIF_FINISHED = booleanPreferencesKey("settings.notif.finished")
         val NOTIF_SUBAGENTS = booleanPreferencesKey("settings.notif.subagents")
@@ -91,7 +92,7 @@ class AppSettingsStore @Inject constructor(
                 theme = enumNamed(prefs[THEME], defaults.theme),
                 mode = enumNamed(prefs[MODE], defaults.mode),
                 alwaysDarkTerminal = prefs[ALWAYS_DARK_TERMINAL] ?: defaults.alwaysDarkTerminal,
-                stripChips = prefs[STRIP_CHIPS]?.let(::chips) ?: DEFAULT_STRIP_CHIPS,
+                stripChips = stripChips(prefs),
                 notifications = NotificationPrefs(
                     needsInput = prefs[NOTIF_NEEDS_INPUT] ?: notifications.needsInput,
                     finished = prefs[NOTIF_FINISHED] ?: notifications.finished,
@@ -114,6 +115,7 @@ class AppSettingsStore @Inject constructor(
             prefs[MODE] = settings.mode.name
             prefs[ALWAYS_DARK_TERMINAL] = settings.alwaysDarkTerminal
             prefs[STRIP_CHIPS] = settings.stripChips.joinToString(SEPARATOR) { it.name }
+            prefs[STRIP_CHIPS_KNOWN] = StripChip.entries.joinToString(SEPARATOR) { it.name }
             prefs[NOTIF_NEEDS_INPUT] = settings.notifications.needsInput
             prefs[NOTIF_FINISHED] = settings.notifications.finished
             prefs[NOTIF_SUBAGENTS] = settings.notifications.subagents
@@ -124,6 +126,21 @@ class AppSettingsStore @Inject constructor(
             prefs[MUTED_SESSIONS] = settings.mutedSessions
             prefs[HIDDEN_SESSIONS] = settings.hiddenSessions
             prefs[DISCONNECTED] = settings.disconnected
+        }
+
+        /** Every chip but those added since the app began saving which chips it knew. */
+        val CHIPS_KNOWN_BEFORE = StripChip.entries - StripChip.CtxTokens
+
+        /**
+         * The saved chips, plus any default chip added in an update since they were saved, so a
+         * new default shows once; turning it off then sticks.
+         */
+        fun stripChips(prefs: Preferences): List<StripChip> {
+            val saved = prefs[STRIP_CHIPS]?.let(::chips) ?: return DEFAULT_STRIP_CHIPS
+            val known = prefs[STRIP_CHIPS_KNOWN]?.let(::chips) ?: CHIPS_KNOWN_BEFORE
+            val added = DEFAULT_STRIP_CHIPS.filter { it !in known }
+            if (added.all { it in saved }) return saved
+            return StripChip.entries.filter { it in saved || it in added }
         }
 
         /** The chips [saved] names, in its order; an empty string is no chips at all. */

@@ -13,6 +13,7 @@ class StripChipsTest {
         model = ModelInfo("fable-5-1", "Fable 5.1"),
         thinking = "xhigh",
         contextUsedPct = 11.0,
+        contextUsedTokens = 12_045,
         contextSize = 109_500,
         costUsd = 3.6,
         durationMs = 32 * 60_000L + 59_000,
@@ -46,11 +47,15 @@ class StripChipsTest {
         assertEquals("✦ Fable 5.1", render(StripChip.Model))
         assertEquals("xhigh", render(StripChip.Thinking))
         assertEquals("109.5k ctx", render(StripChip.CtxSize))
+        assertEquals("ctx 12.0k / 109.5k", render(StripChip.CtxTokens))
         assertEquals("5h 38%", render(StripChip.FiveHour))
         assertEquals("7d 12%", render(StripChip.SevenDay))
         assertEquals("32m", render(StripChip.SessionTime))
         assertEquals("268 in · 32.8k out", render(StripChip.TokensInOut))
     }
+
+    @Test fun ctxTokensWithoutSizeShowsTheCountAlone() =
+        assertEquals("ctx 980", render(StripChip.CtxTokens, Strip(at = "t", contextUsedTokens = 980)))
 
     @Test fun sessionTimeShowsHoursAboveAnHour() {
         val strip = Strip(at = "t", durationMs = 65 * 60_000L)

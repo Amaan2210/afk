@@ -116,6 +116,7 @@ interface Strip {
   model?: { id: string; name: string };
   thinking?: string;
   contextUsedPct?: number; // 0–100
+  contextUsedTokens?: number; // tokens in the context now
   contextSize?: number; // tokens
   costUsd?: number;
   durationMs?: number;

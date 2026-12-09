@@ -17,7 +17,9 @@ export function mapStatusline(payload: unknown, at: string = new Date().toISOStr
   if (typeof model.id === "string" && typeof model.display_name === "string") {
     strip.model = { id: model.id, name: model.display_name };
   }
-  put(strip, "contextUsedPct", context.used_percentage ?? usedFromUsage(context));
+  const usedTokens = tokensFromUsage(context);
+  put(strip, "contextUsedPct", context.used_percentage ?? percentOf(usedTokens, context));
+  put(strip, "contextUsedTokens", usedTokens ?? tokensFromPercent(context));
   const thinking = thinkingOf(root);
   if (thinking !== undefined) strip.thinking = thinking;
   put(strip, "contextSize", context.context_window_size);
@@ -32,6 +34,7 @@ export function mapStatusline(payload: unknown, at: string = new Date().toISOStr
 
 type NumericKey =
   | "contextUsedPct"
+  | "contextUsedTokens"
   | "contextSize"
   | "costUsd"
   | "durationMs"
@@ -54,17 +57,29 @@ function thinkingOf(root: Record<string, unknown>): string | undefined {
 }
 
 /** The context in use as Claude Code counts it: the input side of the latest request. */
-function usedFromUsage(context: Record<string, unknown>): number | undefined {
+function tokensFromUsage(context: Record<string, unknown>): number | undefined {
   const usage = section(context, "current_usage");
-  const size = context.context_window_size;
   const parts = [
     usage.input_tokens,
     usage.cache_creation_input_tokens,
     usage.cache_read_input_tokens,
   ].filter((n): n is number => typeof n === "number" && Number.isFinite(n));
-  if (parts.length === 0 || typeof size !== "number" || size <= 0) return undefined;
-  const used = parts.reduce((a, b) => a + b, 0);
+  if (parts.length === 0) return undefined;
+  return parts.reduce((a, b) => a + b, 0);
+}
+
+function percentOf(used: number | undefined, context: Record<string, unknown>): number | undefined {
+  const size = context.context_window_size;
+  if (used === undefined || typeof size !== "number" || size <= 0) return undefined;
   return Math.min(100, Math.round((used / size) * 1000) / 10);
+}
+
+/** Tokens in use from the share Claude Code reports, when the latest usage is absent. */
+function tokensFromPercent(context: Record<string, unknown>): number | undefined {
+  const pct = context.used_percentage;
+  const size = context.context_window_size;
+  if (typeof pct !== "number" || typeof size !== "number" || size <= 0) return undefined;
+  return Math.round((pct / 100) * size);
 }
 
 function section(parent: Record<string, unknown>, key: string): Record<string, unknown> {

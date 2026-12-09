@@ -112,6 +112,7 @@ data class Strip(
     val model: ModelInfo? = null,
     val thinking: String? = null,
     val contextUsedPct: Double? = null,
+    val contextUsedTokens: Long? = null,
     val contextSize: Long? = null,
     val costUsd: Double? = null,
     val durationMs: Long? = null,

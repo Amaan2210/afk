@@ -259,7 +259,7 @@ class SettingsViewModelTest {
         assertEquals(
             listOf(
                 StripChip.Thinking,
-                StripChip.CtxUsed,
+                StripChip.CtxTokens,
                 StripChip.CtxSize,
                 StripChip.Cost,
                 StripChip.FiveHour,

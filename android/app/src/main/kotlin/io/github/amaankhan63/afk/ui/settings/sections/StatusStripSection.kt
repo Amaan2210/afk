@@ -28,7 +28,8 @@ internal fun StatusStripSection(chips: List<StripChip>, onChip: (StripChip, Bool
 private fun label(chip: StripChip): String = when (chip) {
     StripChip.Model -> "Model"
     StripChip.Thinking -> "Thinking"
-    StripChip.CtxUsed -> "Ctx used"
+    StripChip.CtxTokens -> "Ctx tokens"
+    StripChip.CtxUsed -> "Ctx %"
     StripChip.CtxSize -> "Ctx size"
     StripChip.Cost -> "Cost"
     StripChip.FiveHour -> "5h limit"
