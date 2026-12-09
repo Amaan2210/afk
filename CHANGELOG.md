@@ -6,6 +6,25 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
+### Added
+
+- Chat suggests slash commands while you type one: the agent's built-ins, your own and the
+  project's commands and skills, and enabled plugins (new `commands.list` request).
+- Runs of tool calls in Chat fold into one row that opens to list them.
+- A line under the chat says what the agent is doing while it works.
+- The laptop's battery (percent, plugged in or not) next to RAM in the top strip.
+- A "Ctx tokens" strip chip with the tokens in the context, on by default (`contextUsedTokens`).
+- A session takes its name from Claude's `/rename`, unless you named it in AFK.
+
+### Fixed
+
+- The Chat box keeps its draft when you leave a session and come back.
+- A blank gap under the Chat box when it took focus.
+- An idle Claude or Codex card said "Shell · idle".
+- Codex's context percent counted the whole session, not what is in the context now.
+
 ## [0.1.0] - 2026-12-07
 
 The first release: the service (daemon and CLI) and the Android app.
@@ -70,5 +89,6 @@ The first release: the service (daemon and CLI) and the Android app.
 - Android app limitations are listed in `docs/android-follow-ups.md` and in the QA checklist's
   Known limitations.
 
-[Unreleased]: https://github.com/Amaan2210/afk/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Amaan2210/afk/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Amaan2210/afk/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Amaan2210/afk/releases/tag/v0.1.0

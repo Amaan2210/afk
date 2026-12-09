@@ -8,6 +8,7 @@ import io.github.amaankhan63.afk.data.protocol.ServerMessage
 import io.github.amaankhan63.afk.data.protocol.ServerMessage.FsDirs
 import io.github.amaankhan63.afk.data.protocol.Session
 import io.github.amaankhan63.afk.data.protocol.SessionKind
+import io.github.amaankhan63.afk.data.protocol.SlashCommand
 import io.github.amaankhan63.afk.data.protocol.Stats
 import io.github.amaankhan63.afk.data.protocol.Strip
 import java.time.Instant
@@ -202,6 +203,16 @@ class FakeSessionsRepository : SessionsRepository {
     ): Result<Unit> {
         answers += Answer(id, pendingId, choices, text, decision)
         return answerResult
+    }
+
+    var commandsResult: Result<List<SlashCommand>> = Result.success(emptyList())
+
+    /** How many times [listCommands] was asked. */
+    var commandLists = 0
+
+    override suspend fun listCommands(id: String): Result<List<SlashCommand>> {
+        commandLists++
+        return commandsResult
     }
 
     override suspend fun listDirs(path: String?): Result<ServerMessage.FsDirs> {

@@ -98,6 +98,8 @@ export const StripSchema = z.object({
   model: z.object({ id: z.string(), name: z.string() }).optional(),
   thinking: z.string().optional(),
   contextUsedPct: z.number().optional(),
+  /** Tokens in the context now (the latest request's input side). */
+  contextUsedTokens: z.number().optional(),
   contextSize: z.number().optional(),
   costUsd: z.number().optional(),
   durationMs: z.number().optional(),
@@ -108,12 +110,29 @@ export const StripSchema = z.object({
 });
 export type Strip = z.infer<typeof StripSchema>;
 
+/** A slash command an agent offers, without its slash. */
+export const SlashCommandSchema = z.object({
+  name: z.string(),
+  description: z.string().optional(),
+});
+export type SlashCommand = z.infer<typeof SlashCommandSchema>;
+
+export const BatterySchema = z.object({
+  percent: z.number(),
+  /** On mains power. */
+  pluggedIn: z.boolean(),
+  charging: z.boolean(),
+});
+export type Battery = z.infer<typeof BatterySchema>;
+
 export const StatsSchema = z.object({
   at: z.string(),
   ramUsedBytes: z.number(),
   ramTotalBytes: z.number(),
   cpuPercent: z.number(),
   keepAwakeActive: z.boolean(),
+  /** Absent when the laptop has no battery or it cannot be read. */
+  battery: BatterySchema.optional(),
 });
 export type Stats = z.infer<typeof StatsSchema>;
 

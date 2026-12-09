@@ -10,6 +10,8 @@ import io.github.amaankhan63.afk.data.protocol.AfkError
 import io.github.amaankhan63.afk.data.protocol.Session
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
+import io.github.amaankhan63.afk.data.protocol.SlashCommand
+import io.github.amaankhan63.afk.data.sessions.ComposerDrafts
 import io.github.amaankhan63.afk.data.sessions.SessionsRepository
 import io.github.amaankhan63.afk.di.StripChipsFlow
 import io.github.amaankhan63.afk.service.ForegroundTracker
@@ -38,19 +40,22 @@ import kotlinx.coroutines.launch
 class SessionViewModel internal constructor(
     private val repo: SessionsRepository,
     private val sessionId: String,
-    stripChips: Flow<List<StripChip>> = flowOf(DEFAULT_STRIP_CHIPS)
+    stripChips: Flow<List<StripChip>> = flowOf(DEFAULT_STRIP_CHIPS),
+    private val drafts: ComposerDrafts = ComposerDrafts()
 ) : ViewModel() {
     /** [savedStateHandle] holds the session's id as the route's `id`. */
     @Inject constructor(
         savedStateHandle: SavedStateHandle,
         repo: SessionsRepository,
-        @StripChipsFlow stripChips: @JvmSuppressWildcards Flow<List<StripChip>>
+        @StripChipsFlow stripChips: @JvmSuppressWildcards Flow<List<StripChip>>,
+        drafts: ComposerDrafts
     ) : this(
         repo,
         checkNotNull(savedStateHandle.get<String>(Routes.ARG_ID)) {
             "The session route has no ${Routes.ARG_ID}"
         },
-        stripChips
+        stripChips,
+        drafts
     )
 
     /** The session's terminal. It lives as long as the view model, so a rotation keeps it. */
@@ -60,7 +65,20 @@ class SessionViewModel internal constructor(
     val chat = ChatEvents(repo, sessionId, scope = viewModelScope)
 
     private val tab = MutableStateFlow(SessionTab.Terminal)
-    private val composer = MutableStateFlow("")
+
+    // Starts from the draft left when the session was last open; every change is kept as the draft.
+    private val composer = MutableStateFlow(drafts[sessionId])
+
+    private val commandList = MutableStateFlow<List<SlashCommand>>(emptyList())
+
+    // Asked once, on the first slash typed; a daemon too old to answer leaves the list empty.
+    private var commandsAsked = false
+
+    /** The slash commands the session's agent offers, for suggestions; empty until a slash. */
+    val commands: StateFlow<List<SlashCommand>> = commandList
+
+    /** The composer's text now, for the screen's field to start from. */
+    val composerText: String get() = composer.value
 
     // The session as it changes, also for [sendLine]: it lives as long as the view model, not the
     // screen's subscription.
@@ -141,6 +159,19 @@ class SessionViewModel internal constructor(
 
     fun onComposer(text: String) {
         composer.value = text
+        if (text.startsWith("/")) askCommands()
+    }
+
+    private fun askCommands() {
+        if (commandsAsked || current.value?.kind == SessionKind.shell) return
+        commandsAsked = true
+        viewModelScope.launch {
+            repo.listCommands(sessionId).onSuccess { commandList.value = it }
+        }
+    }
+
+    init {
+        viewModelScope.launch { composer.collect { drafts[sessionId] = it } }
     }
 
     /**

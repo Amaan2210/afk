@@ -10,6 +10,7 @@ import kotlin.math.roundToLong
 enum class StripChip {
     Model,
     Thinking,
+    CtxTokens,
     CtxUsed,
     CtxSize,
     Cost,
@@ -23,7 +24,7 @@ enum class StripChip {
 val DEFAULT_STRIP_CHIPS = listOf(
     StripChip.Model,
     StripChip.Thinking,
-    StripChip.CtxUsed,
+    StripChip.CtxTokens,
     StripChip.Cost,
     StripChip.FiveHour,
     StripChip.SessionTime
@@ -46,6 +47,7 @@ object StripChips {
     fun render(chip: StripChip, strip: Strip?, stats: Stats?): String? = when (chip) {
         StripChip.Model -> strip?.model?.let { "$MODEL_MARK ${it.name}" }
         StripChip.Thinking -> strip?.thinking
+        StripChip.CtxTokens -> strip?.let(::contextTokens)
         StripChip.CtxUsed -> strip?.contextUsedPct?.let { "ctx ${percent(it)}" }
         StripChip.CtxSize -> strip?.contextSize?.let { "${count(it)} ctx" }
         StripChip.Cost -> strip?.costUsd?.let { format("$%.2f", it) }
@@ -63,6 +65,13 @@ object StripChips {
         val used = stats.ramUsedBytes / BYTES_PER_GB
         val total = stats.ramTotalBytes / BYTES_PER_GB
         return format("%.1f/%.1f GB", used, total)
+    }
+
+    /** Tokens in the context now, `ctx 98.2k / 200.0k`, or `ctx 98.2k` while the size is unknown. */
+    private fun contextTokens(strip: Strip): String? {
+        val used = strip.contextUsedTokens ?: return null
+        val size = strip.contextSize ?: return "ctx ${count(used)}"
+        return "ctx ${count(used)} / ${count(size)}"
     }
 
     /** `268 in · 32.8k out`; null unless both totals are known. */

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.amaankhan63.afk.data.protocol.ChatEvent
 import io.github.amaankhan63.afk.data.protocol.ToolInfo
 import io.github.amaankhan63.afk.data.protocol.ToolStatus
 import io.github.amaankhan63.afk.ui.theme.LocalAfkPalette
@@ -90,6 +91,68 @@ fun ToolCard(
             if (expanded) {
                 tool.input?.let { Detail("Input", it) }
                 tool.result?.let { Detail("Result", it) }
+            }
+        }
+    }
+}
+
+/**
+ * A run of tool calls folded into one quiet line, `5 tools · Bash, Write`, with the run's status.
+ * Tapping it calls [onToggle]; while [expanded] it lists each call's own [ToolCard] under it,
+ * opened when its id is in [opened] and toggled through [onToggleTool].
+ */
+@Composable
+fun ToolGroupRow(
+    events: List<ChatEvent>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    opened: List<String>,
+    onToggleTool: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Surface(
+            onClick = onToggle,
+            modifier = Modifier.fillMaxWidth().semantics {
+                role = Role.Button
+                stateDescription = if (expanded) "Expanded" else "Collapsed"
+            },
+            shape = MaterialTheme.shapes.small,
+            color = if (expanded) colors.surfaceContainerLow else colors.surfaceContainerLowest
+        ) {
+            Row(
+                Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val (glyph, color) = statusGlyph(toolsStatus(events))
+                Text(glyph, color = color, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    text = toolsSummary(events),
+                    modifier = Modifier.weight(1f),
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (expanded) "▴" else "▾",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        if (expanded) {
+            Column(
+                Modifier.padding(start = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                events.forEach { event ->
+                    val tool = event.tool ?: return@forEach
+                    ToolCard(tool, event.id in opened, onToggle = { onToggleTool(event.id) })
+                }
             }
         }
     }

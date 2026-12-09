@@ -1,11 +1,15 @@
 import { EventEmitter } from "node:events";
 import os from "node:os";
-import type { Stats } from "../protocol/index.js";
+import type { Battery, Stats } from "../protocol/index.js";
+import { createBatteryReader, type ReadBattery } from "./battery.js";
 
 interface StatsSamplerOpts {
   intervalMs?: number;
   os?: Pick<typeof os, "freemem" | "totalmem" | "cpus">;
   now?: () => Date;
+  readBattery?: ReadBattery;
+  /** How often the battery is read; samples in between repeat the last reading. */
+  batteryEveryMs?: number;
 }
 
 interface CpuTotals {
@@ -23,11 +27,14 @@ function totals(cpus: os.CpuInfo[]): CpuTotals {
   return { idle, total };
 }
 
-/** Samples laptop RAM/CPU; emits "sample" (Stats) every interval while started. */
+/** Samples laptop RAM, CPU and battery; emits "sample" (Stats) every interval while started. */
 export class StatsSampler extends EventEmitter {
   private readonly intervalMs: number;
   private readonly os: Pick<typeof os, "freemem" | "totalmem" | "cpus">;
   private readonly now: () => Date;
+  private readonly readBattery: ReadBattery;
+  private readonly batteryEveryMs: number;
+  private battery: { value: Battery | undefined; at: number } | undefined;
   private timer: NodeJS.Timeout | undefined;
   private prev: CpuTotals | undefined;
 
@@ -36,6 +43,8 @@ export class StatsSampler extends EventEmitter {
     this.intervalMs = opts.intervalMs ?? 5000;
     this.os = opts.os ?? os;
     this.now = opts.now ?? (() => new Date());
+    this.readBattery = opts.readBattery ?? createBatteryReader();
+    this.batteryEveryMs = opts.batteryEveryMs ?? 60_000;
   }
 
   start(getKeepAwake: () => boolean = () => false): void {
@@ -55,13 +64,24 @@ export class StatsSampler extends EventEmitter {
 
   current(keepAwakeActive: boolean): Stats {
     const totalmem = this.os.totalmem();
-    return {
-      at: this.now().toISOString(),
+    const now = this.now();
+    const stats: Stats = {
+      at: now.toISOString(),
       ramUsedBytes: totalmem - this.os.freemem(),
       ramTotalBytes: totalmem,
       cpuPercent: this.cpuPercent(),
       keepAwakeActive,
     };
+    const battery = this.batteryAt(now.getTime());
+    if (battery) stats.battery = battery;
+    return stats;
+  }
+
+  private batteryAt(now: number): Battery | undefined {
+    if (!this.battery || now - this.battery.at >= this.batteryEveryMs) {
+      this.battery = { value: this.readBattery(), at: now };
+    }
+    return this.battery.value;
   }
 
   private cpuPercent(): number {

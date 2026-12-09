@@ -704,6 +704,28 @@ describe("ChatHub and the permission mode", () => {
   });
 });
 
+describe("ChatHub and the conversation's own name", () => {
+  const title = (customTitle: string) => ({ type: "custom-title", customTitle, sessionId: "x" });
+
+  it("names the session from Claude's /rename, in the history and as it changes", async () => {
+    write(transcript, [...MAIN, title("Debug R17-20")]);
+    hub.attachClaude(sid, transcript);
+    await vi.waitFor(() => expect(session().name).toBe("Debug R17-20"));
+
+    append(transcript, title("Debug R21"));
+    await vi.waitFor(() => expect(session().name).toBe("Debug R21"));
+  });
+
+  it("keeps a name the user gave the session", async () => {
+    registry.rename(sid, "mine");
+    write(transcript, [...MAIN, title("Claude's")]);
+    hub.attachClaude(sid, transcript);
+    await vi.waitFor(() => expect(chats).toHaveLength(9));
+    await pause(POLL_MS * 3);
+    expect(session().name).toBe("mine");
+  });
+});
+
 describe("ChatHub attachments", () => {
   it("detach stops tailers (no events after append) and is idempotent", async () => {
     write(transcript, MAIN);

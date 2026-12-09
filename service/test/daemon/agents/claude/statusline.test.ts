@@ -8,6 +8,7 @@ describe("mapStatusline", () => {
       at,
       model: { id: "claude-fable-5-1", name: "Fable 5.1" },
       contextUsedPct: 11,
+      contextUsedTokens: 22000,
       contextSize: 200000,
       costUsd: 3.6,
       durationMs: 1920000,
@@ -55,6 +56,7 @@ describe("mapStatusline: thinking and the context fallback", () => {
       },
     };
     expect(mapStatusline({ context_window }).contextUsedPct).toBe(7.8);
+    expect(mapStatusline({ context_window }).contextUsedTokens).toBe(15500);
     expect(
       mapStatusline({ context_window: { ...context_window, used_percentage: 11 } }).contextUsedPct,
     ).toBe(11);

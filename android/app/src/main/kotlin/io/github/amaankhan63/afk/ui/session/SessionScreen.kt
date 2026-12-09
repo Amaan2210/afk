@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.ui.session.chat.ChatTab
+import io.github.amaankhan63.afk.ui.session.chat.activityLine
 import io.github.amaankhan63.afk.ui.session.terminal.TerminalTab
 import io.github.amaankhan63.afk.ui.settings.AppSettingsViewModel
 import io.github.amaankhan63.afk.ui.theme.LocalAfkDark
@@ -85,7 +86,7 @@ fun SessionScreen(
     val chatError by viewModel.chat.error.collectAsStateWithLifecycle()
     // The field's text lives here, not in the round trip through the view model's flows: a
     // recomposition before that trip ends would put stale text back under the keyboard.
-    var composer by rememberSaveable { mutableStateOf(viewModel.ui.value.composer) }
+    var composer by rememberSaveable { mutableStateOf(viewModel.composerText) }
     val keyBarState = remember { KeyBarState() }
     val composerFocus = remember { FocusRequester() }
     val snackbar = remember { SnackbarHostState() }
@@ -219,13 +220,27 @@ fun SessionScreen(
 
                     SessionTab.Chat -> Column {
                         val events by viewModel.chat.events.collectAsStateWithLifecycle()
+                        val commands by viewModel.commands.collectAsStateWithLifecycle()
+                        val suggestions = remember(commands, composer) {
+                            commandSuggestions(commands, composer)
+                        }
                         ChatTab(
                             events = events,
                             onOpenThread = onOpenThread,
                             onAnswer = viewModel::answer,
                             onFocusComposer = { composerFocus.requestFocus() },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            activity = activityLine(session, events)
                         )
+                        if (suggestions.isNotEmpty()) {
+                            CommandSuggestions(
+                                suggestions = suggestions,
+                                onPick = { name ->
+                                    composer = "/$name "
+                                    viewModel.onComposer(composer)
+                                }
+                            )
+                        }
                         Composer(
                             value = composer,
                             onChange = { text ->

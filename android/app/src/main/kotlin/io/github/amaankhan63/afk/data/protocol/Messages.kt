@@ -100,6 +100,10 @@ sealed interface ServerMessage {
         val recent: List<String>
     ) : ServerMessage
 
+    @Serializable
+    @SerialName("commands")
+    data class Commands(val id: String, val commands: List<SlashCommand>) : ServerMessage
+
     /** Any message whose `type` this app does not know. */
     @Serializable
     data class Unknown(val type: String) : ServerMessage
@@ -174,6 +178,10 @@ sealed interface ClientMessage {
         val text: String? = null,
         val decision: String? = null
     ) : ClientMessage
+
+    @Serializable
+    @SerialName("commands.list")
+    data class CommandsList(val id: String, val sessionId: String) : ClientMessage
 
     @Serializable
     @SerialName("fs.listDirs")

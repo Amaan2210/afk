@@ -1,6 +1,6 @@
 {
   "name": "@amaan063/afk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Daemon and CLI that owns Claude Code and Codex terminal sessions so they can be controlled remotely",
   "license": "MIT",
   "repository": {

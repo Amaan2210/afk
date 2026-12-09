@@ -66,7 +66,7 @@ class AppSettingsStoreTest {
         assertEquals("System", prefs[stringPreferencesKey("settings.mode")])
         assertEquals(false, prefs[booleanPreferencesKey("settings.alwaysDarkTerminal")])
         assertEquals(
-            "Model,Thinking,CtxUsed,Cost,FiveHour,SessionTime",
+            "Model,Thinking,CtxTokens,Cost,FiveHour,SessionTime",
             prefs[stringPreferencesKey("settings.stripChips")]
         )
         assertEquals(true, prefs[booleanPreferencesKey("settings.notif.needsInput")])
@@ -114,6 +114,25 @@ class AppSettingsStoreTest {
         assertEquals(
             listOf(StripChip.SessionTime, StripChip.Model),
             store.settings.first { it.stripChips.isNotEmpty() }.stripChips
+        )
+    }
+
+    @Test fun aNewDefaultChipShowsOnceForSavedChips() = runTest(timeout = TIMEOUT) {
+        val dataStore = dataStore()
+        val store = store(dataStore)
+
+        // Saved by an app that did not know Ctx tokens yet.
+        dataStore.edit { it[stringPreferencesKey("settings.stripChips")] = "Model,Memory" }
+        assertEquals(
+            listOf(StripChip.Model, StripChip.CtxTokens, StripChip.Memory),
+            store.settings.first().stripChips
+        )
+
+        // Turned off after that, it stays off.
+        store.update { it.copy(stripChips = listOf(StripChip.Model, StripChip.Memory)) }
+        assertEquals(
+            listOf(StripChip.Model, StripChip.Memory),
+            store.settings.first { StripChip.CtxTokens !in it.stripChips }.stripChips
         )
     }
 

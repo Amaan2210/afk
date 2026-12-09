@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.amaankhan63.afk.data.connection.ConnectionState
+import io.github.amaankhan63.afk.data.protocol.Battery
 import io.github.amaankhan63.afk.data.protocol.Stats
 import io.github.amaankhan63.afk.ui.components.Dot
 import io.github.amaankhan63.afk.ui.theme.LocalAfkPalette
@@ -33,7 +34,7 @@ private val BAR_SHAPE = RoundedCornerShape(3.dp)
 
 /**
  * The laptop the app talks to: whether it is connected, its name from the latest `hello`, and its
- * RAM and CPU use from the latest [stats], when there are any.
+ * RAM, CPU and battery from the latest [stats], when there are any.
  */
 @Composable
 fun LaptopStrip(
@@ -90,7 +91,7 @@ fun LaptopStrip(
                 )
             }
             Text(
-                text = "${humanBytes(stats.ramUsedBytes)} / ${humanBytes(stats.ramTotalBytes)}",
+                text = ramText(stats),
                 style = small,
                 color = colors.onSurfaceVariant
             )
@@ -99,9 +100,28 @@ fun LaptopStrip(
                 style = small,
                 color = colors.onSurfaceVariant
             )
+            stats.battery?.let { battery ->
+                Text(batteryText(battery), style = small, color = colors.onSurfaceVariant)
+            }
         }
     }
 }
+
+/** Used and total RAM, `10.0/13.9 GB`, short so the battery fits beside it. */
+internal fun ramText(stats: Stats): String {
+    val used = humanBytes(stats.ramUsedBytes)
+    val total = humanBytes(stats.ramTotalBytes)
+    val unit = total.substringAfter(' ', "")
+    return if (unit.isNotEmpty() && used.endsWith(" $unit")) {
+        "${used.removeSuffix(" $unit")}/$total"
+    } else {
+        "$used / $total"
+    }
+}
+
+/** `⚡82%` on mains power, `🔋82%` on battery. */
+internal fun batteryText(battery: Battery): String =
+    (if (battery.pluggedIn) "⚡" else "🔋") + "${battery.percent}%"
 
 /** The share of RAM in use, 0 to 1; 0 when the total is unknown. */
 private fun ramFraction(stats: Stats): Float = if (stats.ramTotalBytes > 0) {

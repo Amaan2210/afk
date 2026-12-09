@@ -103,6 +103,10 @@ data class ChatEvent(
     val turn: TurnInfo? = null
 )
 
+/** A slash command a session's agent offers, without its slash. */
+@Serializable
+data class SlashCommand(val name: String, val description: String? = null)
+
 @Serializable
 data class ModelInfo(val id: String, val name: String)
 
@@ -112,6 +116,7 @@ data class Strip(
     val model: ModelInfo? = null,
     val thinking: String? = null,
     val contextUsedPct: Double? = null,
+    val contextUsedTokens: Long? = null,
     val contextSize: Long? = null,
     val costUsd: Double? = null,
     val durationMs: Long? = null,
@@ -127,8 +132,13 @@ data class Stats(
     val ramUsedBytes: Long,
     val ramTotalBytes: Long,
     val cpuPercent: Double,
-    val keepAwakeActive: Boolean
+    val keepAwakeActive: Boolean,
+    /** Null when the laptop has no battery or it could not be read. */
+    val battery: Battery? = null
 )
+
+@Serializable
+data class Battery(val percent: Int, val pluggedIn: Boolean, val charging: Boolean)
 
 @Serializable
 data class DaemonSettings(

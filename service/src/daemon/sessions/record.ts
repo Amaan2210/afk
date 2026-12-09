@@ -36,6 +36,8 @@ export interface Entry extends SessionRecord {
   /** When "updated" was last emitted, in ms; activity updates are throttled against it. */
   lastUpdatedAt: number;
   unsubscribe: (() => void)[];
+  /** Named by the user (`--name`, the phone's name field or a rename), so the agent's own title is ignored. */
+  namedByUser: boolean;
 }
 
 export interface NewEntry {
@@ -49,6 +51,7 @@ export interface NewEntry {
   process: SessionProcess;
   launchLine: string | undefined;
   origin: Origin;
+  namedByUser: boolean;
 }
 
 export function newEntry(o: NewEntry): Entry {
@@ -72,6 +75,7 @@ export function newEntry(o: NewEntry): Entry {
     origin: o.origin,
     lastUpdatedAt: 0,
     unsubscribe: [],
+    namedByUser: o.namedByUser,
   };
   if (o.launchLine !== undefined) entry.launchLine = o.launchLine;
   return entry;

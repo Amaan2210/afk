@@ -339,6 +339,27 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "commands.list"
+            },
+            "id": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "sessionId"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "fs.listDirs"
             },
             "id": {
@@ -962,6 +983,26 @@
             "keepAwakeActive": {
               "type": "boolean"
             },
+            "battery": {
+              "type": "object",
+              "properties": {
+                "percent": {
+                  "type": "number"
+                },
+                "pluggedIn": {
+                  "type": "boolean"
+                },
+                "charging": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "percent",
+                "pluggedIn",
+                "charging"
+              ],
+              "additionalProperties": true
+            },
             "type": {
               "type": "string",
               "const": "stats"
@@ -1570,6 +1611,9 @@
                 "contextUsedPct": {
                   "type": "number"
                 },
+                "contextUsedTokens": {
+                  "type": "number"
+                },
                 "contextSize": {
                   "type": "number"
                 },
@@ -1770,6 +1814,42 @@
             "id",
             "dirs",
             "recent"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "commands"
+            },
+            "id": {
+              "type": "string"
+            },
+            "commands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": true
+              }
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "commands"
           ],
           "additionalProperties": true
         }
@@ -2149,6 +2229,9 @@
         "contextUsedPct": {
           "type": "number"
         },
+        "contextUsedTokens": {
+          "type": "number"
+        },
         "contextSize": {
           "type": "number"
         },
@@ -2193,6 +2276,26 @@
         },
         "keepAwakeActive": {
           "type": "boolean"
+        },
+        "battery": {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "number"
+            },
+            "pluggedIn": {
+              "type": "boolean"
+            },
+            "charging": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "percent",
+            "pluggedIn",
+            "charging"
+          ],
+          "additionalProperties": true
         }
       },
       "required": [

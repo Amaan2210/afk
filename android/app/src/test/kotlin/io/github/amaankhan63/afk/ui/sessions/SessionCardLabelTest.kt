@@ -40,10 +40,10 @@ class SessionCardLabelTest {
         assertEquals("Working", label(SessionState.working))
     }
 
-    @Test fun idleIsAShellPrompt() {
+    @Test fun idleNamesTheShellOnlyForAShellSession() {
         assertEquals("Shell · idle", label(SessionState.idle, kind = SessionKind.shell))
-        // An agent that exited leaves its session idle at the shell prompt, kind unchanged.
-        assertEquals("Shell · idle", label(SessionState.idle, kind = SessionKind.claude))
+        assertEquals("Idle", label(SessionState.idle, kind = SessionKind.claude))
+        assertEquals("Idle", label(SessionState.idle, kind = SessionKind.codex))
     }
 
     @Test fun ended() = assertEquals("Ended", label(SessionState.ended))

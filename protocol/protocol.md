@@ -116,6 +116,7 @@ interface Strip {
   model?: { id: string; name: string };
   thinking?: string;
   contextUsedPct?: number; // 0–100
+  contextUsedTokens?: number; // tokens in the context now
   contextSize?: number; // tokens
   costUsd?: number;
   durationMs?: number;
@@ -131,6 +132,7 @@ interface Stats {
   ramTotalBytes: number;
   cpuPercent: number; // 0–100
   keepAwakeActive: boolean;
+  battery?: { percent: number; pluggedIn: boolean; charging: boolean }; // absent: none or unknown; read once a minute
 }
 
 interface DaemonSettings {
@@ -157,6 +159,7 @@ interface DaemonSettings {
 | `chat.subscribe`                     | `id`, `sessionId`, `threadId?` (default `"main"`)                                                                 | `ack`, then `chat.snapshot`, then `chat.event` stream                                                                                                                                           |
 | `chat.unsubscribe`                   | `sessionId`, `threadId?`                                                                                          | —                                                                                                                                                                                               |
 | `pending.answer`                     | `id`, `sessionId`, `pendingId`, `choiceIndices?: number[]`, `text?`, `decision?: "allow"\|"allow_always"\|"deny"` | `ack`                                                                                                                                                                                           |
+| `commands.list`                      | `id`, `sessionId`                                                                                                 | `commands`                                                                                                                                                                                      |
 | `fs.listDirs`                        | `id`, `path?` (absent = drives / roots)                                                                           | `fs.dirs`                                                                                                                                                                                       |
 | `daemon.settings.get`                | `id`                                                                                                              | `daemon.settings`                                                                                                                                                                               |
 | `daemon.settings.set`                | `id`, `settings: Partial<DaemonSettings>`                                                                         | `daemon.settings`                                                                                                                                                                               |
@@ -166,6 +169,8 @@ interface DaemonSettings {
 | `device.remove` _(local token only)_ | `id`, `deviceId`                                                                                                  | `ack`                                                                                                                                                                                           |
 
 `session.create` semantics: the daemon spawns the shell in `cwd`, then types the launch line. For `claude`: `claude <args…> [prompt]`; for `codex`: `codex <args…> [prompt]`; for `shell`: nothing (`args` and `prompt` must be empty). `prompt` is passed as the agent's positional first prompt, quoted. `cwd` must be an absolute path to a folder on a local drive: a relative path, or a network or device path (one starting with `\`, or `//`), is a `bad_request`, and so is a folder that does not exist; any other failure to read it is `internal`. `fs.listDirs` refuses the same paths.
+
+`commands.list` lists the slash commands the session's agent offers, for suggestions while typing: for Claude its built-ins, the user's and the project's commands (`commands/**/*.md`, folders joined with `:`) and skills (`skills/*/SKILL.md`), and those of plugins installed for every project or for the session's folder and not turned off in `enabledPlugins` (named `plugin:command`); for Codex its built-ins and `~/.codex/prompts/*.md` as `prompts:<name>`; for a shell nothing. Read from disk on each request.
 
 Session names (`session.create` `name`, `session.rename` `name`) are trimmed and capped at 64 characters; a name with a control character is a `bad_request`. A blank name on `session.create` means the folder's name; on `session.rename` it is a `bad_request`. Names are unique among live sessions, so the name a session ends up with can differ from the one asked for: one another live session holds gets the first free `-2`, `-3`, … suffix. The `ack` of `session.create` and `session.rename` does not carry the name; the final one arrives in the `session.updated` for that session (sent before the `ack`).
 
@@ -190,6 +195,7 @@ Session names (`session.create` `name`, `session.rename` `name`) are trimmed and
 | `chat.event`        | `sessionId`, `threadId`, `event: ChatEvent`                                                                      |
 | `strip.update`      | `sessionId`, `strip: Strip`                                                                                      |
 | `notify`            | `event: "needs_input"\|"finished"\|"subagent_finished"`, `sessionId`, `sessionName`, `title`, `body`, `pending?` |
+| `commands`          | `id`, `commands: {name, description?}[]` (no slash; sorted by name)                                              |
 | `fs.dirs`           | `id`, `path?`, `parent?`, `dirs: {name,path}[]`, `recent: string[]`                                              |
 
 Error codes: `unauthorized`, `protocol_mismatch`, `bad_request`, `not_found`, `session_ended`, `pending_changed`, `internal`.

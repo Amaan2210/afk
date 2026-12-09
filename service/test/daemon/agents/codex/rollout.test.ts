@@ -92,6 +92,7 @@ describe("CodexRolloutNormalizer real Codex shapes", () => {
     expect(usage.strip).toEqual({
       at: T,
       model: { id: "gpt-6-astra", name: "gpt-6-astra" },
+      contextUsedTokens: 21853,
       tokensIn: 21775,
       tokensOut: 78,
     });
@@ -119,7 +120,33 @@ describe("CodexRolloutNormalizer real Codex shapes", () => {
       type: "token_usage_record",
       payload: { usage: { input_tokens: 100, output_tokens: 50, total_tokens: 150 } },
     });
-    expect(out.strip).toMatchObject({ contextSize: 1000, contextUsedPct: 15 });
+    expect(out.strip).toMatchObject({
+      contextSize: 1000,
+      contextUsedPct: 15,
+      contextUsedTokens: 150,
+    });
+  });
+
+  it("counts the latest request's tokens as the context in use, not the session totals", () => {
+    const n = new CodexRolloutNormalizer();
+    const out = n.push({
+      timestamp: T,
+      type: "event_msg",
+      payload: {
+        type: "token_count",
+        info: {
+          total_token_usage: { input_tokens: 900000, output_tokens: 9000, total_tokens: 909000 },
+          last_token_usage: { input_tokens: 40000, output_tokens: 1000, total_tokens: 41000 },
+          model_context_window: 200000,
+        },
+      },
+    });
+    expect(out.strip).toMatchObject({
+      contextUsedTokens: 41000,
+      contextUsedPct: 20.5,
+      tokensIn: 900000,
+      tokensOut: 9000,
+    });
   });
 
   it("accepts turn_id nested in turn_attribution on task_started", () => {
@@ -144,14 +171,14 @@ describe("CodexRolloutNormalizer real Codex shapes", () => {
     }
   });
 
-  it("omits the percentage when the context size or total is unknown", () => {
+  it("omits the percentage, but not the tokens, when the context size is unknown", () => {
     const n = new CodexRolloutNormalizer();
     const out = n.push({
       timestamp: T,
       type: "token_usage_record",
       payload: { usage: { input_tokens: 5, output_tokens: 1, total_tokens: 6 } },
     });
-    expect(out.strip).toEqual({ at: T, tokensIn: 5, tokensOut: 1 });
+    expect(out.strip).toEqual({ at: T, contextUsedTokens: 6, tokensIn: 5, tokensOut: 1 });
   });
 
   it("ignores unknown line types, response_item types and event_msg types", () => {

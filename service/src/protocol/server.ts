@@ -5,6 +5,7 @@ import {
   ErrorCodeSchema,
   PendingSchema,
   SessionSchema,
+  SlashCommandSchema,
   StatsSchema,
   StripSchema,
 } from "./shared.js";
@@ -104,6 +105,12 @@ export const FsDirsSchema = z.object({
   recent: z.array(z.string()),
 });
 
+export const CommandsSchema = z.object({
+  type: z.literal("commands"),
+  id: z.string(),
+  commands: z.array(SlashCommandSchema),
+});
+
 export const ServerMessageSchema = z.discriminatedUnion("type", [
   HelloSchema,
   AckSchema,
@@ -121,5 +128,6 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
   StripUpdateSchema,
   NotifySchema,
   FsDirsSchema,
+  CommandsSchema,
 ]);
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;
