@@ -339,6 +339,27 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "commands.list"
+            },
+            "id": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "sessionId"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "fs.listDirs"
             },
             "id": {
@@ -1793,6 +1814,42 @@
             "id",
             "dirs",
             "recent"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "commands"
+            },
+            "id": {
+              "type": "string"
+            },
+            "commands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": true
+              }
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "commands"
           ],
           "additionalProperties": true
         }

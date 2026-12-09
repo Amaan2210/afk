@@ -56,6 +56,7 @@ object ServerMessageSerializer : JsonContentPolymorphicSerializer<ServerMessage>
             "strip.update" -> ServerMessage.StripUpdate.serializer()
             "notify" -> ServerMessage.Notify.serializer()
             "fs.dirs" -> ServerMessage.FsDirs.serializer()
+            "commands" -> ServerMessage.Commands.serializer()
             else -> ServerMessage.Unknown.serializer()
         }
     }

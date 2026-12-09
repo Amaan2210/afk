@@ -103,6 +103,10 @@ data class ChatEvent(
     val turn: TurnInfo? = null
 )
 
+/** A slash command a session's agent offers, without its slash. */
+@Serializable
+data class SlashCommand(val name: String, val description: String? = null)
+
 @Serializable
 data class ModelInfo(val id: String, val name: String)
 

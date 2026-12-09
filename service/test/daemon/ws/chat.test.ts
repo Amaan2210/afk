@@ -123,4 +123,17 @@ describe("strip.update", () => {
     expect(late.types().slice(-3)).toEqual(["ack", "chat.snapshot", "strip.update"]);
     expect(late.of("strip.update")[0].strip).toEqual(strip);
   });
+
+  it("commands.list → commands, for a known session only", async () => {
+    const { session } = await h.session("claude");
+    const c = await h.client();
+    c.send({ type: "commands.list", id: "cl1", sessionId: session.id });
+    const reply = await c.next("commands");
+    expect(reply.id).toBe("cl1");
+    expect(reply.commands.map((x) => x.name)).toContain("clear");
+    expect(await c.request({ type: "commands.list", sessionId: "s_nope" })).toMatchObject({
+      type: "error",
+      code: "not_found",
+    });
+  });
 });

@@ -110,6 +110,13 @@ export const StripSchema = z.object({
 });
 export type Strip = z.infer<typeof StripSchema>;
 
+/** A slash command an agent offers, without its slash. */
+export const SlashCommandSchema = z.object({
+  name: z.string(),
+  description: z.string().optional(),
+});
+export type SlashCommand = z.infer<typeof SlashCommandSchema>;
+
 export const BatterySchema = z.object({
   percent: z.number(),
   /** On mains power. */

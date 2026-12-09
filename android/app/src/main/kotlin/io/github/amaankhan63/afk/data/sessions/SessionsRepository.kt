@@ -7,6 +7,7 @@ import io.github.amaankhan63.afk.data.protocol.DaemonSettingsPatch
 import io.github.amaankhan63.afk.data.protocol.ServerMessage
 import io.github.amaankhan63.afk.data.protocol.Session
 import io.github.amaankhan63.afk.data.protocol.SessionKind
+import io.github.amaankhan63.afk.data.protocol.SlashCommand
 import io.github.amaankhan63.afk.data.protocol.Stats
 import io.github.amaankhan63.afk.data.protocol.Strip
 import java.time.Instant
@@ -101,6 +102,9 @@ interface SessionsRepository {
         text: String? = null,
         decision: String? = null
     ): Result<Unit>
+
+    /** The slash commands session [id]'s agent offers, sorted by name. */
+    suspend fun listCommands(id: String): Result<List<SlashCommand>>
 
     /** The folders in [path]; a null path lists the drives. */
     suspend fun listDirs(path: String?): Result<ServerMessage.FsDirs>

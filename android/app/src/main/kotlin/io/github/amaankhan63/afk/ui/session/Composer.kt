@@ -15,8 +15,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 
 /** Lines the field grows to before it scrolls. */
@@ -27,7 +33,8 @@ private val SEND_SIZE = 40.dp
 
 /**
  * The Chat tab's text field and its send button. Its text, [value], may span lines; [onSend]
- * sends it as one line. A focus requester in [modifier] focuses the field.
+ * sends it as one line. A focus requester in [modifier] focuses the field. Text set from outside
+ * (a picked command, text carried in from the terminal) puts the cursor at its end.
  */
 @Composable
 fun Composer(
@@ -38,6 +45,9 @@ fun Composer(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    // The field as last typed, cursor and all; while [value] holds other text, that text shows.
+    var typed by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val shown = if (typed.text == value) typed else TextFieldValue(value, TextRange(value.length))
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -46,8 +56,11 @@ fun Composer(
         verticalAlignment = Alignment.CenterVertically
     ) {
         OutlinedTextField(
-            value = value,
-            onValueChange = onChange,
+            value = shown,
+            onValueChange = {
+                typed = it
+                if (it.text != value) onChange(it.text)
+            },
             modifier = Modifier.weight(1f),
             placeholder = { Text(placeholder) },
             maxLines = MAX_LINES,

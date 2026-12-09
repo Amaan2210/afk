@@ -8,6 +8,7 @@ import io.github.amaankhan63.afk.data.protocol.ModelInfo
 import io.github.amaankhan63.afk.data.protocol.Pending
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
+import io.github.amaankhan63.afk.data.protocol.SlashCommand
 import io.github.amaankhan63.afk.data.protocol.Strip
 import io.github.amaankhan63.afk.data.sessions.ComposerDrafts
 import io.github.amaankhan63.afk.data.sessions.FakeSessionsRepository
@@ -100,6 +101,17 @@ class SessionViewModelTest {
         assertTrue(again.sendLine())
         reopened.clear()
         assertEquals("", drafts["s_1"])
+    }
+
+    /** The commands are asked once, on the first slash, and not for a shell. */
+    @Test fun aSlashAsksForTheCommandsOnce() = runTest {
+        repo.commandsResult = Result.success(listOf(SlashCommand("clear")))
+        vm.onComposer("hi")
+        assertEquals(0, repo.commandLists)
+        vm.onComposer("/")
+        vm.onComposer("/c")
+        assertEquals(1, repo.commandLists)
+        assertEquals(listOf(SlashCommand("clear")), vm.commands.value)
     }
 
     /** Nothing typed sends Enter alone, as the Enter key would. */

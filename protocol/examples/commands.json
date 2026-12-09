@@ -1,0 +1,14 @@
+{
+  "type": "commands",
+  "id": "r9",
+  "commands": [
+    {
+      "name": "clear",
+      "description": "Clear the conversation"
+    },
+    {
+      "name": "frontend:test",
+      "description": "Run the tests"
+    }
+  ]
+}

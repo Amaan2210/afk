@@ -10,6 +10,7 @@ import io.github.amaankhan63.afk.data.protocol.AfkError
 import io.github.amaankhan63.afk.data.protocol.Session
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
+import io.github.amaankhan63.afk.data.protocol.SlashCommand
 import io.github.amaankhan63.afk.data.sessions.ComposerDrafts
 import io.github.amaankhan63.afk.data.sessions.SessionsRepository
 import io.github.amaankhan63.afk.di.StripChipsFlow
@@ -66,6 +67,14 @@ class SessionViewModel internal constructor(
     private val tab = MutableStateFlow(SessionTab.Terminal)
     // Starts from the draft left when the session was last open; every change is kept as the draft.
     private val composer = MutableStateFlow(drafts[sessionId])
+
+    private val commandList = MutableStateFlow<List<SlashCommand>>(emptyList())
+
+    // Asked once, on the first slash typed; a daemon too old to answer leaves the list empty.
+    private var commandsAsked = false
+
+    /** The slash commands the session's agent offers, for suggestions; empty until a slash. */
+    val commands: StateFlow<List<SlashCommand>> = commandList
 
     /** The composer's text now, for the screen's field to start from. */
     val composerText: String get() = composer.value
@@ -149,6 +158,15 @@ class SessionViewModel internal constructor(
 
     fun onComposer(text: String) {
         composer.value = text
+        if (text.startsWith("/")) askCommands()
+    }
+
+    private fun askCommands() {
+        if (commandsAsked || current.value?.kind == SessionKind.shell) return
+        commandsAsked = true
+        viewModelScope.launch {
+            repo.listCommands(sessionId).onSuccess { commandList.value = it }
+        }
     }
 
     init {

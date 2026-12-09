@@ -10,6 +10,7 @@ import io.github.amaankhan63.afk.data.protocol.DaemonSettingsPatch
 import io.github.amaankhan63.afk.data.protocol.ServerMessage
 import io.github.amaankhan63.afk.data.protocol.Session
 import io.github.amaankhan63.afk.data.protocol.SessionKind
+import io.github.amaankhan63.afk.data.protocol.SlashCommand
 import io.github.amaankhan63.afk.data.protocol.Stats
 import io.github.amaankhan63.afk.data.protocol.Strip
 import java.time.Instant
@@ -163,6 +164,9 @@ class DefaultSessionsRepository(
         decision: String?
     ): Result<Unit> =
         call(ClientMessage.PendingAnswer(NO_ID, id, pendingId, choices, text, decision), ::acked)
+
+    override suspend fun listCommands(id: String): Result<List<SlashCommand>> =
+        call(ClientMessage.CommandsList(NO_ID, id)) { (it as? ServerMessage.Commands)?.commands }
 
     override suspend fun listDirs(path: String?): Result<ServerMessage.FsDirs> =
         call(ClientMessage.FsListDirs(NO_ID, path)) { it as? ServerMessage.FsDirs }

@@ -235,6 +235,7 @@ private val ServerMessage.replyId: String?
         is ServerMessage.Ack -> id
         is ServerMessage.Error -> id
         is ServerMessage.FsDirs -> id
+        is ServerMessage.Commands -> id
         is ServerMessage.DaemonSettingsMsg -> id
         else -> null
     }
@@ -256,6 +257,8 @@ private fun ClientMessage.withRequestId(id: String): ClientMessage? = when (this
     is ClientMessage.PendingAnswer -> copy(id = id)
 
     is ClientMessage.FsListDirs -> copy(id = id)
+
+    is ClientMessage.CommandsList -> copy(id = id)
 
     is ClientMessage.DaemonSettingsGet -> copy(id = id)
 

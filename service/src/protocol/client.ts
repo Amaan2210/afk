@@ -72,6 +72,13 @@ export const PendingAnswerSchema = z.object({
   decision: z.enum(["allow", "allow_always", "deny"]).optional(),
 });
 
+/** The slash commands the session's agent offers, for suggestions; answered with `commands`. */
+export const CommandsListSchema = z.object({
+  type: z.literal("commands.list"),
+  id,
+  sessionId,
+});
+
 export const FsListDirsSchema = z.object({
   type: z.literal("fs.listDirs"),
   id,
@@ -113,6 +120,7 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   ChatSubscribeSchema,
   ChatUnsubscribeSchema,
   PendingAnswerSchema,
+  CommandsListSchema,
   FsListDirsSchema,
   DaemonSettingsGetSchema,
   DaemonSettingsSetSchema,

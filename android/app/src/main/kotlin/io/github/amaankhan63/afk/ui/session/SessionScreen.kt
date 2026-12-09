@@ -220,6 +220,10 @@ fun SessionScreen(
 
                     SessionTab.Chat -> Column {
                         val events by viewModel.chat.events.collectAsStateWithLifecycle()
+                        val commands by viewModel.commands.collectAsStateWithLifecycle()
+                        val suggestions = remember(commands, composer) {
+                            commandSuggestions(commands, composer)
+                        }
                         ChatTab(
                             events = events,
                             onOpenThread = onOpenThread,
@@ -228,6 +232,15 @@ fun SessionScreen(
                             modifier = Modifier.weight(1f),
                             activity = activityLine(session, events)
                         )
+                        if (suggestions.isNotEmpty()) {
+                            CommandSuggestions(
+                                suggestions = suggestions,
+                                onPick = { name ->
+                                    composer = "/$name "
+                                    viewModel.onComposer(composer)
+                                }
+                            )
+                        }
                         Composer(
                             value = composer,
                             onChange = { text ->
