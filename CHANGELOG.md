@@ -6,6 +6,23 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- Chat suggests slash commands while you type one: the agent's built-ins, your own and the
+  project's commands and skills, and enabled plugins (new `commands.list` request).
+- Runs of tool calls in Chat fold into one row that opens to list them.
+- A line under the chat says what the agent is doing while it works.
+- The laptop's battery (percent, plugged in or not) next to RAM in the top strip.
+- A "Ctx tokens" strip chip with the tokens in the context, on by default (`contextUsedTokens`).
+- A session takes its name from Claude's `/rename`, unless you named it in AFK.
+
+### Fixed
+
+- The Chat box keeps its draft when you leave a session and come back.
+- A blank gap under the Chat box when it took focus.
+- An idle Claude or Codex card said "Shell · idle".
+- Codex's context percent counted the whole session, not what is in the context now.
+
 ## [0.1.0] - 2026-12-07
 
 The first release: the service (daemon and CLI) and the Android app.

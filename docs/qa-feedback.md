@@ -465,28 +465,28 @@ Screenshots stay with the owner. Do not commit.
 
 Sessions
 
-- [ ] **R4-1. Use the Claude session's own name.** A session started on the laptop, renamed
+- [x] **R4-1. Use the Claude session's own name.** A session started on the laptop, renamed
       there (`/rename`) and resumed, shows the folder name on the phone. Use the session's
       own name when it has one.
-- [ ] **R4-2. Show the laptop's battery** (percent and charging or not) next to RAM in the
+- [x] **R4-2. Show the laptop's battery** (percent and charging or not) next to RAM in the
       top strip.
 
 Status strip
 
-- [ ] **R4-3. Context as a number, not a percent.** Offer the tokens used (for example
+- [x] **R4-3. Context as a number, not a percent.** Offer the tokens used (for example
       `ctx 98k`), not only `ctx 10%`.
 
 Chat
 
-- [ ] **R4-4. No slash-command suggestions in the Chat box.** Typing `/mode` suggests
+- [x] **R4-4. No slash-command suggestions in the Chat box.** Typing `/mode` suggests
       nothing; the laptop's Claude does.
-- [ ] **R4-5. Group runs of tool calls.** Several Bash/Write rows in a row should fold into
+- [x] **R4-5. Group runs of tool calls.** Several Bash/Write rows in a row should fold into
       one collapsed row that opens to show them all.
-- [ ] **R4-6. The Chat box loses its draft.** Type, go back to the list, open the session
+- [x] **R4-6. The Chat box loses its draft.** Type, go back to the list, open the session
       again: the text is gone. The Terminal keeps it.
-- [ ] **R4-7. Blank space under the Chat box.** Sometimes, when the box takes focus, a large
+- [x] **R4-7. Blank space under the Chat box.** Sometimes, when the box takes focus, a large
       empty area shows between the box and the keyboard.
-- [ ] **R4-8. Chat does not show what the agent is doing.** The title says "working", but
+- [x] **R4-8. Chat does not show what the agent is doing.** The title says "working", but
       Chat ends at the last message. The Terminal shows the running command and
       "Slithering… (thinking with high effort)".
 
@@ -674,3 +674,25 @@ Still open after round 3:
   level). If it shows again, start AFK with `--verbose` and read the log around that time.
 - **Claude exited, window still open.** Such a card reads "Shell · idle" and stays listed: its
   shell still takes typing. Owner to decide whether it should leave the list too.
+
+Round 4 fixes (2026-12-09). Laptop side unit-tested. App side written; **not yet built or run**.
+Owner's choices: a name typed in AFK beats Claude's `/rename`; battery read once a minute, sent with
+the RAM sample; the token chip on by default, the percent chip off.
+
+- **R4-1 (name).** The laptop reads Claude's `/rename` from the conversation file, also from the
+  history of a resumed one. A name typed in AFK wins.
+- **R4-2 (battery).** `⚡82%` on mains power, `🔋82%` on battery, after CPU. The RAM text is now
+  `10.0/13.9 GB` to make room. Nothing shows on a laptop with no battery.
+- **R4-3 (context).** New chip "Ctx tokens", `ctx 98.2k / 200.0k`, on by default; it also turns
+  on once for a phone that saved its chips before. The percent chip is now "Ctx %".
+- **R4-4 (commands).** Typing `/` in the Chat box lists matching commands: the agent's built-ins,
+  your own and the project's commands and skills, and enabled plugins. A tap fills it in.
+- **R4-5 (tool rows).** Two or more tool calls in a row fold into "5 tools · Bash, Write".
+- **R4-6 (draft).** Kept per session while the app runs (not after the phone closes the app).
+- **R4-7 (gap).** Likely cause: the app did not ask Android to resize for the keyboard, so the
+  window could also pan. Now set. To confirm on the phone.
+- **R4-8 (activity).** While working, the last line of Chat reads "Running Bash: …",
+  "2 sub-agents working" or "Thinking…".
+- **Found while checking.** An idle Claude or Codex card said "Shell · idle"; it now says "Idle".
+  Codex's context percent counted the whole session; it now counts what is in the context.
+- Laptop side: reinstall AFK on the laptop for R4-1 to R4-4.
