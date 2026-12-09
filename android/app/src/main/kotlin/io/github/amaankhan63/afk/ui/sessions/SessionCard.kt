@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.amaankhan63.afk.data.protocol.Session
+import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.ui.components.AgentTag
 import io.github.amaankhan63.afk.ui.components.StateDot
@@ -147,8 +148,9 @@ internal fun stateLabel(session: Session, workingSince: Instant?, now: Instant):
         SessionState.working ->
             workingSince?.let { "Working · ${relativeTime(it, now)}" } ?: "Working"
 
-        // An idle session is at its shell prompt, also after an agent in it exited.
-        SessionState.idle -> "Shell · idle"
+        // An agent session is idle before its first prompt and after Esc; the card's tag names
+        // the agent, so only a shell session says "Shell".
+        SessionState.idle -> if (session.kind == SessionKind.shell) "Shell · idle" else "Idle"
 
         SessionState.ended -> "Ended"
     }
