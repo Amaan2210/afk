@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +31,9 @@ private const val BORDER_ALPHA = 0.45f
 private const val ALLOW = "allow"
 private const val ALWAYS = "allow_always"
 private const val DENY = "deny"
+
+/** The tallest a permission's command gets; a longer one scrolls inside the card. */
+private val SUMMARY_MAX_HEIGHT = 180.dp
 
 /**
  * A prompt the agent waits on, answered through [onAnswer], which says whether the answer went
@@ -72,7 +78,16 @@ private fun Permission(
     val type = MaterialTheme.typography
     val deny = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
     Text(permission.tool, fontWeight = FontWeight.SemiBold, style = type.bodyMedium)
-    Text(permission.summary, fontFamily = FontFamily.Monospace, style = type.bodySmall)
+    if (permission.summary.isNotBlank()) {
+        Text(
+            permission.summary,
+            modifier = Modifier
+                .heightIn(max = SUMMARY_MAX_HEIGHT)
+                .verticalScroll(rememberScrollState()),
+            fontFamily = FontFamily.Monospace,
+            style = type.bodySmall
+        )
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button({ decide(ALLOW) }, Modifier.weight(1f)) { Text("Allow") }
         OutlinedButton({ decide(ALWAYS) }, Modifier.weight(1f)) { Text("Always") }
