@@ -724,4 +724,5 @@ phone**.
   (`%LOCALAPPDATA%\afk\sessions\<id>\uploads`), deleted with the session; up to 50 MB each, sent
   in 512 KB pieces. The path goes into the message; Claude may read the folder without asking.
   Later (future list): from the Terminal tab, and Share to AFK from other apps.
-- Needs: the 1.0.0 APK (R5-1, R5-3, R5-4) and the laptop update plus a new Claude session (R5-2).
+- Needs: the 1.0.0 APK (R5-1, R5-3, R5-4, R5-5) and the laptop update plus a new Claude session
+  (R5-2, R5-5).
