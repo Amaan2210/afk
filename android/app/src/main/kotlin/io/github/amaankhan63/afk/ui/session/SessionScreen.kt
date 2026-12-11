@@ -54,6 +54,7 @@ import io.github.amaankhan63.afk.ui.theme.LocalAfkThemeId
 import io.github.amaankhan63.afk.ui.theme.Palettes
 import java.time.Instant
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** How often a working session's time is brought up to date. */
@@ -161,7 +162,9 @@ fun SessionScreen(
     LaunchedEffect(pager, hasChat) {
         // A terminal alone has no tab to select.
         if (!hasChat) return@LaunchedEffect
-        snapshotFlow { pager.settledPage }.collect {
+        // Its first page is where the pager stood, not a choice: a session left on Chat would
+        // be put back on the terminal while the pager still moves there.
+        snapshotFlow { pager.settledPage }.drop(1).collect {
             val settled = SessionTab.entries.getOrNull(it) ?: return@collect
             viewModel.selectTab(settled)
             // The laptop may have resized the terminal while it was out of sight.
@@ -293,6 +296,17 @@ fun SessionScreen(
                             placeholder = state.composerPlaceholder,
                             modifier = Modifier.focusRequester(composerFocus)
                         )
+                        // Esc, arrows and Enter straight to the agent, as on the Terminal tab:
+                        // Esc stops a message Claude has not answered yet.
+                        if (settings.keyBar) {
+                            KeyBar(
+                                state = keyBarState,
+                                onBytes = viewModel::sendKeys,
+                                onToggleKeyboard = {},
+                                modifier = Modifier.padding(bottom = 6.dp),
+                                keys = CHAT_KEYS
+                            )
+                        }
                     }
                 }
             }

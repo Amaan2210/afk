@@ -9,7 +9,10 @@ import io.github.amaankhan63.afk.data.protocol.AfkError
 import io.github.amaankhan63.afk.data.protocol.Session
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.data.protocol.Stats
+import io.github.amaankhan63.afk.data.sessions.Grouping
+import io.github.amaankhan63.afk.data.sessions.NO_GROUP
 import io.github.amaankhan63.afk.data.sessions.SessionFilter
+import io.github.amaankhan63.afk.data.sessions.SessionGroup
 import io.github.amaankhan63.afk.data.sessions.SessionOrder
 import io.github.amaankhan63.afk.data.sessions.SessionSearch
 import io.github.amaankhan63.afk.data.sessions.SessionsRepository
@@ -40,7 +43,9 @@ import kotlinx.coroutines.launch
  * [allSessions] is every session, unfiltered, as the repository lists them. Ended sessions are
  * never listed or counted: nothing can be done in one from the phone. [hidden] holds the ids of the
  * sessions hidden from the phone, which only the Hidden chip lists;
- * [pairingHost] is the host the app was paired with.
+ * [pairingHost] is the host the app was paired with. [sections] are [sessions] under their
+ * groups' headings ([grouping]); [groupCounts] counts the sessions not hidden per group id,
+ * [NO_GROUP] for those in none.
  */
 data class SessionsUiState(
     val sessions: List<Session> = emptyList(),
@@ -53,15 +58,35 @@ data class SessionsUiState(
     val workingSince: Map<String, Instant> = emptyMap(),
     val allSessions: List<Session> = emptyList(),
     val pairingHost: String? = null,
-    val hidden: Set<String> = emptySet()
+    val hidden: Set<String> = emptySet(),
+    val grouping: Grouping = Grouping(),
+    val sections: List<SessionSection> = emptyList(),
+    val groupCounts: Map<String, Int> = emptyMap()
 )
+
+/**
+ * Sessions under one heading: [group]'s, or "No group" when it is null. A [heading] of false
+ * draws none: the owner has no groups, or the list shows one group. A [folded] section lists no
+ * sessions; [needsYou] counts its sessions waiting on the owner.
+ */
+data class SessionSection(
+    val group: SessionGroup?,
+    val sessions: List<Session>,
+    val heading: Boolean = true,
+    val folded: Boolean = false,
+    val needsYou: Int = 0
+) {
+    /** The section's key in the list. */
+    val key: String get() = "group:" + (group?.id ?: NO_GROUP)
+}
 
 /** The sessions list as the screen filters and searches it, and the actions of its cards. */
 @HiltViewModel
 class SessionsViewModel internal constructor(
     private val repo: SessionsRepository,
     pairingHost: Flow<String?> = flowOf(null),
-    hiddenIds: Flow<Set<String>> = flowOf(emptySet())
+    hiddenIds: Flow<Set<String>> = flowOf(emptySet()),
+    groupingFlow: Flow<Grouping> = flowOf(Grouping())
 ) : ViewModel() {
     @Inject constructor(
         repo: SessionsRepository,
@@ -71,7 +96,8 @@ class SessionsViewModel internal constructor(
         repo,
         // A pairing that cannot be read leaves the banner to say "the laptop".
         pairingStore.pairing.catch { emit(null) }.map { it?.host },
-        settingsStore.settings.map { it.hiddenSessions }
+        settingsStore.settings.map { it.hiddenSessions },
+        settingsStore.settings.map { it.grouping }
     )
 
     private val query = MutableStateFlow("")
@@ -90,6 +116,9 @@ class SessionsViewModel internal constructor(
     private val hidden: StateFlow<Set<String>> =
         hiddenIds.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
+    private val grouping: StateFlow<Grouping> =
+        groupingFlow.stateIn(viewModelScope, SharingStarted.Eagerly, Grouping())
+
     // Buffered for the one screen that collects them, also across a rotation and while it shows
     // an earlier one.
     private val errorEvents = Channel<AfkError>(Channel.BUFFERED)
@@ -106,14 +135,14 @@ class SessionsViewModel internal constructor(
 
     val ui: StateFlow<SessionsUiState> = combine(
         combine(repo.sessions, repo.workingSince, ::Pair),
-        combine(query, filter, hidden, ::Triple),
+        combine(query, filter, hidden, grouping, ::Choices),
         repo.stats,
         repo.connection,
         combine(hostname, repo.daemonSettings, pairedHost) { host, settings, paired ->
             (settings?.laptopName ?: host) to paired
         }
-    ) { (all, since), (q, f, hid), stats, connection, (host, paired) ->
-        uiState(all, since, q, f, stats, connection, host, paired, hid)
+    ) { (all, since), (q, f, hid, groups), stats, connection, (host, paired) ->
+        uiState(all, since, q, f, stats, connection, host, paired, hid, groups)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -128,7 +157,8 @@ class SessionsViewModel internal constructor(
             connection = repo.connection.value,
             host = repo.daemonSettings.value?.laptopName ?: repo.connection.value.hostname(),
             paired = pairedHost.value,
-            hid = hidden.value
+            hid = hidden.value,
+            groups = grouping.value
         )
     )
 
@@ -165,6 +195,14 @@ class SessionsViewModel internal constructor(
                 .onFailure { errorEvents.trySend(it.asAfkError()) }
         }
 
+    /** What the owner chose: the query, the filter, the hidden sessions and the groups. */
+    private data class Choices(
+        val query: String,
+        val filter: SessionFilter,
+        val hidden: Set<String>,
+        val grouping: Grouping
+    )
+
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
 
@@ -181,15 +219,23 @@ class SessionsViewModel internal constructor(
             connection: ConnectionState,
             host: String?,
             paired: String?,
-            hid: Set<String> = emptySet()
+            hid: Set<String> = emptySet(),
+            groups: Grouping = Grouping()
         ): SessionsUiState {
             val live = all.filter { it.state != SessionState.ended }
             val (hiddenOnes, shown) = live.partition { it.id in hid }
             fun among(state: StateFilter) = if (state == StateFilter.Hidden) hiddenOnes else shown
+            fun groupId(s: Session) = groups.groupOf(s.id)?.id ?: NO_GROUP
+            // A group deleted while the list showed it: every group again.
+            val group = f.group?.takeIf { g -> g == NO_GROUP || groups.groups.any { it.id == g } }
+            val sessions = SessionOrder.sorted(
+                among(f.state)
+                    .filter(f::accepts)
+                    .filter { group == null || groupId(it) == group }
+                    .filter { SessionSearch.matches(it, q) }
+            )
             return SessionsUiState(
-                sessions = SessionOrder.sorted(
-                    among(f.state).filter(f::accepts).filter { SessionSearch.matches(it, q) }
-                ),
+                sessions = sessions,
                 query = q,
                 filter = f,
                 counts = StateFilter.entries.associateWith { state ->
@@ -201,8 +247,36 @@ class SessionsViewModel internal constructor(
                 workingSince = since,
                 allSessions = all,
                 pairingHost = paired,
-                hidden = hid
+                hidden = hid,
+                grouping = groups,
+                sections = sections(sessions, groups, headings = group == null),
+                groupCounts = shown.groupingBy(::groupId).eachCount()
             )
+        }
+
+        /**
+         * [sessions], in order, under their groups' headings in the groups' order, then those in
+         * no group; a group with none of [sessions] is left out. One section without a heading
+         * when there are no groups or no [headings].
+         */
+        fun sections(
+            sessions: List<Session>,
+            grouping: Grouping,
+            headings: Boolean
+        ): List<SessionSection> {
+            if (!headings || grouping.groups.isEmpty()) {
+                return listOf(SessionSection(null, sessions, heading = false))
+            }
+            val byGroup = sessions.groupBy { grouping.groupOf(it.id) }
+            return (grouping.groups + listOf(null)).mapNotNull { g ->
+                val inIt = byGroup[g] ?: return@mapNotNull null
+                SessionSection(
+                    group = g,
+                    sessions = inIt,
+                    folded = g != null && g.id in grouping.folded,
+                    needsYou = inIt.count { it.state == SessionState.needs_input }
+                )
+            }
         }
 
         /** The laptop's name, from this connection's `hello`, if it is connected. */

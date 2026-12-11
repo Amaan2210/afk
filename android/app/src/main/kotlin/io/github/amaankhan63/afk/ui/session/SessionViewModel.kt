@@ -12,6 +12,8 @@ import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.data.protocol.SlashCommand
 import io.github.amaankhan63.afk.data.sessions.ComposerDrafts
+import io.github.amaankhan63.afk.data.settings.NoTabMemory
+import io.github.amaankhan63.afk.data.settings.TabMemory
 import io.github.amaankhan63.afk.data.sessions.SessionsRepository
 import io.github.amaankhan63.afk.data.uploads.PickedFile
 import io.github.amaankhan63.afk.data.uploads.PickedFiles
@@ -44,7 +46,8 @@ class SessionViewModel internal constructor(
     private val sessionId: String,
     stripChips: Flow<List<StripChip>> = flowOf(DEFAULT_STRIP_CHIPS),
     private val drafts: ComposerDrafts = ComposerDrafts(),
-    files: PickedFiles = NoFiles
+    files: PickedFiles = NoFiles,
+    private val tabs: TabMemory = NoTabMemory
 ) : ViewModel() {
     /** [savedStateHandle] holds the session's id as the route's `id`. */
     @Inject constructor(
@@ -52,7 +55,8 @@ class SessionViewModel internal constructor(
         repo: SessionsRepository,
         @StripChipsFlow stripChips: @JvmSuppressWildcards Flow<List<StripChip>>,
         drafts: ComposerDrafts,
-        files: PickedFiles
+        files: PickedFiles,
+        tabs: TabMemory
     ) : this(
         repo,
         checkNotNull(savedStateHandle.get<String>(Routes.ARG_ID)) {
@@ -60,7 +64,8 @@ class SessionViewModel internal constructor(
         },
         stripChips,
         drafts,
-        files
+        files,
+        tabs
     )
 
     /** The session's terminal. It lives as long as the view model, so a rotation keeps it. */
@@ -69,7 +74,8 @@ class SessionViewModel internal constructor(
     /** The session's main thread, for the Chat tab. */
     val chat = ChatEvents(repo, sessionId, scope = viewModelScope)
 
-    private val tab = MutableStateFlow(SessionTab.Terminal)
+    // Opens on the tab it was left on.
+    private val tab = MutableStateFlow(tabs.tab(sessionId))
 
     // Starts from the draft left when the session was last open; every change is kept as the draft.
     private val composer = MutableStateFlow(drafts[sessionId])
@@ -155,7 +161,7 @@ class SessionViewModel internal constructor(
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        SessionUiState(connection = repo.connection.value)
+        SessionUiState(tab = tab.value, connection = repo.connection.value)
     )
 
     /**
@@ -166,6 +172,7 @@ class SessionViewModel internal constructor(
     fun selectTab(t: SessionTab) {
         if (tab.value == t) return
         tab.value = t
+        tabs.remember(sessionId, t)
         if (t == SessionTab.Chat) carry.toChat() else carry.toTerminal()
     }
 

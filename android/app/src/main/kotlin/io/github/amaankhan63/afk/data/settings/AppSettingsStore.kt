@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import io.github.amaankhan63.afk.data.sessions.Grouping
 import io.github.amaankhan63.afk.di.AppScope
 import io.github.amaankhan63.afk.ui.session.DEFAULT_STRIP_CHIPS
 import io.github.amaankhan63.afk.ui.session.StripChip
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.serialization.json.Json
 
 /**
  * The app's settings, kept in the app's preferences next to the pairing under keys that start
@@ -81,6 +83,11 @@ class AppSettingsStore @Inject constructor(
         val MUTED_SESSIONS = stringSetPreferencesKey("settings.mutedSessions")
         val HIDDEN_SESSIONS = stringSetPreferencesKey("settings.hiddenSessions")
         val DISCONNECTED = booleanPreferencesKey("settings.disconnected")
+        val CHAT_TAB_SESSIONS = stringSetPreferencesKey("settings.chatTabSessions")
+        val GROUPING = stringPreferencesKey("settings.grouping")
+
+        /** Lenient, so a grouping saved by a later version still reads. */
+        val JSON = Json { ignoreUnknownKeys = true }
 
         const val SEPARATOR = ","
         const val READ_RETRY_MS = 1_000L
@@ -106,6 +113,8 @@ class AppSettingsStore @Inject constructor(
                 wordSuggestions = prefs[WORD_SUGGESTIONS] ?: defaults.wordSuggestions,
                 mutedSessions = prefs[MUTED_SESSIONS] ?: defaults.mutedSessions,
                 hiddenSessions = prefs[HIDDEN_SESSIONS] ?: defaults.hiddenSessions,
+                chatTabSessions = prefs[CHAT_TAB_SESSIONS] ?: defaults.chatTabSessions,
+                grouping = grouping(prefs[GROUPING]) ?: defaults.grouping,
                 disconnected = prefs[DISCONNECTED] ?: defaults.disconnected
             )
         }
@@ -125,7 +134,19 @@ class AppSettingsStore @Inject constructor(
             prefs[WORD_SUGGESTIONS] = settings.wordSuggestions
             prefs[MUTED_SESSIONS] = settings.mutedSessions
             prefs[HIDDEN_SESSIONS] = settings.hiddenSessions
+            prefs[CHAT_TAB_SESSIONS] = settings.chatTabSessions
+            prefs[GROUPING] = JSON.encodeToString(Grouping.serializer(), settings.grouping)
             prefs[DISCONNECTED] = settings.disconnected
+        }
+
+        /** The saved grouping; null when none was saved or it cannot be read. */
+        fun grouping(saved: String?): Grouping? = saved?.let {
+            try {
+                JSON.decodeFromString(Grouping.serializer(), it)
+            } catch (e: IllegalArgumentException) {
+                // A SerializationException too: not JSON, or not a grouping.
+                null
+            }
         }
 
         /** Every chip but those added since the app began saving which chips it knew. */

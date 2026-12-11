@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.amaankhan63.afk.data.sessions.Grouping
 import io.github.amaankhan63.afk.data.settings.AppSettings
 import io.github.amaankhan63.afk.data.settings.AppSettingsStore
 import io.github.amaankhan63.afk.data.settings.MAX_TERMINAL_FONT_SP
@@ -72,6 +73,41 @@ class AppSettingsViewModel @Inject constructor(private val store: AppSettingsSto
             } catch (e: IOException) {
                 // It stays as it was; the next tap tries again.
                 Log.w(TAG, "connection choice not saved", e)
+            }
+        }
+    }
+
+    /** Makes group [name], at the end of the list, and puts session [sessionId] in it if given. */
+    fun newGroup(name: String, sessionId: String? = null) = saveGrouping("group not made") {
+        val (grouping, id) = it.add(name)
+        if (sessionId == null) grouping else grouping.put(sessionId, id)
+    }
+
+    fun renameGroup(id: String, name: String) = saveGrouping("group not renamed") {
+        it.rename(id, name)
+    }
+
+    /** Deletes group [id]; its sessions stay, in no group. */
+    fun deleteGroup(id: String) = saveGrouping("group not deleted") { it.remove(id) }
+
+    /** Moves group [id] [by] places in the list, up when negative. */
+    fun moveGroup(id: String, by: Int) = saveGrouping("group not moved") { it.move(id, by) }
+
+    /** Puts session [sessionId] in group [groupId], or in none when it is null. */
+    fun setGroup(sessionId: String, groupId: String?) = saveGrouping("session not moved") {
+        it.put(sessionId, groupId)
+    }
+
+    /** Folds group [id] shut in the list, or opens it. */
+    fun toggleFold(id: String) = saveGrouping("fold not saved") { it.toggleFold(id) }
+
+    private fun saveGrouping(failure: String, change: (Grouping) -> Grouping) {
+        viewModelScope.launch {
+            try {
+                store.update { it.copy(grouping = change(it.grouping)) }
+            } catch (e: IOException) {
+                // It stays as it was; the next tap tries again.
+                Log.w(TAG, failure, e)
             }
         }
     }

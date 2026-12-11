@@ -21,14 +21,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.amaankhan63.afk.data.protocol.Session
 import io.github.amaankhan63.afk.data.protocol.SessionState
+import io.github.amaankhan63.afk.data.sessions.SessionGroup
 import io.github.amaankhan63.afk.ui.components.KillDialog
 import io.github.amaankhan63.afk.ui.components.RenameDialog
 import kotlinx.coroutines.launch
 
-private enum class Step { Menu, Rename, Kill }
+private enum class Step { Menu, Rename, Kill, Group, NewGroup }
 
 /**
- * What a long press on [session] offers: a sheet with Rename; Mute or Unmute notifications
+ * What a long press on [session] offers: a sheet with Move to a group ([groups], the one it is in
+ * [groupId]; [onGroup] puts it in one or none, [onNewGroup] in a new one named so), Rename; Mute or Unmute notifications
  * ([muted], [onMute]), Hide from phone or Show on phone ([hidden], [onHide]) and Kill while the
  * session has not ended; Resume, for an agent session that
  * can be picked up again, and Delete once it has. Renaming and killing go through a dialog first;
@@ -44,7 +46,11 @@ internal fun SessionActionsSheet(
     muted: Boolean = false,
     onMute: (Boolean) -> Unit = {},
     hidden: Boolean = false,
-    onHide: (Boolean) -> Unit = {}
+    onHide: (Boolean) -> Unit = {},
+    groups: List<SessionGroup> = emptyList(),
+    groupId: String? = null,
+    onGroup: (groupId: String?) -> Unit = {},
+    onNewGroup: (name: String) -> Unit = {}
 ) {
     var step by rememberSaveable(session.id) { mutableStateOf(Step.Menu) }
     when (step) {
@@ -52,6 +58,7 @@ internal fun SessionActionsSheet(
             session = session,
             onDismiss = onDismiss,
             onRename = { step = Step.Rename },
+            onGroup = { step = Step.Group },
             onKill = { step = Step.Kill },
             onResume = {
                 onResume()
@@ -78,6 +85,27 @@ internal fun SessionActionsSheet(
             onDismiss = onDismiss,
             onRename = {
                 onRename(it)
+                onDismiss()
+            }
+        )
+
+        Step.Group -> MoveToGroupSheet(
+            sessionName = session.name,
+            groups = groups,
+            current = groupId,
+            onPick = {
+                onGroup(it)
+                onDismiss()
+            },
+            onNewGroup = { step = Step.NewGroup },
+            onDismiss = onDismiss
+        )
+
+        Step.NewGroup -> GroupNameDialog(
+            current = "",
+            onDismiss = onDismiss,
+            onDone = {
+                onNewGroup(it)
                 onDismiss()
             }
         )
@@ -111,6 +139,7 @@ private fun ActionsMenu(
     session: Session,
     onDismiss: () -> Unit,
     onRename: () -> Unit,
+    onGroup: () -> Unit,
     onKill: () -> Unit,
     onResume: () -> Unit,
     muted: Boolean,
@@ -131,6 +160,7 @@ private fun ActionsMenu(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             style = MaterialTheme.typography.titleMedium
         )
+        Action("Move to a group…") { afterHiding(onGroup) }
         Action("Rename") { afterHiding(onRename) }
         if (session.state != SessionState.ended) {
             Action(muteLabel(muted)) { afterHiding(onMute) }
