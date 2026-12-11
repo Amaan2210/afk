@@ -490,6 +490,16 @@ Chat
       Chat ends at the last message. The Terminal shows the running command and
       "Slithering… (thinking with high effort)".
 
+## Feedback round 5 (2026-12-11, v0.2.0)
+
+Screenshots stay with the owner. Do not commit.
+
+- [x] **R5-1. No battery in the top strip.** RAM and CPU show; the battery does not.
+- [x] **R5-2. Chat can't read a permission request.** The card says "unknown" and "Claude needs
+      your permission"; only the Terminal shows the command.
+- [x] **R5-3. Colour inline code in Chat.** Short `code` bits look like the text around them.
+- [x] **R5-4. New app icon** in `assets/icon.png`.
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):
@@ -696,3 +706,17 @@ the RAM sample; the token chip on by default, the percent chip off.
 - **Found while checking.** An idle Claude or Codex card said "Shell · idle"; it now says "Idle".
   Codex's context percent counted the whole session; it now counts what is in the context.
 - Laptop side: reinstall AFK on the laptop for R4-1 to R4-4.
+
+Round 5 fixes (2026-12-11). Laptop side unit-tested; app side unit-tested, **not yet run on the
+phone**.
+
+- **R5-1 (battery).** The laptop sent it; the app dropped it when reading the stats message.
+- **R5-2 (permission).** The laptop now also listens to Claude's `PermissionRequest` hook, which
+  comes as the prompt opens and names the tool and its input. The card shows the command, file or
+  URL; a long command scrolls inside the card. Claude's own notice (about 6 s later, often with no
+  tool) stays as a fallback and adds no second card. Not known: whether the hook fires for Bypass
+  mode's "can't be sure it read this command" check; if not, that card still says "unknown".
+- **R5-3 (code).** Inline code is teal on a faint teal tint, in every theme. Code blocks unchanged.
+- **R5-4 (icon).** Redrawn as vectors from the PNG; outlines a little thicker to read at launcher
+  size. Themed icon and `assets/icon.svg` match.
+- Needs: the 0.2.1 APK (R5-1, R5-3, R5-4) and the laptop update plus a new Claude session (R5-2).

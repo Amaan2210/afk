@@ -6,6 +6,20 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-11
+
+### Added
+
+- Permission cards name the tool and show what it would run (a command, file or URL), from
+  Claude's `PermissionRequest` hook, as soon as Claude asks.
+- Inline code in Chat is teal.
+- A new app icon.
+
+### Fixed
+
+- The laptop's battery never showed: the app dropped it from the stats message.
+- A long command no longer stretches its permission card; it scrolls inside it.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added
@@ -89,6 +103,7 @@ The first release: the service (daemon and CLI) and the Android app.
 - Android app limitations are listed in `docs/android-follow-ups.md` and in the QA checklist's
   Known limitations.
 
-[Unreleased]: https://github.com/Amaan2210/afk/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Amaan2210/afk/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/Amaan2210/afk/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Amaan2210/afk/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Amaan2210/afk/releases/tag/v0.1.0
