@@ -85,6 +85,7 @@ class AppSettingsStore @Inject constructor(
         val DISCONNECTED = booleanPreferencesKey("settings.disconnected")
         val CHAT_TAB_SESSIONS = stringSetPreferencesKey("settings.chatTabSessions")
         val GROUPING = stringPreferencesKey("settings.grouping")
+        val SKIPPED_UPDATE = stringPreferencesKey("settings.skippedUpdate")
 
         /** Lenient, so a grouping saved by a later version still reads. */
         val JSON = Json { ignoreUnknownKeys = true }
@@ -115,6 +116,7 @@ class AppSettingsStore @Inject constructor(
                 hiddenSessions = prefs[HIDDEN_SESSIONS] ?: defaults.hiddenSessions,
                 chatTabSessions = prefs[CHAT_TAB_SESSIONS] ?: defaults.chatTabSessions,
                 grouping = grouping(prefs[GROUPING]) ?: defaults.grouping,
+                skippedUpdate = prefs[SKIPPED_UPDATE] ?: defaults.skippedUpdate,
                 disconnected = prefs[DISCONNECTED] ?: defaults.disconnected
             )
         }
@@ -136,6 +138,7 @@ class AppSettingsStore @Inject constructor(
             prefs[HIDDEN_SESSIONS] = settings.hiddenSessions
             prefs[CHAT_TAB_SESSIONS] = settings.chatTabSessions
             prefs[GROUPING] = JSON.encodeToString(Grouping.serializer(), settings.grouping)
+            prefs[SKIPPED_UPDATE] = settings.skippedUpdate
             prefs[DISCONNECTED] = settings.disconnected
         }
 

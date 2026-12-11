@@ -8,6 +8,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -58,6 +63,25 @@ fun OfflineBanner(
         color = content,
         style = MaterialTheme.typography.bodySmall
     )
+}
+
+/** Why the connection keeps dropping, and the way to stop it. */
+@Composable
+private fun BackgroundHint(onAllow: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "Android pauses AFK in the background. Let it run to stay connected.",
+            modifier = Modifier.weight(1f),
+            color = colors.onTertiaryContainer,
+            style = MaterialTheme.typography.bodySmall
+        )
+        Spacer(Modifier.width(8.dp))
+        Button(onClick = onAllow) { Text("Allow") }
+    }
 }
 
 /**
@@ -100,7 +124,8 @@ fun showsBanner(connection: ConnectionState): Boolean = when (connection) {
 /**
  * [content], the app's screens, under a banner that drops in from the top while the app is
  * [paired] but not connected (see [showsBanner]) and slides away once it is. The banner takes the
- * status bar's place, so the screens under it keep clear of neither twice.
+ * status bar's place, so the screens under it keep clear of neither twice. While it retries and
+ * Android limits AFK's battery use ([backgroundLimited]), it offers [onAllowBackground].
  */
 @Composable
 fun OfflineFrame(
@@ -108,6 +133,8 @@ fun OfflineFrame(
     paired: Boolean,
     host: String?,
     modifier: Modifier = Modifier,
+    backgroundLimited: Boolean = false,
+    onAllowBackground: () -> Unit = {},
     content: @Composable () -> Unit
 ) {
     val visible = paired && showsBanner(connection)
@@ -128,7 +155,10 @@ fun OfflineFrame(
                     .background(if (retrying) colors.tertiaryContainer else colors.errorContainer)
                     .statusBarsPadding()
             ) {
-                OfflineBanner(last, host = host)
+                Column {
+                    OfflineBanner(last, host = host)
+                    if (retrying && backgroundLimited) BackgroundHint(onAllowBackground)
+                }
             }
         }
         val screens = if (visible) {

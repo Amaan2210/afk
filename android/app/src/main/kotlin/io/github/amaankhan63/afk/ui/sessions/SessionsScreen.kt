@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.amaankhan63.afk.data.sessions.SessionFilter
+import io.github.amaankhan63.afk.data.update.NewRelease
 import io.github.amaankhan63.afk.ui.settings.AppSettingsViewModel
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -56,6 +57,7 @@ fun SessionsScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -
     val viewModel: SessionsViewModel = hiltViewModel()
     val appSettings: AppSettingsViewModel = hiltViewModel()
     val state by viewModel.ui.collectAsStateWithLifecycle()
+    val release by viewModel.newRelease.collectAsStateWithLifecycle()
     val settings by appSettings.settings.collectAsStateWithLifecycle()
     // The field's text lives here, not in the round trip through the view model's flows: a
     // recomposition before that trip ends would put stale text back under the keyboard.
@@ -99,6 +101,8 @@ fun SessionsScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -
             onSet = appSettings::setGroup,
             onToggleFold = appSettings::toggleFold
         ),
+        newRelease = release?.takeIf { it.version != settings.skippedUpdate },
+        onSkipUpdate = appSettings::skipUpdate,
         disconnected = settings.disconnected,
         onConnect = { appSettings.setDisconnected(false) },
         snackbarHostState = snackbar,
@@ -136,6 +140,8 @@ fun SessionsScreen(
     onMute: (id: String, muted: Boolean) -> Unit = { _, _ -> },
     onHide: (id: String, hidden: Boolean) -> Unit = { _, _ -> },
     groups: GroupActions = GroupActions(),
+    newRelease: NewRelease? = null,
+    onSkipUpdate: (version: String) -> Unit = {},
     disconnected: Boolean = false,
     onConnect: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
@@ -179,6 +185,13 @@ fun SessionsScreen(
                     stats = state.stats,
                     connection = state.connection,
                     modifier = top
+                )
+            }
+            newRelease?.let {
+                UpdateCard(
+                    release = it,
+                    onLater = { onSkipUpdate(it.version) },
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp)
                 )
             }
             OutlinedTextField(

@@ -39,6 +39,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.amaankhan63.afk.ui.components.askBackgroundUse
+import io.github.amaankhan63.afk.ui.components.rememberBackgroundLimited
 import io.github.amaankhan63.afk.ui.settings.sections.AboutSection
 import io.github.amaankhan63.afk.ui.settings.sections.AppearanceSection
 import io.github.amaankhan63.afk.ui.settings.sections.LaptopSection
@@ -98,7 +100,9 @@ fun SettingsScreen(onBack: () -> Unit, onUnpaired: () -> Unit, onAbout: () -> Un
                 onKeepAwake = viewModel::setKeepAwake,
                 onUnpair = { confirmUnpair = true },
                 onRename = { naming = true },
-                onDisconnect = viewModel::setDisconnected
+                onDisconnect = viewModel::setDisconnected,
+                backgroundLimited = rememberBackgroundLimited(),
+                onAllowBackground = { askBackgroundUse(context) }
             )
             AppearanceSection(
                 settings = settings,

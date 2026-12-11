@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -31,13 +32,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.amaankhan63.afk.data.connection.ConnectionManager
 import io.github.amaankhan63.afk.data.connection.ConnectionState
 import io.github.amaankhan63.afk.data.pairing.PairingStore
 import io.github.amaankhan63.afk.data.sessions.SessionsRepository
 import io.github.amaankhan63.afk.data.settings.AppSettingsStore
+import io.github.amaankhan63.afk.data.update.UpdateCheck
 import io.github.amaankhan63.afk.service.AfkConnectionService
 import io.github.amaankhan63.afk.ui.components.OfflineFrame
+import io.github.amaankhan63.afk.ui.components.askBackgroundUse
 import io.github.amaankhan63.afk.ui.components.bannerHost
+import io.github.amaankhan63.afk.ui.components.rememberBackgroundLimited
 import io.github.amaankhan63.afk.ui.navigation.AfkNavHost
 import io.github.amaankhan63.afk.ui.navigation.Routes
 import io.github.amaankhan63.afk.ui.theme.AfkTheme
@@ -64,6 +69,10 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var settingsStore: AppSettingsStore
 
     @Inject lateinit var repo: SessionsRepository
+
+    @Inject lateinit var manager: ConnectionManager
+
+    @Inject lateinit var updateCheck: UpdateCheck
 
     // A denial is accepted as it is: sessions still work, only their notifications stay hidden.
     private val notificationPermission =
@@ -131,10 +140,13 @@ class MainActivity : ComponentActivity() {
                 if (destination == null) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
                 } else {
+                    val context = LocalContext.current
                     OfflineFrame(
                         connection = connection,
                         paired = paired,
                         host = bannerHost(laptop, pairedHost),
+                        backgroundLimited = rememberBackgroundLimited(),
+                        onAllowBackground = { askBackgroundUse(context) },
                         // A tap on nothing in particular lets go of the field that has the
                         // focus, and with it the keyboard.
                         modifier = Modifier.pointerInput(Unit) {
@@ -152,6 +164,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (savedInstanceState == null) requestNotificationPermission()
+        // Once a run of the app: is a newer release out?
+        updateCheck.checkOnce()
         // Starts the connection service whenever a pairing exists, one saved in the app included,
         // unless the owner disconnected the phone. Starting it again while it runs is harmless;
         // preferences that cannot be read hold none.
@@ -164,6 +178,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Back in front: a connection waiting out its retry delay tries again now, as the owner is
+     * looking at the banner.
+     */
+    override fun onStart() {
+        super.onStart()
+        manager.onNetworkAvailable()
     }
 
     /** A notification tapped while the app runs: its link comes here, not to [onCreate]. */

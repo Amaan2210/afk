@@ -101,6 +101,18 @@ class AppSettingsViewModel @Inject constructor(private val store: AppSettingsSto
     /** Folds group [id] shut in the list, or opens it. */
     fun toggleFold(id: String) = saveGrouping("fold not saved") { it.toggleFold(id) }
 
+    /** Puts off the notice of version [version] until a later one is out. */
+    fun skipUpdate(version: String) {
+        viewModelScope.launch {
+            try {
+                store.update { it.copy(skippedUpdate = version) }
+            } catch (e: IOException) {
+                // The notice shows again at the next start.
+                Log.w(TAG, "update notice not put off", e)
+            }
+        }
+    }
+
     private fun saveGrouping(failure: String, change: (Grouping) -> Grouping) {
         viewModelScope.launch {
             try {

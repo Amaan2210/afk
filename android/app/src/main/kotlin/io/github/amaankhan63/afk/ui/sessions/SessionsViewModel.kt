@@ -18,6 +18,8 @@ import io.github.amaankhan63.afk.data.sessions.SessionSearch
 import io.github.amaankhan63.afk.data.sessions.SessionsRepository
 import io.github.amaankhan63.afk.data.sessions.StateFilter
 import io.github.amaankhan63.afk.data.settings.AppSettingsStore
+import io.github.amaankhan63.afk.data.update.NewRelease
+import io.github.amaankhan63.afk.data.update.UpdateCheck
 import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -86,18 +88,21 @@ class SessionsViewModel internal constructor(
     private val repo: SessionsRepository,
     pairingHost: Flow<String?> = flowOf(null),
     hiddenIds: Flow<Set<String>> = flowOf(emptySet()),
-    groupingFlow: Flow<Grouping> = flowOf(Grouping())
+    groupingFlow: Flow<Grouping> = flowOf(Grouping()),
+    releases: Flow<NewRelease?> = flowOf(null)
 ) : ViewModel() {
     @Inject constructor(
         repo: SessionsRepository,
         pairingStore: PairingStore,
-        settingsStore: AppSettingsStore
+        settingsStore: AppSettingsStore,
+        updateCheck: UpdateCheck
     ) : this(
         repo,
         // A pairing that cannot be read leaves the banner to say "the laptop".
         pairingStore.pairing.catch { emit(null) }.map { it?.host },
         settingsStore.settings.map { it.hiddenSessions },
-        settingsStore.settings.map { it.grouping }
+        settingsStore.settings.map { it.grouping },
+        updateCheck.newRelease
     )
 
     private val query = MutableStateFlow("")
@@ -115,6 +120,10 @@ class SessionsViewModel internal constructor(
 
     private val hidden: StateFlow<Set<String>> =
         hiddenIds.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    /** A release newer than the app, once the check at the start found one. */
+    val newRelease: StateFlow<NewRelease?> =
+        releases.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val grouping: StateFlow<Grouping> =
         groupingFlow.stateIn(viewModelScope, SharingStarted.Eagerly, Grouping())

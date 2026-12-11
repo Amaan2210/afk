@@ -20,7 +20,9 @@ internal fun LaptopSection(
     onKeepAwake: (Boolean) -> Unit,
     onUnpair: () -> Unit,
     onRename: () -> Unit = {},
-    onDisconnect: (Boolean) -> Unit = {}
+    onDisconnect: (Boolean) -> Unit = {},
+    backgroundLimited: Boolean = false,
+    onAllowBackground: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     val palette = LocalAfkPalette.current
@@ -61,6 +63,20 @@ internal fun LaptopSection(
                 "Agents keep running. Connect again any time."
             },
             modifier = Modifier.clickable(role = Role.Button) { onDisconnect(!disconnected) }
+        )
+        RowDivider()
+        SettingRow(
+            title = "Run in the background",
+            note = if (backgroundLimited) {
+                "Android may pause AFK, so it drops the connection. Tap to allow."
+            } else {
+                "Allowed. AFK stays connected while you use other apps."
+            },
+            modifier = if (backgroundLimited) {
+                Modifier.clickable(role = Role.Button, onClick = onAllowBackground)
+            } else {
+                Modifier
+            }
         )
         RowDivider()
         // Set apart from Disconnect: this one does stop everything on the laptop.
