@@ -63,7 +63,7 @@ class MarkdownTest {
     /** The chat gives code its theme colour: every code span, in paragraphs, lists and tables. */
     @Test fun codeSpansTakeTheStyleGiven() {
         val teal = SpanStyle(fontFamily = FontFamily.Monospace, color = Color(0xFF3EDFCB))
-        val blocks = Markdown.parse("`a`\n\n- `b`\n\n| h |\n| - |\n| `c` |", teal)
+        val blocks = Markdown.parse("`a`\n\n- `b`\n\n| h | i |\n| - | - |\n| `c` | d |", teal)
         val p = blocks[0] as MdBlock.Paragraph
         val list = blocks[1] as MdBlock.Bullets
         val table = blocks[2] as MdBlock.Table

@@ -69,7 +69,9 @@ class UpdateCheck internal constructor(
             .header("Accept", "application/vnd.github+json")
             .build()
         val body = try {
-            client.newCall(request).execute().use { if (it.isSuccessful) it.body.string() else null }
+            client.newCall(request).execute().use {
+                if (it.isSuccessful) it.body.string() else null
+            }
         } catch (e: IOException) {
             null
         } ?: return null

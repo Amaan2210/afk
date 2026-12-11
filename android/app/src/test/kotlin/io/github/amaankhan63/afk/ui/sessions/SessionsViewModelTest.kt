@@ -121,8 +121,7 @@ class SessionsViewModelTest {
                 .put("s_work", "b")
         )
         val vm = SessionsViewModel(repo, groupingFlow = grouping).also { collecting(it.ui) }
-        fun sections() =
-            vm.ui.value.sections.map { s -> s.group?.name to s.sessions.map { it.id } }
+        fun sections() = vm.ui.value.sections.map { s -> s.group?.name to s.sessions.map { it.id } }
 
         // A group with nothing in it has no heading; those in none come last.
         assertEquals(

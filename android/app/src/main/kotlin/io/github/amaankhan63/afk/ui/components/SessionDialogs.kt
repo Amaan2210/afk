@@ -26,10 +26,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 internal fun RenameDialog(
     current: String,
     onDismiss: () -> Unit,
-    onRename: (String) -> Unit,
     title: String = "Rename session",
     confirm: String = "Rename",
-    maxLength: Int = Int.MAX_VALUE
+    maxLength: Int = Int.MAX_VALUE,
+    onRename: (String) -> Unit
 ) {
     var name by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(current, TextRange(0, current.length)))

@@ -181,11 +181,7 @@ object Markdown {
      * The table whose header row is line [at] of [lines] and the index of the first line after
      * it, or null when the next line is not a delimiter row with as many cells.
      */
-    private fun tableAt(
-        lines: List<String>,
-        at: Int,
-        code: SpanStyle
-    ): Pair<MdBlock.Table, Int>? {
+    private fun tableAt(lines: List<String>, at: Int, code: SpanStyle): Pair<MdBlock.Table, Int>? {
         val header = cells(lines[at])
         val delimiter = lines.getOrNull(at + 1)?.let(::cells) ?: return null
         val columns = header.size
@@ -206,7 +202,7 @@ object Markdown {
             rows += List(header.size) { spans(row.getOrElse(it) { "" }, code) }
             end++
         }
-        return MdBlock.Table(header.map(::spans), rows, align) to end
+        return MdBlock.Table(header.map { spans(it, code) }, rows, align) to end
     }
 
     /** A table row's cells: split at each `|` not escaped, its outer pipes dropped, trimmed. */

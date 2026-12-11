@@ -23,6 +23,5 @@ class PastedTextTest {
         messageParts("<pasted_content>a</pasted_content>\n<pasted_content>b</pasted_content>")
     )
 
-    @Test fun plainTextIsOnePiece() =
-        assertEquals(listOf(Typed("hello")), messageParts("hello"))
+    @Test fun plainTextIsOnePiece() = assertEquals(listOf(Typed("hello")), messageParts("hello"))
 }

@@ -22,9 +22,8 @@ interface PickedFiles {
 
 /** [PickedFiles] through the app's content resolver. */
 @Singleton
-class ContentResolverFiles @Inject constructor(
-    @ApplicationContext private val context: Context
-) : PickedFiles {
+class ContentResolverFiles @Inject constructor(@ApplicationContext private val context: Context) :
+    PickedFiles {
     override fun describe(uri: String): PickedFile? = runCatching {
         val projection = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
         context.contentResolver.query(Uri.parse(uri), projection, null, null, null)?.use { c ->

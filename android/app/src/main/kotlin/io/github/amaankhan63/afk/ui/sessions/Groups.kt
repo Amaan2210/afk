@@ -73,8 +73,9 @@ internal fun GroupHeading(
         verticalAlignment = Alignment.CenterVertically
     ) {
         val open = group == null || !section.folded
+        val closed = Icons.AutoMirrored.Filled.KeyboardArrowRight
         Icon(
-            if (open) Icons.Default.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            if (open) Icons.Default.KeyboardArrowDown else closed,
             contentDescription = null,
             tint = colors.onSurfaceVariant
         )

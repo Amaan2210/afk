@@ -9,8 +9,10 @@ class GroupingTest {
         .add("Bravent", id = "b").first
         .add("AFK", id = "a").first
 
-    @Test fun aNewGroupGoesLast() =
-        assertEquals(listOf("Bravent", "AFK"), two.groups.map { it.name })
+    @Test fun aNewGroupGoesLast() = assertEquals(
+        listOf("Bravent", "AFK"),
+        two.groups.map { it.name }
+    )
 
     @Test fun aSessionGoesInAGroupAndOut() {
         val put = two.put("s1", "a")
@@ -33,6 +35,5 @@ class GroupingTest {
         assertEquals(two, two.move("b", -1))
     }
 
-    @Test fun renamingTrims() =
-        assertEquals("New", two.rename("a", " New ").groups[1].name)
+    @Test fun renamingTrims() = assertEquals("New", two.rename("a", " New ").groups[1].name)
 }

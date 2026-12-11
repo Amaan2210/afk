@@ -148,13 +148,13 @@ class DefaultSessionsRepository(
     }
 
     override suspend fun killSession(id: String): Result<Unit> =
-        call(ClientMessage.SessionKill(NO_ID, id), ::acked)
+        call(ClientMessage.SessionKill(NO_ID, id), read = ::acked)
 
     override suspend fun resumeSession(id: String): Result<String> =
         call(ClientMessage.SessionResume(NO_ID, id)) { (it as? ServerMessage.Ack)?.sessionId }
 
     override suspend fun renameSession(id: String, name: String): Result<Unit> =
-        call(ClientMessage.SessionRename(NO_ID, id, name), ::acked)
+        call(ClientMessage.SessionRename(NO_ID, id, name), read = ::acked)
 
     override suspend fun answerPending(
         id: String,
@@ -162,8 +162,10 @@ class DefaultSessionsRepository(
         choices: List<Int>?,
         text: String?,
         decision: String?
-    ): Result<Unit> =
-        call(ClientMessage.PendingAnswer(NO_ID, id, pendingId, choices, text, decision), ::acked)
+    ): Result<Unit> = call(
+        ClientMessage.PendingAnswer(NO_ID, id, pendingId, choices, text, decision),
+        read = ::acked
+    )
 
     override suspend fun listCommands(id: String): Result<List<SlashCommand>> =
         call(ClientMessage.CommandsList(NO_ID, id)) { (it as? ServerMessage.Commands)?.commands }
@@ -194,7 +196,8 @@ class DefaultSessionsRepository(
             (it as? ServerMessage.DaemonSettingsMsg)?.settings
         }
 
-    override suspend fun stopDaemon(): Result<Unit> = call(ClientMessage.DaemonStop(NO_ID), ::acked)
+    override suspend fun stopDaemon(): Result<Unit> =
+        call(ClientMessage.DaemonStop(NO_ID), read = ::acked)
 
     private suspend fun onPush(msg: ServerMessage) {
         when (msg) {

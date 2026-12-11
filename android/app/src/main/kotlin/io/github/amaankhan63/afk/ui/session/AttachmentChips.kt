@@ -98,7 +98,9 @@ private fun Chip(item: Attachment, onRemove: (String) -> Unit, onRetry: (String)
 /** What a chip says after the name: how far it got, its size, or why it failed. */
 internal fun chipStatus(item: Attachment): String = when (item.state) {
     Attachment.State.Uploading -> "${(item.progress * 100).toInt()}%"
+
     Attachment.State.Done -> humanBytes(item.size)
+
     Attachment.State.Failed ->
         (item.error ?: "Failed") + if (item.canRetry) " · Retry" else ""
 }
