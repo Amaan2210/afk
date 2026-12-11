@@ -19,11 +19,24 @@ The first stable release. The app and the laptop service have been in daily use 
   Claude's `PermissionRequest` hook, as soon as Claude asks.
 - Inline code in Chat is teal.
 - A new app icon.
+- Groups for sessions, made on the phone: long-press a session, Move to a group. The list shows
+  each group under its heading, which folds; a group's ⋯ menu renames, moves or deletes it.
+- The list's filters are one row of drop-downs: Group, Status and Type.
+- Each session opens on the tab it was last left on, Terminal or Chat.
+- Esc, Tab, arrows and Enter under the Chat box, as on the Terminal tab.
+- Pasted text in Chat shows in a folded "Pasted text" box, without Claude's `<pasted_content>`
+  tags.
+- A notice on the sessions list when a newer release is out, checked once when the app opens.
+- "Run in the background" in Settings, and an Allow button on the Reconnecting banner, while
+  Android limits AFK's battery use.
 
 ### Fixed
 
 - The laptop's battery never showed: the app dropped it from the stats message.
 - A long command no longer stretches its permission card; it scrolls inside it.
+- A message cancelled with Esc before Claude answered, then sent again, no longer shows twice in
+  Chat (`ChatEvent.dropped`).
+- Opening the app reconnects at once instead of waiting out the retry delay.
 
 ## [0.2.0] - 2026-12-09
 

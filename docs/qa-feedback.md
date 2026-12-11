@@ -501,6 +501,18 @@ Screenshots stay with the owner. Do not commit.
 - [x] **R5-4. New app icon** in `assets/icon.png`.
 - [x] **R5-5. Send files from the phone** to a session (asked 2026-12-11).
 
+## Feedback round 6 (2026-12-11, v0.2.0)
+
+Screenshots stay with the owner. Do not commit. Designs: the "AFK round 6" canvas (approved).
+
+- [x] **R6-1. Tab not remembered.** A session left on Chat opens on Terminal again.
+- [x] **R6-2. Groups.** Group sessions as the owner likes; Status and Type filters redone.
+- [x] **R6-3. New version notice**, checked once when the app opens.
+- [x] **R6-4. `<pasted_content id="…">` tags** show in Chat around pasted text.
+- [x] **R6-5. "Reconnecting" after leaving the app or locking the phone.** Show the background
+      setting where this appears.
+- [x] **R6-6. No Esc in Chat**, and a cancelled message still shows there.
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):
@@ -726,3 +738,24 @@ phone**.
   Later (future list): from the Terminal tab, and Share to AFK from other apps.
 - Needs: the 1.0.0 APK (R5-1, R5-3, R5-4, R5-5) and the laptop update plus a new Claude session
   (R5-2, R5-5).
+
+Round 6 fixes (2026-12-11), in 1.0.0. Laptop side unit-tested; app side **not yet compiled**.
+
+- **R6-1 (tab).** Each session opens on the tab it was left on; kept on the phone, so a restart
+  keeps it.
+- **R6-2 (groups).** Long-press a session, Move to a group. Groups show as headings that fold;
+  a group's ⋯ menu renames, moves or deletes it (its sessions go to No group). Filters are one row
+  of drop-downs: Group, Status (amber dot when something needs you) and Type. Kept on the phone.
+  A resumed session starts in no group.
+- **R6-3 (update).** Asks GitHub for the latest release once per app start; a card on the list
+  links to its page. Later hides it until the next version.
+- **R6-4 (paste).** Claude saves a paste wrapped in `<pasted_content>` tags. Chat drops the tags
+  and folds the paste to 6 lines; a tap opens it.
+- **R6-5 (reconnecting).** AFK already runs a background service; Android's battery limits still
+  pause it. The Reconnecting banner has an Allow button while AFK is limited, and Settings has
+  "Run in the background". Opening the app now retries at once.
+- **R6-6 (Esc).** Chat has the Terminal's keys (Esc, Tab, Ctrl, arrows, Enter) under its box.
+  Cause of the double message: Esc before any reply leaves the message in Claude's file, and the
+  next one starts a second branch from the same point. The laptop now marks the old branch
+  dropped and the app hides it.
+- Needs: Gradle, the 1.0.0 APK, and the laptop update (R6-6).
