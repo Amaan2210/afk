@@ -39,9 +39,11 @@ sealed interface ServerMessage {
         val ramUsedBytes: Long,
         val ramTotalBytes: Long,
         val cpuPercent: Double,
-        val keepAwakeActive: Boolean
+        val keepAwakeActive: Boolean,
+        val battery: Battery? = null
     ) : ServerMessage {
-        fun toStats(): Stats = Stats(at, ramUsedBytes, ramTotalBytes, cpuPercent, keepAwakeActive)
+        fun toStats(): Stats =
+            Stats(at, ramUsedBytes, ramTotalBytes, cpuPercent, keepAwakeActive, battery)
     }
 
     @Serializable
