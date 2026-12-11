@@ -132,8 +132,9 @@ class Attachments(
             if (error != null) return failUpload(key, error)
         }
         uploadIds.remove(key)
-        set(key) { it.copy(sent = it.size, state = Attachment.State.Done, path = ready.path) }
+        // The path is in the message before the chip says done, so the two never disagree.
         onUploaded(ready.path)
+        set(key) { it.copy(sent = it.size, state = Attachment.State.Done, path = ready.path) }
         return null
     }
 

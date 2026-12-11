@@ -52,7 +52,9 @@ describe("Uploads", () => {
     const a = await uploads.begin(dir, "p.jpg", 1);
     const b = await uploads.begin(dir, "P.JPG", 1);
     expect(a.path).toBe(join(dir, "p (2).jpg"));
-    expect(b.path).toBe(join(dir, "P (3).JPG"));
+    // Names differing only in case are one file on Windows, where AFK runs, and two elsewhere.
+    const caseBlind = process.platform === "win32" || process.platform === "darwin";
+    expect(b.path).toBe(join(dir, caseBlind ? "P (3).JPG" : "P.JPG"));
   });
 
   it("two uploads of one name begun together get different paths", async () => {
