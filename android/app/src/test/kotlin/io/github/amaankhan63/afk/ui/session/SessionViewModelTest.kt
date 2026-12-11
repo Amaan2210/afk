@@ -116,15 +116,13 @@ class SessionViewModelTest {
             override fun open(uri: String): InputStream = ByteArrayInputStream(byteArrayOf(1, 2, 3))
         }
         val withFiles = SessionViewModel(repo, "s_1", files = files)
-        val set = mutableListOf<String>()
-        collecting(withFiles.composerSet, set)
         withFiles.onComposer("see")
 
         withFiles.attachments.add(listOf("content://1"))
 
-        withFiles.attachments.items.first { it.singleOrNull()?.path != null }
+        // The upload reads the file on another thread: wait for the text it sets.
+        assertEquals("see C:\\up\\shot.png ", withFiles.composerSet.first())
         assertEquals("see C:\\up\\shot.png ", withFiles.composerText)
-        assertEquals(listOf("see C:\\up\\shot.png "), set)
     }
 
     /** The commands are asked once, on the first slash, and not for a shell. */
