@@ -90,6 +90,7 @@ data class SubagentInfo(
 @Serializable
 data class TurnInfo(val phase: String)
 
+/** [dropped]: on a branch the user replaced, as a message cancelled and sent again; not shown. */
 @Serializable
 data class ChatEvent(
     val id: String,
@@ -100,7 +101,8 @@ data class ChatEvent(
     val tool: ToolInfo? = null,
     val subagent: SubagentInfo? = null,
     val pending: Pending? = null,
-    val turn: TurnInfo? = null
+    val turn: TurnInfo? = null,
+    val dropped: Boolean = false
 )
 
 /** A slash command a session's agent offers, without its slash. */

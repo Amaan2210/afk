@@ -34,6 +34,11 @@ class ChatRowsTest {
         assertEquals(listOf("t2", "t3", "t4"), (rows[3] as ChatRow.Tools).events.map { it.id })
     }
 
+    @Test fun droppedEventsAreLeftOut() {
+        val cancelled = ChatEvent("u1", "main", "t", ChatKind.user, dropped = true)
+        assertEquals(listOf("a"), chatRows(listOf(cancelled, text("a"))).map { it.key })
+    }
+
     @Test fun aRunAtTheEndFoldsToo() = assertEquals(
         listOf("tools:t1"),
         chatRows(listOf(tool("t1"), tool("t2"))).map { it.key }

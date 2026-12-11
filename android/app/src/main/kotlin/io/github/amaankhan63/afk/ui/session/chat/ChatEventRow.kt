@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -87,13 +86,11 @@ private fun UserBubble(text: String, modifier: Modifier) {
         Box(Modifier.fillMaxWidth(BUBBLE_WIDTH).wrapContentWidth(Alignment.End)) {
             // A long press selects the message's text, to copy it.
             SelectionContainer {
-                Text(
+                MessageText(
                     text = text,
                     modifier = Modifier
                         .background(LocalAfkPalette.current.accentSoft, BUBBLE_SHAPE)
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium
+                        .padding(horizontal = 12.dp, vertical = 9.dp)
                 )
             }
         }
