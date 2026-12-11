@@ -35,3 +35,8 @@ export function afkPaths(configDir: string): AfkPaths {
     recentFoldersFile: path.join(configDir, "recent-folders.json"),
   };
 }
+
+/** A session's folder for files sent from the phone; it goes with the session's own folder. */
+export function uploadsDir(sessionDir: string): string {
+  return path.join(sessionDir, "uploads");
+}

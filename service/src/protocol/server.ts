@@ -111,6 +111,22 @@ export const CommandsSchema = z.object({
   commands: z.array(SlashCommandSchema),
 });
 
+/** An upload has begun: its id, and the laptop path the file has once complete. */
+export const UploadReadySchema = z.object({
+  type: z.literal("upload.ready"),
+  id: z.string(),
+  uploadId: z.string(),
+  path: z.string(),
+});
+
+/** The bytes of an upload written so far; all of them once the file is complete. */
+export const UploadReceivedSchema = z.object({
+  type: z.literal("upload.received"),
+  id: z.string(),
+  uploadId: z.string(),
+  received: z.number().int().nonnegative(),
+});
+
 export const ServerMessageSchema = z.discriminatedUnion("type", [
   HelloSchema,
   AckSchema,
@@ -129,5 +145,7 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
   NotifySchema,
   FsDirsSchema,
   CommandsSchema,
+  UploadReadySchema,
+  UploadReceivedSchema,
 ]);
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;

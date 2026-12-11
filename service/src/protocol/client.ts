@@ -79,6 +79,39 @@ export const CommandsListSchema = z.object({
   sessionId,
 });
 
+/** The most file bytes one `upload.chunk` carries, so its frame stays under the 1 MiB limit. */
+export const UPLOAD_CHUNK_BYTES = 512 * 1024;
+
+/**
+ * Starts sending a file from the phone into the session's uploads folder; answered with
+ * `upload.ready`, which names the upload and the path the file will have.
+ */
+export const UploadBeginSchema = z.object({
+  type: z.literal("upload.begin"),
+  id,
+  sessionId,
+  name: z.string().min(1).max(255),
+  size: z.number().int().nonnegative(),
+});
+
+/**
+ * The next piece of an upload, from `offset`, as base64; answered with `upload.received`. The piece
+ * that reaches the announced size completes the file.
+ */
+export const UploadChunkSchema = z.object({
+  type: z.literal("upload.chunk"),
+  id,
+  uploadId: z.string(),
+  offset: z.number().int().nonnegative(),
+  data: z.string().max(Math.ceil(UPLOAD_CHUNK_BYTES / 3) * 4),
+});
+
+/** Drops an unfinished upload and what it wrote. No reply. */
+export const UploadCancelSchema = z.object({
+  type: z.literal("upload.cancel"),
+  uploadId: z.string(),
+});
+
 export const FsListDirsSchema = z.object({
   type: z.literal("fs.listDirs"),
   id,
@@ -121,6 +154,9 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   ChatUnsubscribeSchema,
   PendingAnswerSchema,
   CommandsListSchema,
+  UploadBeginSchema,
+  UploadChunkSchema,
+  UploadCancelSchema,
   FsListDirsSchema,
   DaemonSettingsGetSchema,
   DaemonSettingsSetSchema,

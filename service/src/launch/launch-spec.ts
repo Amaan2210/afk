@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { uploadsDir } from "../daemon/paths.js";
 import { renderClaudeSettings } from "./claude-settings.js";
 
 export interface LaunchContext {
@@ -30,11 +31,16 @@ function tomlString(s: string): string {
   return `"${s.replace(/[\\"]/g, "\\$&")}"`;
 }
 
-/** Claude Code gets this session's hooks and status line through `--settings <file>`. */
+/**
+ * Claude Code gets this session's hooks and status line through `--settings <file>`, which also
+ * lets it read the session's uploads folder (made here, as Claude may check that it exists).
+ */
 export async function buildClaudeLaunch(c: LaunchContext): Promise<LaunchSpec> {
-  await mkdir(c.sessionDir, { recursive: true });
+  const uploads = uploadsDir(c.sessionDir);
+  await mkdir(uploads, { recursive: true });
   const file = path.join(c.sessionDir, CLAUDE_SETTINGS_FILE);
-  await writeFile(file, JSON.stringify(renderClaudeSettings(c), null, 2) + "\n", "utf8");
+  const settings = renderClaudeSettings({ ...c, uploadsDir: uploads });
+  await writeFile(file, JSON.stringify(settings, null, 2) + "\n", "utf8");
   return {
     exe: c.realBinary,
     args: ["--settings", file, ...c.userArgs],

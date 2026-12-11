@@ -8,6 +8,7 @@ import type { KeepAwakeController } from "../keepawake.js";
 import type { AfkPaths } from "../paths.js";
 import type { SessionRegistry } from "../sessions/registry.js";
 import type { StatsSampler } from "../stats.js";
+import type { Uploads } from "../uploads.js";
 import type { AnsweredPendings } from "./answered.js";
 import type { ClientConn } from "./client-conn.js";
 
@@ -54,6 +55,8 @@ export interface WsContext {
   readonly devices: DeviceStore;
   /** Pendings already answered, so a repeated answer types nothing. */
   readonly answered: AnsweredPendings;
+  /** Files being sent from the phone. */
+  readonly uploads: Uploads;
   readonly authTimeoutMs: number;
   readonly answerChunkDelayMs: number;
   /** Saves `deps.config`; saves run one at a time, as they all write the same file. */

@@ -34,4 +34,10 @@ describe("renderClaudeSettings", () => {
       refreshInterval: 3,
     });
   });
+
+  it("lets Claude read the uploads folder only when there is one", () => {
+    expect(s).not.toHaveProperty("permissions");
+    const withUploads = renderClaudeSettings({ nodeExe: "n", cliEntry: "c", uploadsDir: "D:\\u" });
+    expect(withUploads.permissions).toEqual({ additionalDirectories: ["D:\\u"] });
+  });
 });
