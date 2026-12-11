@@ -193,6 +193,8 @@ export class ChatHub extends EventEmitter<ChatHubEvents> {
     return {
       pollMs: () => (this.watched ? this.pollMs : this.pollMs * UNWATCHED_SLOWDOWN),
       chat: (threadId, event, live) => {
+        // An old branch going away says nothing about the turn under way.
+        if (event.dropped === true) return this.show(sessionId, session, threadId, event);
         if (live && threadId === MAIN_THREAD && event.kind !== "user" && event.kind !== "turn") {
           session.awaitingReply = false;
         }

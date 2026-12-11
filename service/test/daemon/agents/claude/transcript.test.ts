@@ -461,3 +461,44 @@ describe("an answered question", () => {
     expect(done?.text).toBe("Which color?");
   });
 });
+
+describe("a replaced branch", () => {
+  const typed = (uuid: string, parentUuid: string, text: string) =>
+    user(uuid, text, { parentUuid });
+
+  it("drops a message cancelled before any reply once the next one is sent", () => {
+    const n = new ClaudeTranscriptNormalizer("main");
+    n.push({ type: "system", uuid: "s1", parentUuid: "a0", timestamp: T });
+    expect(n.push(typed("u1", "s1", "1. Yes\n2. Go"))).toMatchObject([{ id: "u1" }]);
+    const events = n.push(typed("u2", "s1", "1. Yes 2. Go"));
+    expect(events).toEqual([
+      { id: "u1", threadId: "main", at: T, kind: "user", dropped: true },
+      expect.objectContaining({ id: "u2", kind: "user", text: "1. Yes 2. Go" }),
+    ]);
+  });
+
+  it("drops what the old branch held under the message, tools included", () => {
+    const n = new ClaudeTranscriptNormalizer("main");
+    n.push(typed("u1", "s1", "Run it"));
+    n.push(assistant("a1", [toolUse("t1", "Bash", { command: "ls" })], { parentUuid: "u1" }));
+    n.push(user("r1", [result("t1", "out")], { parentUuid: "a1" }));
+    n.push(assistant("a2", [{ type: "text", text: "Done" }], { parentUuid: "r1" }));
+    const events = n.push(typed("u2", "s1", "Run the other one"));
+    expect(events.filter((e) => e.dropped).map((e) => e.id)).toEqual(["u1", "t1", "t1", "a2"]);
+    expect(events.at(-1)).toMatchObject({ id: "u2", kind: "user" });
+  });
+
+  it("keeps a message that follows another in the same branch", () => {
+    const n = new ClaudeTranscriptNormalizer("main");
+    n.push(typed("u1", "s1", "First"));
+    n.push(assistant("a1", [{ type: "text", text: "Hi" }], { parentUuid: "u1" }));
+    expect(n.push(typed("u2", "a1", "Second")).some((e) => e.dropped)).toBe(false);
+  });
+
+  it("does not drop a tool result that shares a parent with a typed line", () => {
+    const n = new ClaudeTranscriptNormalizer("main");
+    n.push(assistant("a1", [toolUse("t1", "Bash", { command: "ls" })]));
+    n.push(user("r1", [result("t1", "out")], { parentUuid: "a1" }));
+    expect(n.push(typed("u1", "a1", "Hello")).some((e) => e.dropped)).toBe(false);
+  });
+});

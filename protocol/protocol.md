@@ -108,6 +108,7 @@ interface ChatEvent {
     toolUses: number;
   };
   pending?: Pending; // question, permission
+  dropped?: boolean; // on a branch the user replaced: clients hide it
   turn?: { phase: "start" | "end" };
 }
 
@@ -221,7 +222,7 @@ All bodies are JSON; all responses are `200 {}` on success, except `/statusline`
 | `POST /sessions/:id/agent-exit`  | —                             | `{"code":n}` — sent by `afk exec` when the agent exits; the session returns to `idle` and keeps `kind`                                                                                                  |
 | `GET /health`                    | —                             | → `{"ok":true,"version":"…","uptimeSec":n}`                                                                                                                                                             |
 
-`ChatEvent` delivery is an **upsert by `id`**: a tool event is sent once as `running` and again, with the same `id`, when its result arrives. Clients replace the earlier event in place.
+`ChatEvent` delivery is an **upsert by `id`**: a tool event is sent once as `running` and again, with the same `id`, when its result arrives. Clients replace the earlier event in place. An event sent again with `dropped: true` (and only its `id`, `threadId`, `at` and `kind`) belongs to a branch the user replaced, as when a message is cancelled with Esc before Claude answers and then sent again; clients hide it.
 
 `afk hook` reads its stdin until the stream ends, giving up 300 ms after the last byte or 1 s after it started, and posts with a 0.7 s timeout, so a hook never holds the agent for more than about 2 s.
 
