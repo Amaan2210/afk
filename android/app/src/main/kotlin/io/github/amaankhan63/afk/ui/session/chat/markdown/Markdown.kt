@@ -49,14 +49,16 @@ object Markdown {
             """|(?<!\w)_(?!\s)([^_\n]++)(?<!\s)_(?!\w)"""
     )
 
-    private val CODE = SpanStyle(fontFamily = FontFamily.Monospace)
+    /** `code` spans without colour; [parse] uses it unless given another. */
+    val CODE = SpanStyle(fontFamily = FontFamily.Monospace)
     private val BOLD = SpanStyle(fontWeight = FontWeight.Bold)
     private val ITALIC = SpanStyle(fontStyle = FontStyle.Italic)
 
     /** A list item while its run is read: its marker (a number, or null), text and nesting. */
     private class Item(val number: String?, val text: String, val level: Int)
 
-    fun parse(text: String): List<MdBlock> {
+    /** [code] is the style of `code` spans; the chat passes one with the theme's code colour. */
+    fun parse(text: String, code: SpanStyle = CODE): List<MdBlock> {
         val blocks = mutableListOf<MdBlock>()
         val paragraph = mutableListOf<String>()
         val quote = mutableListOf<String>()
@@ -68,20 +70,20 @@ object Markdown {
             blocks += if (numbered) {
                 MdBlock.Numbered(
                     items.map { it.number.orEmpty() },
-                    items.map { spans(it.text) },
+                    items.map { spans(it.text, code) },
                     items.map { it.level }
                 )
             } else {
-                MdBlock.Bullets(items.map { spans(it.text) }, items.map { it.level })
+                MdBlock.Bullets(items.map { spans(it.text, code) }, items.map { it.level })
             }
             items.clear()
         }
 
         fun flush() {
             if (paragraph.isNotEmpty()) {
-                blocks += MdBlock.Paragraph(spans(paragraph.joinToString("\n")))
+                blocks += MdBlock.Paragraph(spans(paragraph.joinToString("\n"), code))
             }
-            if (quote.isNotEmpty()) blocks += MdBlock.Quote(spans(quote.joinToString("\n")))
+            if (quote.isNotEmpty()) blocks += MdBlock.Quote(spans(quote.joinToString("\n"), code))
             flushItems()
             paragraph.clear()
             quote.clear()
@@ -95,7 +97,7 @@ object Markdown {
             val heading = HEADING.find(line)
             val listItem = listItem(line)
             val quoted = QUOTE.find(line)
-            val table = if ('|' in line) tableAt(lines, i) else null
+            val table = if ('|' in line) tableAt(lines, i, code) else null
             when {
                 fence != null -> {
                     flush()
@@ -113,7 +115,7 @@ object Markdown {
                     flush()
                     blocks += MdBlock.Heading(
                         heading.groupValues[1].length,
-                        spans(heading.groupValues[2])
+                        spans(heading.groupValues[2], code)
                     )
                 }
 
@@ -179,7 +181,11 @@ object Markdown {
      * The table whose header row is line [at] of [lines] and the index of the first line after
      * it, or null when the next line is not a delimiter row with as many cells.
      */
-    private fun tableAt(lines: List<String>, at: Int): Pair<MdBlock.Table, Int>? {
+    private fun tableAt(
+        lines: List<String>,
+        at: Int,
+        code: SpanStyle
+    ): Pair<MdBlock.Table, Int>? {
         val header = cells(lines[at])
         val delimiter = lines.getOrNull(at + 1)?.let(::cells) ?: return null
         val columns = header.size
@@ -197,7 +203,7 @@ object Markdown {
         var end = at + 2
         while (end < lines.size && '|' in lines[end] && lines[end].isNotBlank()) {
             val row = cells(lines[end])
-            rows += List(header.size) { spans(row.getOrElse(it) { "" }) }
+            rows += List(header.size) { spans(row.getOrElse(it) { "" }, code) }
             end++
         }
         return MdBlock.Table(header.map(::spans), rows, align) to end
@@ -239,12 +245,12 @@ object Markdown {
     }
 
     /** [text] with its spans: code spans first, then the others in the text between them. */
-    private fun spans(text: String): AnnotatedString = buildAnnotatedString {
+    private fun spans(text: String, code: SpanStyle): AnnotatedString = buildAnnotatedString {
         var at = 0
-        for (code in CODE_SPAN.findAll(text)) {
-            styled(text.substring(at, code.range.first))
-            withStyle(CODE) { append(code.groupValues[1]) }
-            at = code.range.last + 1
+        for (span in CODE_SPAN.findAll(text)) {
+            styled(text.substring(at, span.range.first))
+            withStyle(code) { append(span.groupValues[1]) }
+            at = span.range.last + 1
         }
         styled(text.substring(at))
     }

@@ -100,10 +100,19 @@ private fun UserBubble(text: String, modifier: Modifier) {
     }
 }
 
+/** How strongly inline code's colour tints the background behind it. */
+private const val CODE_TINT_ALPHA = 0.12f
+
 /** The event's text as markdown, parsed once per text; a long press selects it, to copy it. */
 @Composable
 private fun AssistantText(event: ChatEvent, modifier: Modifier) {
-    val blocks = remember(event.id, event.text) { Markdown.parse(event.text.orEmpty()) }
+    val teal = LocalAfkPalette.current.code
+    val code = remember(teal) {
+        Markdown.CODE.copy(color = teal, background = teal.copy(alpha = CODE_TINT_ALPHA))
+    }
+    val blocks = remember(event.id, event.text, code) {
+        Markdown.parse(event.text.orEmpty(), code)
+    }
     SelectionContainer(modifier.fillMaxWidth()) {
         MarkdownText(blocks, Modifier.fillMaxWidth())
     }
