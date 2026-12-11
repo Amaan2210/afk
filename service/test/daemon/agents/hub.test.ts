@@ -603,6 +603,12 @@ describe("ChatHub session signals", () => {
     expect(hub.history(sid, "main")).toEqual([permEvent("perm-1"), permEvent("perm-2")]);
   });
 
+  it("Claude's late notice of a prompt already shown adds no second card", () => {
+    registry.signal(sid, { kind: "pending", pending: perm("perm-1") });
+    registry.signal(sid, { kind: "pending", pending: perm("perm-2"), fallback: true });
+    expect(hub.history(sid, "main")).toEqual([{ ...permEvent("perm-1"), pending: perm("perm-1") }]);
+  });
+
   it("a permission card is resolved when a turn starts or the process exits", () => {
     registry.signal(sid, { kind: "pending", pending: perm("perm-1") });
     registry.signal(sid, { kind: "turn_start" });

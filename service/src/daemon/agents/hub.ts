@@ -258,6 +258,9 @@ export class ChatHub extends EventEmitter<ChatHubEvents> {
       case "turn_end":
         return this.turn(sessionId, signal);
       case "pending":
+        // A prompt the session did not take (Claude's late notice of one already shown, or a
+        // permission reported while a question is open) gets no card of its own.
+        if (this.registry.get(sessionId)?.session.pending?.id !== signal.pending.id) return;
         return this.pending(sessionId, signal.pending);
       case "pending_cleared":
         return this.pendingCleared(sessionId, signal.pendingId);

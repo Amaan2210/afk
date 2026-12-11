@@ -267,3 +267,33 @@ describe("a question and the permission prompt Claude reports for it", () => {
     expect(r.notify).toBe("needs_input");
   });
 });
+
+describe("Claude's late permission notice after its PermissionRequest hook", () => {
+  const detailed: Pending = { kind: "permission", id: "perm-1", tool: "Bash", summary: "ls" };
+  const notice: Pending = {
+    kind: "permission",
+    id: "perm-2",
+    tool: "unknown",
+    summary: "Claude needs your permission",
+  };
+
+  it("keeps the detailed prompt and does not notify again", () => {
+    const waiting: StateSlice = { ...initialSlice, state: "needs_input", pending: detailed };
+    const r = reduce(waiting, { kind: "pending", pending: notice, fallback: true });
+    expect(r.slice.pending).toEqual(detailed);
+    expect(r.notify).toBeUndefined();
+  });
+
+  it("still shows the notice when no prompt is pending", () => {
+    const r = reduce(
+      { ...initialSlice, state: "working" },
+      {
+        kind: "pending",
+        pending: notice,
+        fallback: true,
+      },
+    );
+    expect(r.slice.pending).toEqual(notice);
+    expect(r.notify).toBe("needs_input");
+  });
+});

@@ -1,6 +1,7 @@
 import {
   mapClaudeHook,
   pendingFromAskUserQuestion,
+  permissionSummary,
 } from "../../../../src/daemon/agents/claude/hooks.js";
 import { readFixtureJson } from "../../../helpers/fixtures.js";
 
@@ -59,6 +60,28 @@ describe("mapClaudeHook", () => {
     expect(mapClaudeHook("Notification", fx("Notification.idle")).signals).toEqual([]);
   });
 
+  it("the Notification permission prompt is only a fallback", () => {
+    expect(mapClaudeHook("Notification", fx("Notification.permission")).signals[0]).toMatchObject({
+      fallback: true,
+    });
+  });
+
+  it("PermissionRequest → pending permission with the tool and its command", () => {
+    const [signal] = mapClaudeHook("PermissionRequest", fx("PermissionRequest")).signals;
+    expect(signal).toMatchObject({
+      kind: "pending",
+      pending: { kind: "permission", tool: "Bash", summary: "docker pull -q alpine/socat" },
+    });
+    expect(signal).not.toHaveProperty("fallback");
+  });
+
+  it("PermissionRequest for the question tool, or with no tool, maps to nothing", () => {
+    expect(
+      mapClaudeHook("PermissionRequest", { tool_name: "AskUserQuestion", tool_input: {} }).signals,
+    ).toEqual([]);
+    expect(mapClaudeHook("PermissionRequest", { tool_input: {} }).signals).toEqual([]);
+  });
+
   it("permission pendings get unique perm- ids and fall back to tool unknown", () => {
     const prompt = (message: string) =>
       mapClaudeHook("Notification", { notification_type: "permission_prompt", message }).signals[0];
@@ -105,5 +128,27 @@ describe("the permission prompt for the question tool", () => {
     expect(
       mapClaudeHook("Notification", { notification_type: "permission_prompt", message }).signals,
     ).toEqual([]);
+  });
+});
+
+describe("permissionSummary", () => {
+  it("shows the field that says what the call does", () => {
+    expect(permissionSummary("Read", { file_path: "D:\\a.txt", limit: 5 })).toBe("D:\\a.txt");
+    expect(permissionSummary("WebFetch", { prompt: "sum it up", url: "https://x.io" })).toBe(
+      "https://x.io",
+    );
+    expect(permissionSummary("Bash", { description: "List", command: "ls" })).toBe("ls");
+  });
+
+  it("falls back to the first text of an unknown tool's input, or nothing", () => {
+    expect(permissionSummary("mcp__x__go", { n: 1, target: "prod", note: "" })).toBe("prod");
+    expect(permissionSummary("mcp__x__go", { n: 1 })).toBe("");
+    expect(permissionSummary("Bash", null)).toBe("");
+  });
+
+  it("cuts a very long command", () => {
+    const s = permissionSummary("Bash", { command: "x".repeat(3000) });
+    expect(s).toHaveLength(2001);
+    expect(s.endsWith("…")).toBe(true);
   });
 });
