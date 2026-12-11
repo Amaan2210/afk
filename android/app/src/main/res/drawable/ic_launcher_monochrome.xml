@@ -1,28 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The themed icon (Android 13+): ic_launcher_foreground's paths in white, which the launcher tints. -->
+<!--
+  The themed icon (Android 13+): ic_launcher_foreground's lines and marks in white, which the
+  launcher tints. The title bar and the phone's body, fills in the colour icon, are left out.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="1536"
     android:viewportHeight="1536">
-    <path
-        android:pathData="M556,586 L816,768 L556,950"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="120"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:pathData="M776,656 Q946,526 1056,696"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="46"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M960,736 H1072 A44,44 0 0,1 1116,780 V992 A44,44 0 0,1 1072,1036 H960 A44,44 0 0,1 916,992 V780 A44,44 0 0,1 960,736 Z"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="46" />
-    <path
-        android:pathData="M988,984 H1044"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="24"
-        android:strokeLineCap="round" />
+    <group
+        android:scaleX="0.913"
+        android:scaleY="0.913"
+        android:translateX="194.2"
+        android:translateY="167.2">
+        <path
+            android:pathData="M930,605 V418 A56,56 0 0,0 874,362 H285 A56,56 0 0,0 229,418 V799 A56,56 0 0,0 285,855 H787"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="18"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M285,414 a19,19 0 1,0 38,0 a19,19 0 1,0 -38,0 M347,414 a19,19 0 1,0 38,0 a19,19 0 1,0 -38,0 M408.5,414 a19,19 0 1,0 38,0 a19,19 0 1,0 -38,0 M844,433 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+        <path
+            android:pathData="M836.9,418.9 A20,20 0 0,1 865.1,418.9 M822.7,404.7 A40,40 0 0,1 879.3,404.7"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="12"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M338,565.5 L425,625 L338,684.5"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="38"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M866,762 L912,790 L866,818"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="18"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M451,682 H567 A4,4 0 0,1 571,686 V709 A4,4 0 0,1 567,713 H451 A4,4 0 0,1 447,709 V686 A4,4 0 0,1 451,682 Z M925,816 H975 A3,3 0 0,1 978,819 V830 A3,3 0 0,1 975,833 H925 A3,3 0 0,1 922,830 V819 A3,3 0 0,1 925,816 Z M873,640 V648 A10,10 0 0,0 883,658 H956 A10,10 0 0,0 966,648 V640 Z" />
+        <path
+            android:pathData="M856,633 H981 A46,46 0 0,1 1027,679 V908 A46,46 0 0,1 981,954 H856 A46,46 0 0,1 810,908 V679 A46,46 0 0,1 856,633 Z"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="18" />
+    </group>
 </vector>
