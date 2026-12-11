@@ -719,4 +719,4 @@ phone**.
 - **R5-3 (code).** Inline code is teal on a faint teal tint, in every theme. Code blocks unchanged.
 - **R5-4 (icon).** Redrawn as vectors from the PNG; outlines a little thicker to read at launcher
   size. Themed icon and `assets/icon.svg` match.
-- Needs: the 0.2.1 APK (R5-1, R5-3, R5-4) and the laptop update plus a new Claude session (R5-2).
+- Needs: the 1.0.0 APK (R5-1, R5-3, R5-4) and the laptop update plus a new Claude session (R5-2).
