@@ -1,0 +1,4 @@
+{
+  "type": "upload.cancel",
+  "uploadId": "u_0123456789abcdef"
+}

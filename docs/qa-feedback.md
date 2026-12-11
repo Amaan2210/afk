@@ -490,6 +490,29 @@ Chat
       Chat ends at the last message. The Terminal shows the running command and
       "Slithering… (thinking with high effort)".
 
+## Feedback round 5 (2026-12-11, v0.2.0)
+
+Screenshots stay with the owner. Do not commit.
+
+- [x] **R5-1. No battery in the top strip.** RAM and CPU show; the battery does not.
+- [x] **R5-2. Chat can't read a permission request.** The card says "unknown" and "Claude needs
+      your permission"; only the Terminal shows the command.
+- [x] **R5-3. Colour inline code in Chat.** Short `code` bits look like the text around them.
+- [x] **R5-4. New app icon** in `assets/icon.png`.
+- [x] **R5-5. Send files from the phone** to a session (asked 2026-12-11).
+
+## Feedback round 6 (2026-12-11, v0.2.0)
+
+Screenshots stay with the owner. Do not commit. Designs: the "AFK round 6" canvas (approved).
+
+- [x] **R6-1. Tab not remembered.** A session left on Chat opens on Terminal again.
+- [x] **R6-2. Groups.** Group sessions as the owner likes; Status and Type filters redone.
+- [x] **R6-3. New version notice**, checked once when the app opens.
+- [x] **R6-4. `<pasted_content id="…">` tags** show in Chat around pasted text.
+- [x] **R6-5. "Reconnecting" after leaving the app or locking the phone.** Show the background
+      setting where this appears.
+- [x] **R6-6. No Esc in Chat**, and a cancelled message still shows there.
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):
@@ -696,3 +719,43 @@ the RAM sample; the token chip on by default, the percent chip off.
 - **Found while checking.** An idle Claude or Codex card said "Shell · idle"; it now says "Idle".
   Codex's context percent counted the whole session; it now counts what is in the context.
 - Laptop side: reinstall AFK on the laptop for R4-1 to R4-4.
+
+Round 5 fixes (2026-12-11). Laptop side unit-tested; app side unit-tested, **not yet run on the
+phone**.
+
+- **R5-1 (battery).** The laptop sent it; the app dropped it when reading the stats message.
+- **R5-2 (permission).** The laptop now also listens to Claude's `PermissionRequest` hook, which
+  comes as the prompt opens and names the tool and its input. The card shows the command, file or
+  URL; a long command scrolls inside the card. Claude's own notice (about 6 s later, often with no
+  tool) stays as a fallback and adds no second card. Not known: whether the hook fires for Bypass
+  mode's "can't be sure it read this command" check; if not, that card still says "unknown".
+- **R5-3 (code).** Inline code is teal on a faint teal tint, in every theme. Code blocks unchanged.
+- **R5-4 (icon).** Redrawn as vectors from the PNG; outlines a little thicker to read at launcher
+  size. Themed icon and `assets/icon.svg` match.
+- **R5-5 (uploads).** 📎 next to the Chat box. Files go to the session's own folder on the laptop
+  (`%LOCALAPPDATA%\afk\sessions\<id>\uploads`), deleted with the session; up to 50 MB each, sent
+  in 512 KB pieces. The path goes into the message; Claude may read the folder without asking.
+  Later (future list): from the Terminal tab, and Share to AFK from other apps.
+- Needs: the 1.0.0 APK (R5-1, R5-3, R5-4, R5-5) and the laptop update plus a new Claude session
+  (R5-2, R5-5).
+
+Round 6 fixes (2026-12-11), in 1.0.0. Laptop side unit-tested; app side **not yet compiled**.
+
+- **R6-1 (tab).** Each session opens on the tab it was left on; kept on the phone, so a restart
+  keeps it.
+- **R6-2 (groups).** Long-press a session, Move to a group. Groups show as headings that fold;
+  a group's ⋯ menu renames, moves or deletes it (its sessions go to No group). Filters are one row
+  of drop-downs: Group, Status (amber dot when something needs you) and Type. Kept on the phone.
+  A resumed session starts in no group.
+- **R6-3 (update).** Asks GitHub for the latest release once per app start; a card on the list
+  links to its page. Later hides it until the next version.
+- **R6-4 (paste).** Claude saves a paste wrapped in `<pasted_content>` tags. Chat drops the tags
+  and folds the paste to 6 lines; a tap opens it.
+- **R6-5 (reconnecting).** AFK already runs a background service; Android's battery limits still
+  pause it. The Reconnecting banner has an Allow button while AFK is limited, and Settings has
+  "Run in the background". Opening the app now retries at once.
+- **R6-6 (Esc).** Chat has the Terminal's keys (Esc, Tab, Ctrl, arrows, Enter) under its box.
+  Cause of the double message: Esc before any reply leaves the message in Claude's file, and the
+  next one starts a second branch from the same point. The laptop now marks the old branch
+  dropped and the app hides it.
+- Needs: Gradle, the 1.0.0 APK, and the laptop update (R6-6).

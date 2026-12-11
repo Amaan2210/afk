@@ -236,6 +236,8 @@ private val ServerMessage.replyId: String?
         is ServerMessage.Error -> id
         is ServerMessage.FsDirs -> id
         is ServerMessage.Commands -> id
+        is ServerMessage.UploadReady -> id
+        is ServerMessage.UploadReceived -> id
         is ServerMessage.DaemonSettingsMsg -> id
         else -> null
     }
@@ -260,6 +262,10 @@ private fun ClientMessage.withRequestId(id: String): ClientMessage? = when (this
 
     is ClientMessage.CommandsList -> copy(id = id)
 
+    is ClientMessage.UploadBegin -> copy(id = id)
+
+    is ClientMessage.UploadChunk -> copy(id = id)
+
     is ClientMessage.DaemonSettingsGet -> copy(id = id)
 
     is ClientMessage.DaemonSettingsSet -> copy(id = id)
@@ -276,5 +282,6 @@ private fun ClientMessage.withRequestId(id: String): ClientMessage? = when (this
     is ClientMessage.PtyUnsubscribe,
     is ClientMessage.PtyInput,
     is ClientMessage.PtyResize,
-    is ClientMessage.ChatUnsubscribe -> null
+    is ClientMessage.ChatUnsubscribe,
+    is ClientMessage.UploadCancel -> null
 }

@@ -1,0 +1,6 @@
+{
+  "type": "upload.received",
+  "id": "r11",
+  "uploadId": "u_0123456789abcdef",
+  "received": 524288
+}

@@ -142,7 +142,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await stopServer();
-  await rm(deps.sessionsDir, { recursive: true, force: true });
+  // Retried: a session folder the registry removes in the background can race this on Windows.
+  await rm(deps.sessionsDir, { recursive: true, force: true, maxRetries: 5 });
   rmSync(codexDir, { recursive: true, force: true });
 });
 

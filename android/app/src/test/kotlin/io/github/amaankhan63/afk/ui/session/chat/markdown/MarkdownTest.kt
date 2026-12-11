@@ -1,5 +1,6 @@
 package io.github.amaankhan63.afk.ui.session.chat.markdown
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -57,6 +58,18 @@ class MarkdownTest {
         val p = Markdown.parse("a **b** _c_ `d`")[0] as MdBlock.Paragraph
         assertEquals("a b c d", p.text.text)
         assertEquals(3, p.text.spanStyles.size)
+    }
+
+    /** The chat gives code its theme colour: every code span, in paragraphs, lists and tables. */
+    @Test fun codeSpansTakeTheStyleGiven() {
+        val teal = SpanStyle(fontFamily = FontFamily.Monospace, color = Color(0xFF3EDFCB))
+        val blocks = Markdown.parse("`a`\n\n- `b`\n\n| h | i |\n| - | - |\n| `c` | d |", teal)
+        val p = blocks[0] as MdBlock.Paragraph
+        val list = blocks[1] as MdBlock.Bullets
+        val table = blocks[2] as MdBlock.Table
+        assertEquals(listOf("a" to teal), spans(p.text))
+        assertEquals(listOf("b" to teal), spans(list.items[0]))
+        assertTrue(table.rows.flatten().any { spans(it) == listOf("c" to teal) })
     }
 
     @Test fun spansCarryTheirStyles() {

@@ -1,6 +1,8 @@
 export interface ClaudeHookTarget {
   nodeExe: string;
   cliEntry: string;
+  /** The session's folder for files sent from the phone, which Claude may read without asking. */
+  uploadsDir?: string;
 }
 
 export const CLAUDE_HOOK_EVENTS = [
@@ -9,6 +11,7 @@ export const CLAUDE_HOOK_EVENTS = [
   "PreToolUse",
   "PostToolUse",
   "Notification",
+  "PermissionRequest",
   "Stop",
   "SubagentStart",
   "SubagentStop",
@@ -30,6 +33,7 @@ interface HookMatcher {
 
 export interface ClaudeSettings {
   hooks: Record<ClaudeHookEvent, HookMatcher[]>;
+  permissions?: { additionalDirectories: string[] };
   statusLine: { type: "command"; command: string; padding: number; refreshInterval: number };
 }
 
@@ -56,7 +60,8 @@ function relayCommand(t: ClaudeHookTarget, ...args: string[]): string {
 
 /**
  * The settings passed to Claude Code with `--settings` for one session: every hook event and
- * the status line relay to `afk`. The user's own settings file is never read or written here.
+ * the status line relay to `afk`, and the uploads folder may be read. The user's own settings file
+ * is never read or written here.
  */
 export function renderClaudeSettings(t: ClaudeHookTarget): ClaudeSettings {
   const hooks = {} as Record<ClaudeHookEvent, HookMatcher[]>;
@@ -71,6 +76,7 @@ export function renderClaudeSettings(t: ClaudeHookTarget): ClaudeSettings {
   }
   return {
     hooks,
+    ...(t.uploadsDir !== undefined && { permissions: { additionalDirectories: [t.uploadsDir] } }),
     statusLine: {
       type: "command",
       command: relayCommand(t, "statusline"),

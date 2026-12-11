@@ -42,6 +42,12 @@ export class ClaudeTranscriptNormalizer {
   private lastAt: string | undefined;
   private lastText: string | undefined;
   private question: QuestionPending | undefined;
+  /** Every line's uuid → its parent's, and each parent's children in order: the transcript's tree. */
+  private readonly children = new Map<string, string[]>();
+  /** Lines the user typed, by uuid. */
+  private readonly typed = new Set<string>();
+  /** The events each line emitted, as their dropped form, by the line's uuid. */
+  private readonly emitted = new Map<string, ChatEvent[]>();
 
   constructor(private readonly threadId: string) {}
 
@@ -60,8 +66,63 @@ export class ClaudeTranscriptNormalizer {
     return this.links;
   }
 
-  /** The events one transcript line produces or updates, in order; never throws. */
+  /**
+   * The events one transcript line produces or updates, in order; never throws. A line the user
+   * typed whose parent already has a typed line under it replaces that line's branch, as when a
+   * message is cancelled (Esc) before Claude answers and sent again: every event of the old branch
+   * comes again first, marked `dropped`.
+   */
   push(line: unknown): ChatEvent[] {
+    const events = this.read(line);
+    if (!isRecord(line) || typeof line.uuid !== "string") return events;
+    const uuid = line.uuid;
+    const parent = typeof line.parentUuid === "string" ? line.parentUuid : undefined;
+    const isTyped = events.some((e) => e.kind === "user" && e.id === uuid);
+    const dropped: ChatEvent[] = [];
+    if (parent !== undefined) {
+      const siblings = this.children.get(parent) ?? [];
+      if (isTyped) {
+        for (const sibling of siblings) {
+          if (this.typed.has(sibling)) dropped.push(...this.drop(sibling));
+        }
+      }
+      this.children.set(parent, [...siblings, uuid]);
+    }
+    if (isTyped) this.typed.add(uuid);
+    if (events.length > 0) {
+      this.emitted.set(uuid, [
+        ...(this.emitted.get(uuid) ?? []),
+        ...events.map((e) => ({
+          id: e.id,
+          threadId: e.threadId,
+          at: e.at,
+          kind: e.kind,
+          dropped: true,
+        })),
+      ]);
+    }
+    return [...dropped, ...events];
+  }
+
+  /** The dropped form of every event line [uuid] and the lines under it emitted; forgets them. */
+  private drop(uuid: string): ChatEvent[] {
+    const out: ChatEvent[] = [];
+    const stack = [uuid];
+    for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
+      out.push(...(this.emitted.get(at) ?? []));
+      this.emitted.delete(at);
+      this.typed.delete(at);
+      stack.push(...(this.children.get(at) ?? []));
+    }
+    for (const event of out) {
+      this.open.delete(event.id);
+      this.unlinked.delete(event.id);
+      if (this.question?.id === event.id) this.question = undefined;
+    }
+    return out;
+  }
+
+  private read(line: unknown): ChatEvent[] {
     if (!isRecord(line) || (line.type !== "user" && line.type !== "assistant")) return [];
     if (!isRecord(line.message)) return [];
     const at = typeof line.timestamp === "string" ? line.timestamp : this.fallbackTime();

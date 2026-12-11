@@ -3,6 +3,7 @@ import type { Duplex } from "node:stream";
 import { WebSocketServer } from "ws";
 import type { DaemonConfig } from "../config.js";
 import { DeviceStore } from "../devices.js";
+import { Uploads } from "../uploads.js";
 import { AnsweredPendings } from "./answered.js";
 import { wireBroadcasts } from "./broadcasts.js";
 import { ClientConn } from "./client-conn.js";
@@ -84,6 +85,7 @@ export function attachWsServer(servers: Server | Server[], deps: WsDeps): WsServ
     deps,
     devices: new DeviceStore(deps.config, save),
     answered: new AnsweredPendings(deps.registry),
+    uploads: new Uploads(),
     authTimeoutMs: deps.authTimeoutMs ?? DEFAULT_AUTH_TIMEOUT_MS,
     answerChunkDelayMs: deps.answerChunkDelayMs ?? DEFAULT_ANSWER_CHUNK_DELAY_MS,
     save: () => save(deps.config),
@@ -128,6 +130,7 @@ export function attachWsServer(servers: Server | Server[], deps: WsDeps): WsServ
       for (const server of httpServers) server.off("upgrade", onUpgrade);
       unwire();
       ctx.answered.dispose();
+      void ctx.uploads.dispose();
       for (const c of conns) c.close(CLOSE_GOING_AWAY, "daemon shutting down");
       const cutOff = setTimeout(() => {
         for (const c of conns) c.terminate();

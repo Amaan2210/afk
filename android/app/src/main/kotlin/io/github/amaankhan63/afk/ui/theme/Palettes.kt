@@ -44,7 +44,8 @@ object Palettes {
                 green = Color(0xFF4FD38A),
                 claude = Color(0xFFE3A57E),
                 codex = Color(0xFFB4A7FF),
-                shell = Color(0xFF7FD1E6)
+                shell = Color(0xFF7FD1E6),
+                code = Color(0xFF3EDFCB)
             ),
             termBg = Color(0xFF0B0D12),
             termFg = Color(0xFFD4D8E0)
@@ -67,7 +68,8 @@ object Palettes {
                 green = Color(0xFF1F9D5A),
                 claude = Color(0xFFC2622F),
                 codex = Color(0xFF6A52E6),
-                shell = Color(0xFF1686A3)
+                shell = Color(0xFF1686A3),
+                code = Color(0xFF0A7A70)
             ),
             termBg = Color(0xFFFFFFFF),
             termFg = Color(0xFF2A2F3A)
@@ -90,7 +92,8 @@ object Palettes {
                 green = Color(0xFF6FD39A),
                 claude = Color(0xFFF0B48C),
                 codex = Color(0xFFC5B4FF),
-                shell = Color(0xFF86D0C0)
+                shell = Color(0xFF86D0C0),
+                code = Color(0xFF3EDFCB)
             ),
             termBg = Color(0xFF120F0D),
             termFg = Color(0xFFE9DFD4)
@@ -113,7 +116,8 @@ object Palettes {
                 green = Color(0xFF1F8F5A),
                 claude = Color(0xFFBF5A2A),
                 codex = Color(0xFF6C54D8),
-                shell = Color(0xFF1A8F7F)
+                shell = Color(0xFF1A8F7F),
+                code = Color(0xFF0A7A70)
             ),
             termBg = Color(0xFFFFFDF9),
             termFg = Color(0xFF332A24)
@@ -137,6 +141,7 @@ object Palettes {
                 claude = Color(0xFFFFB088),
                 codex = Color(0xFFB9A6FF),
                 shell = Color(0xFF7AD8FF),
+                code = Color(0xFF3EDFCB),
                 accentGradient = listOf(Color(0xFFB9A6FF), Color(0xFF8EF0D6))
             ),
             termBg = Color(0xFF0A0C18),
@@ -161,6 +166,7 @@ object Palettes {
                 claude = Color(0xFFD2652F),
                 codex = Color(0xFF6D5AE6),
                 shell = Color(0xFF0E8FB8),
+                code = Color(0xFF0A7A70),
                 accentGradient = listOf(Color(0xFF6D5AE6), Color(0xFF1FB597))
             ),
             termBg = Color(0xFFFFFFFF),
@@ -184,7 +190,8 @@ object Palettes {
                 green = Color(0xFF3DFF8F),
                 claude = Color(0xFFFFB86B),
                 codex = Color(0xFFC3A6FF),
-                shell = Color(0xFF62E0FF)
+                shell = Color(0xFF62E0FF),
+                code = Color(0xFF3EDFCB)
             ),
             termBg = Color(0xFF040705),
             termFg = Color(0xFFC8ECCF)
@@ -207,7 +214,8 @@ object Palettes {
                 green = Color(0xFF0F9D58),
                 claude = Color(0xFFCC6B1F),
                 codex = Color(0xFF6F4FD9),
-                shell = Color(0xFF0C8FB0)
+                shell = Color(0xFF0C8FB0),
+                code = Color(0xFF0A7A70)
             ),
             termBg = Color(0xFFFFFFFF),
             termFg = Color(0xFF1D3326)

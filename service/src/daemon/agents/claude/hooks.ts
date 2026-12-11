@@ -35,6 +35,8 @@ export function mapClaudeHook(event: string, payload: unknown): HookMapping {
       return { signals: postToolUse(payload) };
     case "Notification":
       return { signals: notification(payload) };
+    case "PermissionRequest":
+      return { signals: permissionRequest(payload) };
     case "Stop":
       return { signals: [{ kind: "turn_end" }] };
     case "SubagentStart":
@@ -75,6 +77,56 @@ function postToolUse(payload: Record<string, unknown>): AgentSignal[] {
   return [{ kind: "pending_cleared", pendingId: payload.tool_use_id }];
 }
 
+/** Input fields that say what a tool call is about, by tool; others show their first text. */
+const SUMMARY_FIELDS: Record<string, string[]> = {
+  Bash: ["command"],
+  PowerShell: ["command"],
+  Read: ["file_path"],
+  Edit: ["file_path"],
+  MultiEdit: ["file_path"],
+  Write: ["file_path"],
+  NotebookEdit: ["notebook_path"],
+  WebFetch: ["url"],
+  WebSearch: ["query"],
+  Glob: ["pattern"],
+  Grep: ["pattern"],
+};
+
+/** The longest summary sent; a longer command is cut, and the terminal still shows it whole. */
+const SUMMARY_MAX = 2000;
+
+/** What a permission prompt for [tool] with [input] is about: a command, a path, a URL. */
+export function permissionSummary(tool: string, input: unknown): string {
+  if (!isRecord(input)) return "";
+  const named = (SUMMARY_FIELDS[tool] ?? []).map((k) => input[k]);
+  const text = [...named, ...Object.values(input)].find(
+    (v): v is string => typeof v === "string" && v.trim() !== "",
+  );
+  if (text === undefined) return "";
+  return text.length > SUMMARY_MAX ? `${text.slice(0, SUMMARY_MAX)}…` : text;
+}
+
+/**
+ * Claude is about to ask to use a tool: the prompt, with the tool and what it would run. This
+ * arrives as the dialog opens, with details; the Notification below comes later, without them.
+ */
+function permissionRequest(payload: Record<string, unknown>): AgentSignal[] {
+  const tool = typeof payload.tool_name === "string" ? payload.tool_name : "";
+  if (tool === "" || tool === QUESTION_TOOL) return [];
+  permissionCounter += 1;
+  return [
+    {
+      kind: "pending",
+      pending: {
+        kind: "permission",
+        id: `perm-${permissionCounter}`,
+        tool,
+        summary: permissionSummary(tool, payload.tool_input),
+      },
+    },
+  ];
+}
+
 function notification(payload: Record<string, unknown>): AgentSignal[] {
   if (payload.notification_type !== "permission_prompt") return [];
   const message = typeof payload.message === "string" ? payload.message : "";
@@ -87,6 +139,7 @@ function notification(payload: Record<string, unknown>): AgentSignal[] {
     {
       kind: "pending",
       pending: { kind: "permission", id: `perm-${permissionCounter}`, tool, summary: message },
+      fallback: true,
     },
   ];
 }

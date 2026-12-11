@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -52,7 +52,27 @@ describe("buildClaudeLaunch", () => {
     });
     const file = join(sessionDir, "claude-settings.json");
     expect(spec.filesWritten).toEqual([file]);
-    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(renderClaudeSettings(target));
+    const uploadsDir = join(sessionDir, "uploads");
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(
+      renderClaudeSettings({ ...target, uploadsDir }),
+    );
+  });
+
+  it("makes the uploads folder and lets Claude read it", async () => {
+    const sessionDir = join(tmp(), "s_x");
+    await buildClaudeLaunch({
+      sessionId: "s_x",
+      port: 2350,
+      nodeExe: "n",
+      cliEntry: "c",
+      sessionDir,
+      userArgs: [],
+      realBinary: "claude",
+    });
+    const uploadsDir = join(sessionDir, "uploads");
+    expect(statSync(uploadsDir).isDirectory()).toBe(true);
+    const settings = JSON.parse(readFileSync(join(sessionDir, "claude-settings.json"), "utf8"));
+    expect(settings.permissions).toEqual({ additionalDirectories: [uploadsDir] });
   });
 });
 

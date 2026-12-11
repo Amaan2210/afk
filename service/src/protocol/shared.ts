@@ -90,6 +90,8 @@ export const ChatEventSchema = z.object({
     .optional(),
   pending: PendingSchema.optional(),
   turn: z.object({ phase: z.enum(["start", "end"]) }).optional(),
+  /** The event belongs to a branch the user replaced (a message cancelled and sent again). */
+  dropped: z.boolean().optional(),
 });
 export type ChatEvent = z.infer<typeof ChatEventSchema>;
 

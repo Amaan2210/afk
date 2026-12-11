@@ -215,6 +215,49 @@ class FakeSessionsRepository : SessionsRepository {
         return commandsResult
     }
 
+    /** What [beginUpload] answers; by default an upload into `C:\up\<name>`. */
+    var beginUploadResult: (name: String, size: Long) -> Result<ServerMessage.UploadReady> =
+        { name, _ -> Result.success(ServerMessage.UploadReady("r", "u_$name", "C:\\up\\$name")) }
+
+    /** Answers each chunk; by default the bytes so far. A failure fails the upload. */
+    var chunkResult: (uploadId: String, offset: Long, bytes: ByteArray) -> Result<Long> =
+        { _, offset, bytes -> Result.success(offset + bytes.size) }
+
+    /** While set, each chunk waits for it before it is answered. */
+    var chunkGate: CompletableDeferred<Unit>? = null
+
+    /** Every upload begun, as (session id, name, size). */
+    val uploadsBegun = mutableListOf<Triple<String, String, Long>>()
+
+    /** Every chunk sent, as (upload id, offset, bytes). */
+    val chunksSent = mutableListOf<Triple<String, Long, ByteArray>>()
+
+    /** Every upload cancelled. */
+    val uploadsCancelled = mutableListOf<String>()
+
+    override suspend fun beginUpload(
+        id: String,
+        name: String,
+        size: Long
+    ): Result<ServerMessage.UploadReady> {
+        uploadsBegun += Triple(id, name, size)
+        return beginUploadResult(name, size)
+    }
+
+    override suspend fun sendUploadChunk(
+        uploadId: String,
+        offset: Long,
+        bytes: ByteArray
+    ): Result<Long> {
+        chunksSent += Triple(uploadId, offset, bytes)
+        chunkGate?.await()
+        return chunkResult(uploadId, offset, bytes)
+    }
+
+    override fun cancelUpload(uploadId: String) {
+        uploadsCancelled += uploadId
+    }
+
     override suspend fun listDirs(path: String?): Result<ServerMessage.FsDirs> {
         listedDirs += path
         return if (holdListDirs) dirsReply(path).await() else listDirsResult

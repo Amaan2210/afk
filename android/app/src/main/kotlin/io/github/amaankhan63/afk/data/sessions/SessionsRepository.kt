@@ -106,6 +106,18 @@ interface SessionsRepository {
     /** The slash commands session [id]'s agent offers, sorted by name. */
     suspend fun listCommands(id: String): Result<List<SlashCommand>>
 
+    /**
+     * Starts sending a file of [size] bytes named [name] to session [id]'s uploads folder on the
+     * laptop; the reply names the upload and the path the file will have.
+     */
+    suspend fun beginUpload(id: String, name: String, size: Long): Result<ServerMessage.UploadReady>
+
+    /** Sends upload [uploadId]'s [bytes] from [offset]; the bytes the laptop has so far. */
+    suspend fun sendUploadChunk(uploadId: String, offset: Long, bytes: ByteArray): Result<Long>
+
+    /** Drops an unfinished upload on the laptop; nothing is sent while disconnected. */
+    fun cancelUpload(uploadId: String)
+
     /** The folders in [path]; a null path lists the drives. */
     suspend fun listDirs(path: String?): Result<ServerMessage.FsDirs>
 

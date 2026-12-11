@@ -6,6 +6,7 @@ import { daemonHandlers } from "./handlers-daemon.js";
 import { deviceHandlers } from "./handlers-devices.js";
 import { ptyHandlers } from "./handlers-pty.js";
 import { sessionHandlers } from "./handlers-session.js";
+import { uploadHandlers } from "./handlers-upload.js";
 
 /** Every client message but `auth`, which the connection handles itself. */
 export type RequestMessage = Exclude<ClientMessage, { type: "auth" }>;
@@ -32,6 +33,7 @@ const handlers: HandlerMap = {
   ...chatHandlers,
   ...daemonHandlers,
   ...deviceHandlers,
+  ...uploadHandlers,
 };
 
 function handlerFor<T extends RequestType>(type: T): Handler<T> {

@@ -18,5 +18,7 @@ data class AfkPalette(
     val claude: Color,
     val codex: Color,
     val shell: Color,
+    /** Inline code in chat messages: teal, as in the app icon. */
+    val code: Color,
     val accentGradient: List<Color>? = null
 )

@@ -39,9 +39,11 @@ sealed interface ServerMessage {
         val ramUsedBytes: Long,
         val ramTotalBytes: Long,
         val cpuPercent: Double,
-        val keepAwakeActive: Boolean
+        val keepAwakeActive: Boolean,
+        val battery: Battery? = null
     ) : ServerMessage {
-        fun toStats(): Stats = Stats(at, ramUsedBytes, ramTotalBytes, cpuPercent, keepAwakeActive)
+        fun toStats(): Stats =
+            Stats(at, ramUsedBytes, ramTotalBytes, cpuPercent, keepAwakeActive, battery)
     }
 
     @Serializable
@@ -103,6 +105,17 @@ sealed interface ServerMessage {
     @Serializable
     @SerialName("commands")
     data class Commands(val id: String, val commands: List<SlashCommand>) : ServerMessage
+
+    /** An upload has begun: its id, and the laptop path the file has once complete. */
+    @Serializable
+    @SerialName("upload.ready")
+    data class UploadReady(val id: String, val uploadId: String, val path: String) : ServerMessage
+
+    /** The bytes of an upload the laptop has written so far. */
+    @Serializable
+    @SerialName("upload.received")
+    data class UploadReceived(val id: String, val uploadId: String, val received: Long) :
+        ServerMessage
 
     /** Any message whose `type` this app does not know. */
     @Serializable
@@ -182,6 +195,29 @@ sealed interface ClientMessage {
     @Serializable
     @SerialName("commands.list")
     data class CommandsList(val id: String, val sessionId: String) : ClientMessage
+
+    @Serializable
+    @SerialName("upload.begin")
+    data class UploadBegin(
+        val id: String,
+        val sessionId: String,
+        val name: String,
+        val size: Long
+    ) : ClientMessage
+
+    /** [data] is base64 of the file's bytes from [offset]. */
+    @Serializable
+    @SerialName("upload.chunk")
+    data class UploadChunk(
+        val id: String,
+        val uploadId: String,
+        val offset: Long,
+        val data: String
+    ) : ClientMessage
+
+    @Serializable
+    @SerialName("upload.cancel")
+    data class UploadCancel(val uploadId: String) : ClientMessage
 
     @Serializable
     @SerialName("fs.listDirs")

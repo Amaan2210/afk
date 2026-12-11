@@ -360,6 +360,86 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "upload.begin"
+            },
+            "id": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "sessionId",
+            "name",
+            "size"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "upload.chunk"
+            },
+            "id": {
+              "type": "string"
+            },
+            "uploadId": {
+              "type": "string"
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "data": {
+              "type": "string",
+              "maxLength": 699052
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "uploadId",
+            "offset",
+            "data"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "upload.cancel"
+            },
+            "uploadId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "uploadId"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "fs.listDirs"
             },
             "id": {
@@ -1335,6 +1415,9 @@
                       "phase"
                     ],
                     "additionalProperties": true
+                  },
+                  "dropped": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1554,6 +1637,9 @@
                     "phase"
                   ],
                   "additionalProperties": true
+                },
+                "dropped": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -1850,6 +1936,57 @@
             "type",
             "id",
             "commands"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "upload.ready"
+            },
+            "id": {
+              "type": "string"
+            },
+            "uploadId": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "uploadId",
+            "path"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "upload.received"
+            },
+            "id": {
+              "type": "string"
+            },
+            "uploadId": {
+              "type": "string"
+            },
+            "received": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "uploadId",
+            "received"
           ],
           "additionalProperties": true
         }
@@ -2191,6 +2328,9 @@
             "phase"
           ],
           "additionalProperties": true
+        },
+        "dropped": {
+          "type": "boolean"
         }
       },
       "required": [

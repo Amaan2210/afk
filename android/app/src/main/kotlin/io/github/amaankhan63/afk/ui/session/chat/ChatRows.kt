@@ -26,7 +26,10 @@ private const val TOOLS_KEY_PREFIX = "tools:"
 /** The names a folded run lists before "…". */
 private const val NAMES_SHOWN = 3
 
-/** [events] as rows: each run of two or more tool calls folds into one [ChatRow.Tools]. */
+/**
+ * [events] as rows: each run of two or more tool calls folds into one [ChatRow.Tools]. Dropped
+ * events, of a branch the user replaced, are left out.
+ */
 internal fun chatRows(events: List<ChatEvent>): List<ChatRow> {
     val rows = mutableListOf<ChatRow>()
     val run = mutableListOf<ChatEvent>()
@@ -39,6 +42,7 @@ internal fun chatRows(events: List<ChatEvent>): List<ChatRow> {
         run.clear()
     }
     for (event in events) {
+        if (event.dropped) continue
         if (event.kind == ChatKind.tool && event.tool != null) {
             run += event
         } else {

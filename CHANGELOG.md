@@ -6,6 +6,38 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-11
+
+The first stable release. The app and the laptop service have been in daily use for weeks.
+
+### Added
+
+- Send files from the phone: 📎 next to the Chat box picks photos or any file (up to 50 MB each),
+  which upload to the session's folder on the laptop; each one's path goes into your message for
+  Claude or Codex to read (new `upload.begin`, `upload.chunk`, `upload.cancel` messages).
+- Permission cards name the tool and show what it would run (a command, file or URL), from
+  Claude's `PermissionRequest` hook, as soon as Claude asks.
+- Inline code in Chat is teal.
+- A new app icon.
+- Groups for sessions, made on the phone: long-press a session, Move to a group. The list shows
+  each group under its heading, which folds; a group's ⋯ menu renames, moves or deletes it.
+- The list's filters are one row of drop-downs: Group, Status and Type.
+- Each session opens on the tab it was last left on, Terminal or Chat.
+- Esc, Tab, arrows and Enter under the Chat box, as on the Terminal tab.
+- Pasted text in Chat shows in a folded "Pasted text" box, without Claude's `<pasted_content>`
+  tags.
+- A notice on the sessions list when a newer release is out, checked once when the app opens.
+- "Run in the background" in Settings, and an Allow button on the Reconnecting banner, while
+  Android limits AFK's battery use.
+
+### Fixed
+
+- The laptop's battery never showed: the app dropped it from the stats message.
+- A long command no longer stretches its permission card; it scrolls inside it.
+- A message cancelled with Esc before Claude answered, then sent again, no longer shows twice in
+  Chat (`ChatEvent.dropped`).
+- Opening the app reconnects at once instead of waiting out the retry delay.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added
@@ -89,6 +121,7 @@ The first release: the service (daemon and CLI) and the Android app.
 - Android app limitations are listed in `docs/android-follow-ups.md` and in the QA checklist's
   Known limitations.
 
-[Unreleased]: https://github.com/Amaan2210/afk/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Amaan2210/afk/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Amaan2210/afk/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/Amaan2210/afk/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Amaan2210/afk/releases/tag/v0.1.0

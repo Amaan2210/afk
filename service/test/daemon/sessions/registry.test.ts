@@ -57,7 +57,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.useRealTimers();
-  await rm(deps.sessionsDir, { recursive: true, force: true });
+  // Retried: a session folder the registry removes in the background can race this on Windows.
+  await rm(deps.sessionsDir, { recursive: true, force: true, maxRetries: 5 });
 });
 
 describe("SessionRegistry.create", () => {

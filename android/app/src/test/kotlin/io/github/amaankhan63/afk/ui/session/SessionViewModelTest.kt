@@ -14,13 +14,18 @@ import io.github.amaankhan63.afk.data.sessions.ComposerDrafts
 import io.github.amaankhan63.afk.data.sessions.FakeSessionsRepository
 import io.github.amaankhan63.afk.data.sessions.HELLO
 import io.github.amaankhan63.afk.data.sessions.session
+import io.github.amaankhan63.afk.data.uploads.PickedFile
+import io.github.amaankhan63.afk.data.uploads.PickedFiles
 import io.github.amaankhan63.afk.service.ForegroundTracker
 import io.github.amaankhan63.afk.ui.holding
+import java.io.ByteArrayInputStream
+import java.io.InputStream
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -101,6 +106,23 @@ class SessionViewModelTest {
         assertTrue(again.sendLine())
         reopened.clear()
         assertEquals("", drafts["s_1"])
+    }
+
+    /** A file sent from the phone puts its laptop path after what is typed, for the field too. */
+    @Test fun anUploadedFilesPathGoesIntoTheComposer() = runTest {
+        val files = object : PickedFiles {
+            override fun describe(uri: String) = PickedFile("shot.png", 3)
+
+            override fun open(uri: String): InputStream = ByteArrayInputStream(byteArrayOf(1, 2, 3))
+        }
+        val withFiles = SessionViewModel(repo, "s_1", files = files)
+        withFiles.onComposer("see")
+
+        withFiles.attachments.add(listOf("content://1"))
+
+        // The upload reads the file on another thread: wait for the text it sets.
+        assertEquals("see C:\\up\\shot.png ", withFiles.composerSet.first())
+        assertEquals("see C:\\up\\shot.png ", withFiles.composerText)
     }
 
     /** The commands are asked once, on the first slash, and not for a shell. */

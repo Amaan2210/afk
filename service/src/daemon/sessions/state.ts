@@ -3,7 +3,11 @@ import type { Pending, SessionState } from "../../protocol/index.js";
 export type AgentSignal =
   | { kind: "turn_start" }
   | { kind: "turn_end"; lastMessage?: string }
-  | { kind: "pending"; pending: Pending }
+  /**
+   * `fallback` marks a prompt known only from a notice that may lack its details (Claude's
+   * permission notice): it never replaces a permission already pending.
+   */
+  | { kind: "pending"; pending: Pending; fallback?: boolean }
   | { kind: "pending_cleared"; pendingId?: string }
   | { kind: "subagent_start" }
   | { kind: "subagent_stop" }
@@ -70,6 +74,8 @@ export function reduce(slice: StateSlice, signal: AgentSignal): ReduceResult {
       if (signal.pending.kind === "permission" && slice.pending?.kind === "question") {
         return { slice: { ...slice } };
       }
+      // Claude's late permission notice for a prompt its PermissionRequest hook already reported.
+      if (signal.fallback && slice.pending?.kind === "permission") return { slice: { ...slice } };
       return {
         slice: { ...slice, state: "needs_input", pending: signal.pending },
         notify: "needs_input",

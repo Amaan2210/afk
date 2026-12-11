@@ -18,9 +18,19 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 
-/** Asks for a new name, starting from [current], all of it selected. */
+/**
+ * Asks for a new name, starting from [current], all of it selected; a session's unless [title]
+ * and [confirm] say otherwise. A name longer than [maxLength] is cut short as it is typed.
+ */
 @Composable
-internal fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (String) -> Unit) {
+internal fun RenameDialog(
+    current: String,
+    onDismiss: () -> Unit,
+    title: String = "Rename session",
+    confirm: String = "Rename",
+    maxLength: Int = Int.MAX_VALUE,
+    onRename: (String) -> Unit
+) {
     var name by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(current, TextRange(0, current.length)))
     }
@@ -28,11 +38,11 @@ internal fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (Str
     LaunchedEffect(focus) { focus.requestFocus() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename session") },
+        title = { Text(title) },
         text = {
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = { if (it.text.length <= maxLength) name = it },
                 modifier = Modifier.focusRequester(focus),
                 label = { Text("Name") },
                 singleLine = true
@@ -41,7 +51,7 @@ internal fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (Str
         // The daemon refuses a blank name.
         confirmButton = {
             TextButton(onClick = { onRename(name.text.trim()) }, enabled = name.text.isNotBlank()) {
-                Text("Rename")
+                Text(confirm)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }

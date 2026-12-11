@@ -87,22 +87,27 @@ internal fun insertedChar(before: String, after: String): Char? {
     return c.takeIf { !it.isISOControl() && after.removeRange(at, at + 1) == before }
 }
 
+/** The Chat tab's keys: those of the terminal's bar but the keyboard, which the Chat box has. */
+val CHAT_KEYS: List<KeyBarKey> = KeyBarKey.entries - KeyBarKey.Keyboard
+
 /**
- * The keys a phone keyboard lacks, in one row under the terminal. Keys send their bytes to
- * [onBytes]; Ctrl shows when it is armed; the keyboard key calls [onToggleKeyboard].
+ * The keys a phone keyboard lacks, in one row under the terminal or the Chat box: [keys], all of
+ * them by default. Keys send their bytes to [onBytes]; Ctrl shows when it is armed; the keyboard
+ * key calls [onToggleKeyboard].
  */
 @Composable
 fun KeyBar(
     state: KeyBarState,
     onBytes: (ByteArray) -> Unit,
     onToggleKeyboard: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    keys: List<KeyBarKey> = KeyBarKey.entries
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        KeyBarKey.entries.forEach { key ->
+        keys.forEach { key ->
             val armed = key == KeyBarKey.Ctrl && state.ctrlArmed
             Key(
                 key = key,

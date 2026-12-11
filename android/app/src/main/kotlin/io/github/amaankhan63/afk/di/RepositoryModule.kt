@@ -8,6 +8,10 @@ import io.github.amaankhan63.afk.data.connection.ConnectionManager
 import io.github.amaankhan63.afk.data.connection.ConnectionManagerFactory
 import io.github.amaankhan63.afk.data.sessions.DefaultSessionsRepository
 import io.github.amaankhan63.afk.data.sessions.SessionsRepository
+import io.github.amaankhan63.afk.data.settings.StoredTabMemory
+import io.github.amaankhan63.afk.data.settings.TabMemory
+import io.github.amaankhan63.afk.data.uploads.ContentResolverFiles
+import io.github.amaankhan63.afk.data.uploads.PickedFiles
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -41,4 +45,10 @@ object RepositoryModule {
         manager: ConnectionManager,
         @AppScope scope: CoroutineScope
     ): SessionsRepository = DefaultSessionsRepository(manager, scope)
+
+    @Provides
+    fun providePickedFiles(files: ContentResolverFiles): PickedFiles = files
+
+    @Provides
+    fun provideTabMemory(memory: StoredTabMemory): TabMemory = memory
 }

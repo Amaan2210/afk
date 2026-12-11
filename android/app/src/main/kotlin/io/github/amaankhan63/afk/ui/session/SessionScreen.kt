@@ -1,5 +1,7 @@
 package io.github.amaankhan63.afk.ui.session
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -52,6 +54,7 @@ import io.github.amaankhan63.afk.ui.theme.LocalAfkThemeId
 import io.github.amaankhan63.afk.ui.theme.Palettes
 import java.time.Instant
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** How often a working session's time is brought up to date. */
@@ -87,6 +90,10 @@ fun SessionScreen(
     // The field's text lives here, not in the round trip through the view model's flows: a
     // recomposition before that trip ends would put stale text back under the keyboard.
     var composer by rememberSaveable { mutableStateOf(viewModel.composerText) }
+    // Any file: Android's picker, its photos included; each one starts uploading at once.
+    val pickFiles = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris -> viewModel.attachments.add(uris.map { it.toString() }) }
     val keyBarState = remember { KeyBarState() }
     val composerFocus = remember { FocusRequester() }
     val snackbar = remember { SnackbarHostState() }
@@ -155,7 +162,9 @@ fun SessionScreen(
     LaunchedEffect(pager, hasChat) {
         // A terminal alone has no tab to select.
         if (!hasChat) return@LaunchedEffect
-        snapshotFlow { pager.settledPage }.collect {
+        // Its first page is where the pager stood, not a choice: a session left on Chat would
+        // be put back on the terminal while the pager still moves there.
+        snapshotFlow { pager.settledPage }.drop(1).collect {
             val settled = SessionTab.entries.getOrNull(it) ?: return@collect
             viewModel.selectTab(settled)
             // The laptop may have resized the terminal while it was out of sight.
@@ -241,7 +250,17 @@ fun SessionScreen(
                                 }
                             )
                         }
+                        val attached by viewModel.attachments.items
+                            .collectAsStateWithLifecycle()
+                        if (attached.isNotEmpty()) {
+                            AttachmentChips(
+                                items = attached,
+                                onRemove = viewModel.attachments::remove,
+                                onRetry = viewModel.attachments::retry
+                            )
+                        }
                         Composer(
+                            onAttach = { pickFiles.launch(arrayOf("*/*")) },
                             value = composer,
                             onChange = { text ->
                                 // With Ctrl armed, one typed character goes out as its control
@@ -277,6 +296,17 @@ fun SessionScreen(
                             placeholder = state.composerPlaceholder,
                             modifier = Modifier.focusRequester(composerFocus)
                         )
+                        // Esc, arrows and Enter straight to the agent, as on the Terminal tab:
+                        // Esc stops a message Claude has not answered yet.
+                        if (settings.keyBar) {
+                            KeyBar(
+                                state = keyBarState,
+                                onBytes = viewModel::sendKeys,
+                                onToggleKeyboard = {},
+                                modifier = Modifier.padding(bottom = 6.dp),
+                                keys = CHAT_KEYS
+                            )
+                        }
                     }
                 }
             }

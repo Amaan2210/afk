@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.amaankhan63.afk.data.sessions.SessionFilter
+import io.github.amaankhan63.afk.data.update.NewRelease
 import io.github.amaankhan63.afk.ui.settings.AppSettingsViewModel
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -56,6 +57,7 @@ fun SessionsScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -
     val viewModel: SessionsViewModel = hiltViewModel()
     val appSettings: AppSettingsViewModel = hiltViewModel()
     val state by viewModel.ui.collectAsStateWithLifecycle()
+    val release by viewModel.newRelease.collectAsStateWithLifecycle()
     val settings by appSettings.settings.collectAsStateWithLifecycle()
     // The field's text lives here, not in the round trip through the view model's flows: a
     // recomposition before that trip ends would put stale text back under the keyboard.
@@ -91,6 +93,16 @@ fun SessionsScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -
         muted = settings.mutedSessions,
         onMute = appSettings::setMuted,
         onHide = appSettings::setHidden,
+        groups = GroupActions(
+            onNew = appSettings::newGroup,
+            onRename = appSettings::renameGroup,
+            onDelete = appSettings::deleteGroup,
+            onMove = appSettings::moveGroup,
+            onSet = appSettings::setGroup,
+            onToggleFold = appSettings::toggleFold
+        ),
+        newRelease = release?.takeIf { it.version != settings.skippedUpdate },
+        onSkipUpdate = appSettings::skipUpdate,
         disconnected = settings.disconnected,
         onConnect = { appSettings.setDisconnected(false) },
         snackbarHostState = snackbar,
@@ -98,7 +110,20 @@ fun SessionsScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -
     )
 }
 
-/** The home screen as [state] describes it; a long press on a card opens its actions. */
+/** What can be done to the owner's groups, as [AppSettingsViewModel] does it. */
+class GroupActions(
+    val onNew: (name: String, sessionId: String?) -> Unit = { _, _ -> },
+    val onRename: (id: String, name: String) -> Unit = { _, _ -> },
+    val onDelete: (id: String) -> Unit = {},
+    val onMove: (id: String, by: Int) -> Unit = { _, _ -> },
+    val onSet: (sessionId: String, groupId: String?) -> Unit = { _, _ -> },
+    val onToggleFold: (id: String) -> Unit = {}
+)
+
+/**
+ * The home screen as [state] describes it; a long press on a card opens its actions. With groups,
+ * the cards sit under their groups' headings.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionsScreen(
@@ -114,12 +139,17 @@ fun SessionsScreen(
     muted: Set<String> = emptySet(),
     onMute: (id: String, muted: Boolean) -> Unit = { _, _ -> },
     onHide: (id: String, hidden: Boolean) -> Unit = { _, _ -> },
+    groups: GroupActions = GroupActions(),
+    newRelease: NewRelease? = null,
+    onSkipUpdate: (version: String) -> Unit = {},
     disconnected: Boolean = false,
     onConnect: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     now: Instant = Instant.now()
 ) {
     var actionsFor by rememberSaveable { mutableStateOf<String?>(null) }
+    // The group being renamed; the empty id asks for a new group's name.
+    var naming by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -157,6 +187,13 @@ fun SessionsScreen(
                     modifier = top
                 )
             }
+            newRelease?.let {
+                UpdateCard(
+                    release = it,
+                    onLater = { onSkipUpdate(it.version) },
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp)
+                )
+            }
             OutlinedTextField(
                 value = state.query,
                 onValueChange = onQuery,
@@ -166,10 +203,13 @@ fun SessionsScreen(
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium
             )
-            FilterChipsRow(
+            FilterBar(
                 filter = state.filter,
                 counts = state.counts,
+                groups = state.grouping.groups,
+                groupCounts = state.groupCounts,
                 onFilter = onFilter,
+                onNewGroup = { naming = "" },
                 modifier = Modifier.padding(vertical = 8.dp)
             )
             LazyColumn(
@@ -177,16 +217,36 @@ fun SessionsScreen(
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = FAB_CLEARANCE),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(state.sessions, key = { it.id }) { session ->
-                    SessionCard(
-                        session = session,
-                        onClick = { onOpen(session.id) },
-                        onLongClick = { actionsFor = session.id },
-                        workingSince = state.workingSince[session.id],
-                        now = now,
-                        muted = session.id in muted,
-                        lastSeen = disconnected
-                    )
+                val order = state.grouping.groups
+                state.sections.forEach { section ->
+                    if (section.heading) {
+                        item(key = section.key) {
+                            val group = section.group
+                            val at = order.indexOfFirst { it.id == group?.id }
+                            GroupHeading(
+                                section = section,
+                                onToggleFold = { group?.let { groups.onToggleFold(it.id) } },
+                                onRename = { naming = group?.id },
+                                onMove = { by -> group?.let { groups.onMove(it.id, by) } },
+                                onDelete = { group?.let { groups.onDelete(it.id) } },
+                                canMoveUp = at > 0,
+                                canMoveDown = at in 0 until order.lastIndex
+                            )
+                        }
+                    }
+                    if (!section.folded) {
+                        items(section.sessions, key = { it.id }) { session ->
+                            SessionCard(
+                                session = session,
+                                onClick = { onOpen(session.id) },
+                                onLongClick = { actionsFor = session.id },
+                                workingSince = state.workingSince[session.id],
+                                now = now,
+                                muted = session.id in muted,
+                                lastSeen = disconnected
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -205,7 +265,22 @@ fun SessionsScreen(
             muted = target.id in muted,
             onMute = { onMute(target.id, it) },
             hidden = target.id in state.hidden,
-            onHide = { onHide(target.id, it) }
+            onHide = { onHide(target.id, it) },
+            groups = state.grouping.groups,
+            groupId = state.grouping.groupOf(target.id)?.id,
+            onGroup = { groups.onSet(target.id, it) },
+            onNewGroup = { groups.onNew(it, target.id) }
+        )
+    }
+    naming?.let { id ->
+        val current = state.grouping.groups.find { it.id == id }?.name.orEmpty()
+        GroupNameDialog(
+            current = current,
+            onDismiss = { naming = null },
+            onDone = { name ->
+                if (id.isEmpty()) groups.onNew(name, null) else groups.onRename(id, name)
+                naming = null
+            }
         )
     }
     // A session the daemon removes takes its actions with it for good.

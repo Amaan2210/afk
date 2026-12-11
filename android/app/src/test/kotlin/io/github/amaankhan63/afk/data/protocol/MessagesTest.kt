@@ -55,6 +55,17 @@ class MessagesTest {
         assertEquals(Stats("t", 1, 2, 3.5, true), m.toStats())
     }
 
+    /** The battery used to be dropped on the way from the message to [Stats]. */
+    @Test
+    fun statsKeepsTheBattery() {
+        val m = AfkJson.decodeServer(
+            """{"type":"stats","at":"t","ramUsedBytes":1,"ramTotalBytes":2,""" +
+                """"cpuPercent":3.5,"keepAwakeActive":false,""" +
+                """"battery":{"percent":82,"pluggedIn":true,"charging":true}}"""
+        ) as ServerMessage.StatsMsg
+        assertEquals(Battery(82, pluggedIn = true, charging = true), m.toStats().battery)
+    }
+
     @Test
     fun encodesAuthWithDiscriminatorFirst() {
         val s = AfkJson.encodeClient(

@@ -148,13 +148,13 @@ class DefaultSessionsRepository(
     }
 
     override suspend fun killSession(id: String): Result<Unit> =
-        call(ClientMessage.SessionKill(NO_ID, id), ::acked)
+        call(ClientMessage.SessionKill(NO_ID, id), read = ::acked)
 
     override suspend fun resumeSession(id: String): Result<String> =
         call(ClientMessage.SessionResume(NO_ID, id)) { (it as? ServerMessage.Ack)?.sessionId }
 
     override suspend fun renameSession(id: String, name: String): Result<Unit> =
-        call(ClientMessage.SessionRename(NO_ID, id, name), ::acked)
+        call(ClientMessage.SessionRename(NO_ID, id, name), read = ::acked)
 
     override suspend fun answerPending(
         id: String,
@@ -162,11 +162,31 @@ class DefaultSessionsRepository(
         choices: List<Int>?,
         text: String?,
         decision: String?
-    ): Result<Unit> =
-        call(ClientMessage.PendingAnswer(NO_ID, id, pendingId, choices, text, decision), ::acked)
+    ): Result<Unit> = call(
+        ClientMessage.PendingAnswer(NO_ID, id, pendingId, choices, text, decision),
+        read = ::acked
+    )
 
     override suspend fun listCommands(id: String): Result<List<SlashCommand>> =
         call(ClientMessage.CommandsList(NO_ID, id)) { (it as? ServerMessage.Commands)?.commands }
+
+    override suspend fun beginUpload(
+        id: String,
+        name: String,
+        size: Long
+    ): Result<ServerMessage.UploadReady> =
+        call(ClientMessage.UploadBegin(NO_ID, id, name, size)) { it as? ServerMessage.UploadReady }
+
+    override suspend fun sendUploadChunk(
+        uploadId: String,
+        offset: Long,
+        bytes: ByteArray
+    ): Result<Long> = call(
+        ClientMessage.UploadChunk(NO_ID, uploadId, offset, Base64Codec.encode(bytes)),
+        CHUNK_TIMEOUT_MS
+    ) { (it as? ServerMessage.UploadReceived)?.received }
+
+    override fun cancelUpload(uploadId: String) = manager.send(ClientMessage.UploadCancel(uploadId))
 
     override suspend fun listDirs(path: String?): Result<ServerMessage.FsDirs> =
         call(ClientMessage.FsListDirs(NO_ID, path)) { it as? ServerMessage.FsDirs }
@@ -176,7 +196,8 @@ class DefaultSessionsRepository(
             (it as? ServerMessage.DaemonSettingsMsg)?.settings
         }
 
-    override suspend fun stopDaemon(): Result<Unit> = call(ClientMessage.DaemonStop(NO_ID), ::acked)
+    override suspend fun stopDaemon(): Result<Unit> =
+        call(ClientMessage.DaemonStop(NO_ID), read = ::acked)
 
     private suspend fun onPush(msg: ServerMessage) {
         when (msg) {
@@ -289,7 +310,7 @@ class DefaultSessionsRepository(
             }
         }
         val reply = try {
-            ask(request)
+            ask(request, REQUEST_TIMEOUT_MS)
         } catch (e: AfkError) {
             if (e.code == ERROR_TIMEOUT) throw e
             reader.cancel()
@@ -299,9 +320,13 @@ class DefaultSessionsRepository(
     }
 
     /** Sends [msg]; [read] takes the result out of the reply, or null when it holds none. */
-    private suspend fun <T : Any> call(msg: ClientMessage, read: (ServerMessage) -> T?): Result<T> {
+    private suspend fun <T : Any> call(
+        msg: ClientMessage,
+        timeoutMs: Long = REQUEST_TIMEOUT_MS,
+        read: (ServerMessage) -> T?
+    ): Result<T> {
         val reply = try {
-            ask(msg)
+            ask(msg, timeoutMs)
         } catch (e: AfkError) {
             return Result.failure(e)
         }
@@ -313,8 +338,8 @@ class DefaultSessionsRepository(
     }
 
     /** [ConnectionManager.request], its timeout turned into [AfkError] ([ERROR_TIMEOUT]). */
-    private suspend fun ask(msg: ClientMessage): ServerMessage = try {
-        manager.request(msg)
+    private suspend fun ask(msg: ClientMessage, timeoutMs: Long): ServerMessage = try {
+        manager.request(msg, timeoutMs)
     } catch (e: TimeoutCancellationException) {
         // A caller cancelled by its own timeout is cancelled, not timed out.
         currentCoroutineContext().ensureActive()
@@ -331,6 +356,10 @@ class DefaultSessionsRepository(
         /** `request` stamps its own id over this placeholder. */
         const val NO_ID = ""
         const val ERROR_INTERNAL = "internal"
+        const val REQUEST_TIMEOUT_MS = 10_000L
+
+        /** A chunk is half a megabyte: on a slow mobile link it takes a while. */
+        const val CHUNK_TIMEOUT_MS = 60_000L
 
         /** The pause between a line's text and its Enter: long enough for the agent to redraw. */
         const val ENTER_DELAY_MS = 150L

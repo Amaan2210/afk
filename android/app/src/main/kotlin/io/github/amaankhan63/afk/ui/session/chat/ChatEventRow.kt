@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -87,23 +86,30 @@ private fun UserBubble(text: String, modifier: Modifier) {
         Box(Modifier.fillMaxWidth(BUBBLE_WIDTH).wrapContentWidth(Alignment.End)) {
             // A long press selects the message's text, to copy it.
             SelectionContainer {
-                Text(
+                MessageText(
                     text = text,
                     modifier = Modifier
                         .background(LocalAfkPalette.current.accentSoft, BUBBLE_SHAPE)
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium
+                        .padding(horizontal = 12.dp, vertical = 9.dp)
                 )
             }
         }
     }
 }
 
+/** How strongly inline code's colour tints the background behind it. */
+private const val CODE_TINT_ALPHA = 0.12f
+
 /** The event's text as markdown, parsed once per text; a long press selects it, to copy it. */
 @Composable
 private fun AssistantText(event: ChatEvent, modifier: Modifier) {
-    val blocks = remember(event.id, event.text) { Markdown.parse(event.text.orEmpty()) }
+    val teal = LocalAfkPalette.current.code
+    val code = remember(teal) {
+        Markdown.CODE.copy(color = teal, background = teal.copy(alpha = CODE_TINT_ALPHA))
+    }
+    val blocks = remember(event.id, event.text, code) {
+        Markdown.parse(event.text.orEmpty(), code)
+    }
     SelectionContainer(modifier.fillMaxWidth()) {
         MarkdownText(blocks, Modifier.fillMaxWidth())
     }

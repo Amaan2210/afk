@@ -6,7 +6,9 @@ import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.data.protocol.Stats
 import io.github.amaankhan63.afk.data.sessions.FakeSessionsRepository
+import io.github.amaankhan63.afk.data.sessions.Grouping
 import io.github.amaankhan63.afk.data.sessions.HELLO
+import io.github.amaankhan63.afk.data.sessions.NO_GROUP
 import io.github.amaankhan63.afk.data.sessions.SessionFilter
 import io.github.amaankhan63.afk.data.sessions.StateFilter
 import io.github.amaankhan63.afk.data.sessions.session
@@ -109,6 +111,45 @@ class SessionsViewModelTest {
         // Every session stays reachable for the long-press actions, whatever the list shows.
         val all = vm.ui.value.allSessions.map { it.id }
         assertEquals(listOf("s_codex", "s_work", "s_shell", "s_ended"), all)
+    }
+
+    @Test fun groupsGiveTheListItsHeadings() = runTest {
+        repo.sessions.value = listOf(needsCodex, workingClaude, idleShell)
+        val grouping = MutableStateFlow(
+            Grouping().add("Bravent", id = "b").first.add("Empty", id = "e").first
+                .put("s_codex", "b")
+                .put("s_work", "b")
+        )
+        val vm = SessionsViewModel(repo, groupingFlow = grouping).also { collecting(it.ui) }
+        fun sections() = vm.ui.value.sections.map { s -> s.group?.name to s.sessions.map { it.id } }
+
+        // A group with nothing in it has no heading; those in none come last.
+        assertEquals(
+            listOf("Bravent" to listOf("s_codex", "s_work"), null to listOf("s_shell")),
+            sections()
+        )
+        assertEquals(1, vm.ui.value.sections.first().needsYou)
+        assertEquals(mapOf("b" to 2, NO_GROUP to 1), vm.ui.value.groupCounts)
+
+        vm.onFilter(SessionFilter(group = "b"))
+        assertEquals(listOf("s_codex", "s_work"), vm.ids())
+        assertEquals(false, vm.ui.value.sections.single().heading)
+
+        vm.onFilter(SessionFilter(group = NO_GROUP))
+        assertEquals(listOf("s_shell"), vm.ids())
+
+        // The group shown is deleted: every group again.
+        vm.onFilter(SessionFilter(group = "b"))
+        grouping.value = grouping.value.remove("b")
+        assertEquals(listOf("s_codex", "s_work", "s_shell"), vm.ids())
+    }
+
+    @Test fun noGroupsNoHeadings() = runTest {
+        repo.sessions.value = listOf(needsCodex, idleShell)
+        val vm = shownViewModel()
+        val only = vm.ui.value.sections.single()
+        assertEquals(false, only.heading)
+        assertEquals(listOf("s_codex", "s_shell"), only.sessions.map { it.id })
     }
 
     @Test fun hiddenSessionsAreListedAndCountedOnlyUnderHidden() = runTest {

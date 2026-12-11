@@ -10,10 +10,17 @@ import io.github.amaankhan63.afk.data.protocol.SessionState
  */
 enum class StateFilter { All, NeedsYou, Working, Done, Hidden }
 
-/** Which sessions the list shows; an empty [agents] set means every kind. */
+/** The [SessionFilter.group] that lists the sessions in no group. */
+const val NO_GROUP = ""
+
+/**
+ * Which sessions the list shows; an empty [agents] set means every kind. [group] is a group's id,
+ * [NO_GROUP], or null for every group; the screen applies it, as only it knows the groups.
+ */
 data class SessionFilter(
     val state: StateFilter = StateFilter.All,
-    val agents: Set<SessionKind> = emptySet()
+    val agents: Set<SessionKind> = emptySet(),
+    val group: String? = null
 ) {
     fun accepts(s: Session): Boolean =
         state.accepts(s.state) && (agents.isEmpty() || s.kind in agents)

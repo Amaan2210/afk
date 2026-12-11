@@ -3,8 +3,8 @@ import { CLAUDE_HOOK_EVENTS, renderClaudeSettings } from "../../src/launch/claud
 describe("renderClaudeSettings", () => {
   const s = renderClaudeSettings({ nodeExe: "C:\\n\\node.exe", cliEntry: "D:\\a b\\cli.js" });
 
-  it("registers all nine hook events with the quoted relay command", () => {
-    expect(CLAUDE_HOOK_EVENTS).toHaveLength(9);
+  it("registers all ten hook events with the quoted relay command", () => {
+    expect(CLAUDE_HOOK_EVENTS).toHaveLength(10);
     for (const ev of CLAUDE_HOOK_EVENTS)
       expect(s.hooks[ev][0]!.hooks[0]!.command).toBe(
         `"C:\\n\\node.exe" "D:\\a b\\cli.js" hook ${ev}`,
@@ -33,5 +33,11 @@ describe("renderClaudeSettings", () => {
       padding: 0,
       refreshInterval: 3,
     });
+  });
+
+  it("lets Claude read the uploads folder only when there is one", () => {
+    expect(s).not.toHaveProperty("permissions");
+    const withUploads = renderClaudeSettings({ nodeExe: "n", cliEntry: "c", uploadsDir: "D:\\u" });
+    expect(withUploads.permissions).toEqual({ additionalDirectories: ["D:\\u"] });
   });
 });
