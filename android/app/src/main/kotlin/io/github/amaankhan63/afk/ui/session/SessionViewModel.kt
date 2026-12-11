@@ -13,6 +13,8 @@ import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.data.protocol.SlashCommand
 import io.github.amaankhan63.afk.data.sessions.ComposerDrafts
 import io.github.amaankhan63.afk.data.sessions.SessionsRepository
+import io.github.amaankhan63.afk.data.uploads.PickedFile
+import io.github.amaankhan63.afk.data.uploads.PickedFiles
 import io.github.amaankhan63.afk.di.StripChipsFlow
 import io.github.amaankhan63.afk.service.ForegroundTracker
 import io.github.amaankhan63.afk.ui.navigation.Routes
@@ -41,21 +43,24 @@ class SessionViewModel internal constructor(
     private val repo: SessionsRepository,
     private val sessionId: String,
     stripChips: Flow<List<StripChip>> = flowOf(DEFAULT_STRIP_CHIPS),
-    private val drafts: ComposerDrafts = ComposerDrafts()
+    private val drafts: ComposerDrafts = ComposerDrafts(),
+    files: PickedFiles = NoFiles
 ) : ViewModel() {
     /** [savedStateHandle] holds the session's id as the route's `id`. */
     @Inject constructor(
         savedStateHandle: SavedStateHandle,
         repo: SessionsRepository,
         @StripChipsFlow stripChips: @JvmSuppressWildcards Flow<List<StripChip>>,
-        drafts: ComposerDrafts
+        drafts: ComposerDrafts,
+        files: PickedFiles
     ) : this(
         repo,
         checkNotNull(savedStateHandle.get<String>(Routes.ARG_ID)) {
             "The session route has no ${Routes.ARG_ID}"
         },
         stripChips,
-        drafts
+        drafts,
+        files
     )
 
     /** The session's terminal. It lives as long as the view model, so a rotation keeps it. */
@@ -108,16 +113,23 @@ class SessionViewModel internal constructor(
     /** The composer's new text after a change of tab carried text in or out, for the screen. */
     val composerSet: Flow<String> = composerTexts.receiveAsFlow()
 
+    /** Files picked to send with the message; each one's laptop path goes into the composer. */
+    val attachments = Attachments(
+        repo,
+        files,
+        sessionId,
+        viewModelScope,
+        onUploaded = { setComposer(withPath(composer.value, it)) },
+        onRemoved = { setComposer(withoutPath(composer.value, it)) }
+    )
+
     private val carry = TabCarry(
         bridge = bridge,
         scope = viewModelScope,
         canType = ::canCarry,
         type = { repo.ptyInput(sessionId, it) },
         composer = { composer.value },
-        setComposer = {
-            composer.value = it
-            composerTexts.trySend(it)
-        }
+        setComposer = ::setComposer
     )
 
     // A resume under way: a second tap meanwhile would start a second session.
@@ -162,6 +174,12 @@ class SessionViewModel internal constructor(
         if (text.startsWith("/")) askCommands()
     }
 
+    /** Sets the composer's text from here, not from typing: the screen's field follows. */
+    private fun setComposer(text: String) {
+        composer.value = text
+        composerTexts.trySend(text)
+    }
+
     private fun askCommands() {
         if (commandsAsked || current.value?.kind == SessionKind.shell) return
         commandsAsked = true
@@ -198,6 +216,7 @@ class SessionViewModel internal constructor(
         } else {
             repo.typeLine(sessionId, text)
         }
+        attachments.sent()
         return true
     }
 
@@ -295,6 +314,13 @@ class SessionViewModel internal constructor(
         const val STOP_TIMEOUT_MS = 5_000L
         const val DEFAULT_COLS = 80
         const val DEFAULT_ROWS = 24
+
+        /** Reads no file: for a view model made without the app's [PickedFiles]. */
+        val NoFiles = object : PickedFiles {
+            override fun describe(uri: String): PickedFile? = null
+
+            override fun open(uri: String): java.io.InputStream? = null
+        }
 
         /** A Send held back while a prompt the composer cannot answer waits. */
         const val ERROR_PROMPT_WAITING = "prompt_waiting"

@@ -1,5 +1,7 @@
 package io.github.amaankhan63.afk.ui.session
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -87,6 +89,10 @@ fun SessionScreen(
     // The field's text lives here, not in the round trip through the view model's flows: a
     // recomposition before that trip ends would put stale text back under the keyboard.
     var composer by rememberSaveable { mutableStateOf(viewModel.composerText) }
+    // Any file: Android's picker, its photos included; each one starts uploading at once.
+    val pickFiles = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris -> viewModel.attachments.add(uris.map { it.toString() }) }
     val keyBarState = remember { KeyBarState() }
     val composerFocus = remember { FocusRequester() }
     val snackbar = remember { SnackbarHostState() }
@@ -241,7 +247,17 @@ fun SessionScreen(
                                 }
                             )
                         }
+                        val attached by viewModel.attachments.items
+                            .collectAsStateWithLifecycle()
+                        if (attached.isNotEmpty()) {
+                            AttachmentChips(
+                                items = attached,
+                                onRemove = viewModel.attachments::remove,
+                                onRetry = viewModel.attachments::retry
+                            )
+                        }
                         Composer(
+                            onAttach = { pickFiles.launch(arrayOf("*/*")) },
                             value = composer,
                             onChange = { text ->
                                 // With Ctrl armed, one typed character goes out as its control

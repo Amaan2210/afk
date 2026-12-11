@@ -12,6 +12,9 @@ The first stable release. The app and the laptop service have been in daily use 
 
 ### Added
 
+- Send files from the phone: 📎 next to the Chat box picks photos or any file (up to 50 MB each),
+  which upload to the session's folder on the laptop; each one's path goes into your message for
+  Claude or Codex to read (new `upload.begin`, `upload.chunk`, `upload.cancel` messages).
 - Permission cards name the tool and show what it would run (a command, file or URL), from
   Claude's `PermissionRequest` hook, as soon as Claude asks.
 - Inline code in Chat is teal.

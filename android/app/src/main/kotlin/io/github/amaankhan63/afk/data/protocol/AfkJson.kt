@@ -57,6 +57,8 @@ object ServerMessageSerializer : JsonContentPolymorphicSerializer<ServerMessage>
             "notify" -> ServerMessage.Notify.serializer()
             "fs.dirs" -> ServerMessage.FsDirs.serializer()
             "commands" -> ServerMessage.Commands.serializer()
+            "upload.ready" -> ServerMessage.UploadReady.serializer()
+            "upload.received" -> ServerMessage.UploadReceived.serializer()
             else -> ServerMessage.Unknown.serializer()
         }
     }

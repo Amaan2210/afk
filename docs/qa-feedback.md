@@ -499,6 +499,7 @@ Screenshots stay with the owner. Do not commit.
       your permission"; only the Terminal shows the command.
 - [x] **R5-3. Colour inline code in Chat.** Short `code` bits look like the text around them.
 - [x] **R5-4. New app icon** in `assets/icon.png`.
+- [x] **R5-5. Send files from the phone** to a session (asked 2026-12-11).
 
 ## Fix log
 
@@ -719,4 +720,8 @@ phone**.
 - **R5-3 (code).** Inline code is teal on a faint teal tint, in every theme. Code blocks unchanged.
 - **R5-4 (icon).** Redrawn as vectors from the PNG; outlines a little thicker to read at launcher
   size. Themed icon and `assets/icon.svg` match.
+- **R5-5 (uploads).** 📎 next to the Chat box. Files go to the session's own folder on the laptop
+  (`%LOCALAPPDATA%\afk\sessions\<id>\uploads`), deleted with the session; up to 50 MB each, sent
+  in 512 KB pieces. The path goes into the message; Claude may read the folder without asking.
+  Later (future list): from the Terminal tab, and Share to AFK from other apps.
 - Needs: the 1.0.0 APK (R5-1, R5-3, R5-4) and the laptop update plus a new Claude session (R5-2).
