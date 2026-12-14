@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.amaankhan63.afk.R
 
@@ -47,7 +48,8 @@ fun Composer(
     onSend: () -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    onAttach: (() -> Unit)? = null
+    onAttach: (() -> Unit)? = null,
+    bottomPadding: Dp = 12.dp
 ) {
     val colors = MaterialTheme.colorScheme
     // The field as last typed, cursor and all; while [value] holds other text, that text shows.
@@ -57,7 +59,7 @@ fun Composer(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = if (onAttach != null) 2.dp else 10.dp, end = 10.dp)
-            .padding(top = 8.dp, bottom = 12.dp),
+            .padding(top = 8.dp, bottom = bottomPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

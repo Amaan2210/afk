@@ -261,6 +261,8 @@ fun SessionScreen(
                         }
                         Composer(
                             onAttach = { pickFiles.launch(arrayOf("*/*")) },
+                            // The key bar below brings its own gap.
+                            bottomPadding = if (settings.keyBar) 0.dp else 12.dp,
                             value = composer,
                             onChange = { text ->
                                 // With Ctrl armed, one typed character goes out as its control
