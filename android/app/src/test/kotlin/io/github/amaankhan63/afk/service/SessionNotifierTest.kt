@@ -61,6 +61,26 @@ class SessionNotifierTest {
         assertNotNull(notifier.build(notify(sessionId = "s_2")))
     }
 
+    @Test fun allDoneSessionsNotifyOnlyOnceNothingRuns() {
+        var running = true
+        val notifier = SessionNotifier(
+            context,
+            allDoneProvider = { setOf("s_1") },
+            stillRunning = { running }
+        ) { NotificationPrefs(subagents = true) }
+
+        assertNull(notifier.build(notify(event = "finished")))
+        assertNull(notifier.build(notify(event = "subagent_finished")))
+        // Questions still come: the session is stuck until they are answered.
+        assertNotNull(notifier.build(notify(pending = question(options = 2))))
+        // Other sessions as before.
+        assertNotNull(notifier.build(notify(event = "finished", sessionId = "s_2")))
+
+        running = false
+        assertNotNull(notifier.build(notify(event = "finished")))
+        assertNull(notifier.build(notify(event = "subagent_finished")))
+    }
+
     @Test fun textQuestionHasTwoChoicesAndReply() {
         val n = notifier().build(notify(pending = question(options = 4)))!!
         assertEquals(listOf("Option 1", "Option 2", "Reply"), n.titles())

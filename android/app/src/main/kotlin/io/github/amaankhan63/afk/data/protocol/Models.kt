@@ -30,8 +30,22 @@ data class Session(
     /** True while the agent runs without asking permission (Claude's bypass mode, Codex's yolo). */
     val skipsPermissions: Boolean = false,
     val subagentsRunning: Int = 0,
-    val pending: Pending? = null
+    val pending: Pending? = null,
+    /** The shells and agents Claude left running in the background, oldest first. */
+    val background: List<BackgroundTask> = emptyList()
 )
+
+/** A shell or agent running in the background; [label] is its description, else its command. */
+@Serializable
+data class BackgroundTask(
+    val id: String,
+    val kind: BackgroundKind,
+    val label: String,
+    val startedAt: String
+)
+
+@Serializable
+enum class BackgroundKind { shell, agent }
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable

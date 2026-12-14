@@ -185,6 +185,8 @@ fun SessionScreen(
                 onCopied = { scope.launch { snackbar.showSnackbar("Copied") } },
                 muted = sessionId in settings.mutedSessions,
                 onMute = { appSettings.setMuted(sessionId, it) },
+                allDone = sessionId in settings.allDoneSessions,
+                onAllDone = { appSettings.setAllDone(sessionId, it) },
                 hidden = sessionId in settings.hiddenSessions,
                 // Hidden, it is out of the phone's list, so back to it: the session runs on.
                 onHide = { hide ->
