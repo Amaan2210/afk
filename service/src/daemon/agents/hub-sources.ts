@@ -1,5 +1,6 @@
-import type { ChatEvent, Strip } from "../../protocol/index.js";
+import type { BackgroundTask, ChatEvent, Strip } from "../../protocol/index.js";
 import type { AgentSignal } from "../sessions/state.js";
+import { ClaudeBackground } from "./claude/background.js";
 import { parentUuidOf, subagentDirFor, SubagentWatcher } from "./claude/subagents.js";
 import {
   ClaudeTranscriptNormalizer,
@@ -28,6 +29,8 @@ export interface SourceSink {
   permissionMode(mode: string): void;
   /** The agent's own name for the conversation. */
   title(title: string): void;
+  /** What the agent runs in the background now, whenever that changes. */
+  background(tasks: BackgroundTask[]): void;
   error(err: Error): void;
 }
 
@@ -80,20 +83,28 @@ class ThreadTail {
  */
 export class ClaudeSource implements AttachedSource {
   private main = new ClaudeTranscriptNormalizer(MAIN_THREAD);
+  private background: ClaudeBackground;
   private readonly mainTail: ThreadTail;
   private readonly watcher: SubagentWatcher;
   private readonly subagentTails: ThreadTail[] = [];
 
+  /** `since`: when the session started, as an ISO time; older background tasks are not its own. */
   constructor(
     transcriptPath: string,
     private readonly sink: SourceSink,
+    private readonly since?: string,
   ) {
+    this.background = new ClaudeBackground(since);
     this.mainTail = new ThreadTail(transcriptPath, sink, {
       line: (obj, live) => this.mainLine(obj, live),
       reset: () => {
         sink.clear(MAIN_THREAD);
         this.main = new ClaudeTranscriptNormalizer(MAIN_THREAD);
+        this.background = new ClaudeBackground(this.since);
+        sink.background([]);
       },
+      // The lines first read settle what still runs: said once, not line by line.
+      caughtUp: () => sink.background(this.background.tasks),
     });
     this.watcher = new SubagentWatcher(subagentDirFor(transcriptPath), sink.pollMs);
     this.watcher.on("file", (path, threadId) => this.addSubagent(path, threadId));
@@ -124,10 +135,12 @@ export class ClaudeSource implements AttachedSource {
     const before = this.main.pendingQuestion;
     for (const event of this.main.push(obj)) this.sink.chat(MAIN_THREAD, event, live);
     const after = this.main.pendingQuestion;
+    const backgroundChanged = this.background.push(obj);
     // Read from the history too: a resumed conversation's name sits in the lines already there.
     const title = customTitleOf(obj);
     if (title !== undefined) this.sink.title(title);
     if (!live) return;
+    if (backgroundChanged) this.sink.background(this.background.tasks);
     if (after?.id !== before?.id) {
       if (after !== undefined) this.sink.signal({ kind: "pending", pending: after });
       else if (before !== undefined)

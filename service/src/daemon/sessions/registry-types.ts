@@ -31,7 +31,9 @@ export interface CreateOptions {
 }
 
 export type MetaPatch = Partial<SessionRecord["meta"]> &
-  Partial<Pick<Session, "kind" | "agentSessionId" | "lastMessage" | "skipsPermissions">>;
+  Partial<
+    Pick<Session, "kind" | "agentSessionId" | "lastMessage" | "skipsPermissions" | "background">
+  >;
 
 export interface RegistryEvents {
   updated: [session: Session];

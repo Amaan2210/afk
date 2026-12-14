@@ -44,6 +44,16 @@ export const PendingSchema = z.discriminatedUnion("kind", [
 ]);
 export type Pending = z.infer<typeof PendingSchema>;
 
+/** A shell or agent the session's agent left running in the background. */
+export const BackgroundTaskSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["shell", "agent"]),
+  /** The agent's description of it, else the command. */
+  label: z.string(),
+  startedAt: z.string(),
+});
+export type BackgroundTask = z.infer<typeof BackgroundTaskSchema>;
+
 export const SessionSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -61,6 +71,8 @@ export const SessionSchema = z.object({
   skipsPermissions: z.boolean().optional(),
   subagentsRunning: z.number(),
   pending: PendingSchema.optional(),
+  /** What runs in the background, oldest first; absent when nothing does. Claude only. */
+  background: z.array(BackgroundTaskSchema).optional(),
 });
 export type Session = z.infer<typeof SessionSchema>;
 

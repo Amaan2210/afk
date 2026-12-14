@@ -844,3 +844,59 @@ describe("ChatHub attachments", () => {
     expect(hub.history(sid, "no-such-thread")).toEqual([]);
   });
 });
+
+describe("ChatHub and background tasks", () => {
+  const AFTER = "2026-10-31T10:05:00.000Z";
+  const shell = (id: string) => ({
+    type: "assistant",
+    uuid: `a-${id}`,
+    timestamp: AFTER,
+    message: {
+      role: "assistant",
+      content: [
+        {
+          type: "tool_use",
+          id: `t-${id}`,
+          name: "Bash",
+          input: { command: "npm test", description: `Tests ${id}`, run_in_background: true },
+        },
+      ],
+    },
+  });
+  const launched = (id: string) => ({
+    type: "user",
+    uuid: `r-${id}`,
+    timestamp: AFTER,
+    message: {
+      role: "user",
+      content: [{ type: "tool_result", tool_use_id: `t-${id}`, content: "ok" }],
+    },
+    toolUseResult: { backgroundTaskId: id },
+  });
+  const ended = (id: string) => ({
+    type: "queue-operation",
+    operation: "enqueue",
+    content: `<task-notification><task-id>${id}</task-id><status>completed</status></task-notification>`,
+  });
+
+  it("sends what still runs from the history, then as it changes", async () => {
+    write(transcript, [...MAIN, shell("b1"), launched("b1")]);
+    hub.attachClaude(sid, transcript);
+    await vi.waitFor(() => expect(session().background?.map((t) => t.id)).toEqual(["b1"]));
+
+    append(transcript, shell("b2"));
+    append(transcript, launched("b2"));
+    await vi.waitFor(() => expect(session().background?.map((t) => t.id)).toEqual(["b1", "b2"]));
+    append(transcript, ended("b1"));
+    append(transcript, ended("b2"));
+    await vi.waitFor(() => expect(session().background).toBeUndefined());
+  });
+
+  it("forgets them when Claude exits", async () => {
+    write(transcript, [...MAIN, shell("b1"), launched("b1")]);
+    hub.attachClaude(sid, transcript);
+    await vi.waitFor(() => expect(session().background).toHaveLength(1));
+    registry.signal(sid, { kind: "agent_exit" });
+    expect(session().background).toBeUndefined();
+  });
+});

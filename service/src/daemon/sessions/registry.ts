@@ -183,6 +183,9 @@ export class SessionRegistry extends EventEmitter<RegistryEvents> {
     if (m.agentSessionId !== undefined) rec.session.agentSessionId = m.agentSessionId;
     if (m.lastMessage !== undefined) rec.session.lastMessage = m.lastMessage;
     if (m.skipsPermissions !== undefined) setSkipsPermissions(rec.session, m.skipsPermissions);
+    if (m.background !== undefined) {
+      setOptional(rec.session, "background", m.background.length > 0 ? m.background : undefined);
+    }
     this.emitUpdated(rec);
   }
 

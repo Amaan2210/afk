@@ -67,7 +67,18 @@ interface Session {
   skipsPermissions?: true; // the agent asks no permission: from its launch flags, then Claude's mode at each prompt
   subagentsRunning: number;
   pending?: Pending; // present only while state is "needs_input"
+  background?: BackgroundTask[]; // Claude only; absent when nothing runs in the background
 }
+
+// A shell or agent Claude started in the background (Bash or Agent with run_in_background).
+// It runs from the tool's result until Claude Code's <task-notification> for it; all of them
+// end when Claude exits. Tasks launched before the session was created are left out.
+type BackgroundTask = {
+  id: string; // Claude's task id; an agent's is its agentId
+  kind: "shell" | "agent";
+  label: string; // the call's description, else the command; ≤ 80 chars
+  startedAt: string;
+};
 
 type Pending =
   | {

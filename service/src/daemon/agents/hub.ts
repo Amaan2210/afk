@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import type { ChatEvent, Pending, Strip } from "../../protocol/index.js";
+import type { BackgroundTask, ChatEvent, Pending, Strip } from "../../protocol/index.js";
 import type { SessionRegistry } from "../sessions/registry.js";
 import { CLAUDE_BYPASS_MODE } from "../sessions/permissions.js";
 import type { AgentSignal } from "../sessions/state.js";
@@ -84,7 +84,8 @@ export class ChatHub extends EventEmitter<ChatHubEvents> {
 
   /** Reads a Claude transcript into the main thread and its sub-agents' files into theirs. */
   attachClaude(sessionId: string, transcriptPath: string): void {
-    this.attach(sessionId, transcriptPath, (sink) => new ClaudeSource(transcriptPath, sink));
+    const since = this.registry.get(sessionId)?.session.createdAt;
+    this.attach(sessionId, transcriptPath, (sink) => new ClaudeSource(transcriptPath, sink, since));
   }
 
   attachCodex(sessionId: string, rolloutPath: string): void {
@@ -215,6 +216,7 @@ export class ChatHub extends EventEmitter<ChatHubEvents> {
       meta: (meta) => this.codexMeta(sessionId, meta),
       permissionMode: (mode) => this.permissionMode(sessionId, mode),
       title: (title) => this.registry.adoptAgentTitle(sessionId, title),
+      background: (tasks) => this.background(sessionId, tasks),
       error: (err) => this.onError(sessionId, err),
     };
   }
@@ -228,6 +230,15 @@ export class ChatHub extends EventEmitter<ChatHubEvents> {
   private lateReply(sessionId: string, text: string): void {
     if (this.registry.get(sessionId)?.session.state !== "finished") return;
     this.registry.setMeta(sessionId, { lastMessage: lastMessageOf(text) });
+  }
+
+  /** Sends the session again only when the list changed. */
+  private background(sessionId: string, tasks: BackgroundTask[]): void {
+    const record = this.registry.get(sessionId);
+    if (record === undefined || record.session.state === "ended") return;
+    const before = record.session.background ?? [];
+    if (JSON.stringify(before) === JSON.stringify(tasks)) return;
+    this.registry.setMeta(sessionId, { background: tasks });
   }
 
   /** Sends the session again only when the mode moved into or out of bypassing permissions. */
