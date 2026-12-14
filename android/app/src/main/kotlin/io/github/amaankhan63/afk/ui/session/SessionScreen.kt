@@ -99,6 +99,7 @@ fun SessionScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var now by remember { mutableStateOf(Instant.now()) }
+    var showBackground by rememberSaveable { mutableStateOf(false) }
     val session = state.session
     // A shell has no chat, and neither has a session not heard of yet.
     val hasChat = session != null && session.kind != SessionKind.shell
@@ -185,6 +186,8 @@ fun SessionScreen(
                 onCopied = { scope.launch { snackbar.showSnackbar("Copied") } },
                 muted = sessionId in settings.mutedSessions,
                 onMute = { appSettings.setMuted(sessionId, it) },
+                allDone = sessionId in settings.allDoneSessions,
+                onAllDone = { appSettings.setAllDone(sessionId, it) },
                 hidden = sessionId in settings.hiddenSessions,
                 // Hidden, it is out of the phone's list, so back to it: the session runs on.
                 onHide = { hide ->
@@ -196,6 +199,16 @@ fun SessionScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
+        val running = session?.background.orEmpty()
+        if (showBackground && running.isNotEmpty()) {
+            BackgroundSheet(
+                tasks = running,
+                now = now,
+                onOpenThread = onOpenThread,
+                onShowTerminal = { viewModel.selectTab(SessionTab.Terminal) },
+                onDismiss = { showBackground = false }
+            )
+        }
         // Above the keyboard, so the terminal shrinks and sends its new grid when it opens.
         Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
             if (!typingInTerminal) {
@@ -241,6 +254,11 @@ fun SessionScreen(
                             modifier = Modifier.weight(1f),
                             activity = activityLine(session, events)
                         )
+                        BackgroundPill(
+                            tasks = session?.background.orEmpty(),
+                            now = now,
+                            onClick = { showBackground = true }
+                        )
                         if (suggestions.isNotEmpty()) {
                             CommandSuggestions(
                                 suggestions = suggestions,
@@ -261,6 +279,8 @@ fun SessionScreen(
                         }
                         Composer(
                             onAttach = { pickFiles.launch(arrayOf("*/*")) },
+                            // The key bar below brings its own gap.
+                            bottomPadding = if (settings.keyBar) 0.dp else 12.dp,
                             value = composer,
                             onChange = { text ->
                                 // With Ctrl armed, one typed character goes out as its control

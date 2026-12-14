@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,9 +35,12 @@ import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.ui.components.KillDialog
 import io.github.amaankhan63.afk.ui.components.RenameDialog
 import io.github.amaankhan63.afk.ui.components.StateDot
+import io.github.amaankhan63.afk.ui.sessions.ALL_DONE_LABEL
+import io.github.amaankhan63.afk.ui.sessions.ALL_DONE_NOTE
 import io.github.amaankhan63.afk.ui.sessions.canResume
 import io.github.amaankhan63.afk.ui.sessions.hideLabel
 import io.github.amaankhan63.afk.ui.sessions.muteLabel
+import io.github.amaankhan63.afk.ui.sessions.offersAllDone
 import java.time.Instant
 import kotlinx.coroutines.launch
 
@@ -50,7 +54,8 @@ private enum class Dialog { Rename, Kill }
 /**
  * The session screen's app bar: back, the session's name, and its agent and state under it, a
  * working session's time counted from [workingSince] to [now]. The overflow menu offers Rename,
- * Mute or Unmute notifications ([muted], [onMute]), Hide from phone or Show on phone ([hidden],
+ * Mute or Unmute notifications ([muted], [onMute]), Notify only when all done ([allDone],
+ * [onAllDone]), Hide from phone or Show on phone ([hidden],
  * [onHide]), Kill while the session has not ended, Resume
  * and Delete ([onDelete]) for an ended one, and Copy attach command, which puts [attachCommand] on
  * the clipboard and then calls [onCopied]. Renaming and killing go through a dialog first.
@@ -70,6 +75,8 @@ fun SessionTopBar(
     onMute: (Boolean) -> Unit = {},
     hidden: Boolean = false,
     onHide: (Boolean) -> Unit = {},
+    allDone: Boolean = false,
+    onAllDone: (Boolean) -> Unit = {},
     onDelete: () -> Unit = {}
 ) {
     var dialog by rememberSaveable { mutableStateOf<Dialog?>(null) }
@@ -92,6 +99,8 @@ fun SessionTopBar(
                     onMute = onMute,
                     hidden = hidden,
                     onHide = onHide,
+                    allDone = allDone,
+                    onAllDone = onAllDone,
                     onDelete = onDelete
                 )
             }
@@ -152,6 +161,8 @@ private fun Overflow(
     onMute: (Boolean) -> Unit,
     hidden: Boolean,
     onHide: (Boolean) -> Unit,
+    allDone: Boolean,
+    onAllDone: (Boolean) -> Unit,
     onDelete: () -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
@@ -172,6 +183,22 @@ private fun Overflow(
                     text = { Text(muteLabel(muted)) },
                     onClick = { choose { onMute(!muted) } }
                 )
+                if (session.offersAllDone()) {
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(ALL_DONE_LABEL)
+                                Text(
+                                    ALL_DONE_NOTE,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        trailingIcon = { Checkbox(checked = allDone, onCheckedChange = null) },
+                        onClick = { choose { onAllDone(!allDone) } }
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(hideLabel(hidden)) },
                     onClick = { choose { onHide(!hidden) } }

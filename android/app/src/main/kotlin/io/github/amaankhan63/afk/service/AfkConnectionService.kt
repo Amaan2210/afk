@@ -79,7 +79,15 @@ class AfkConnectionService : Service() {
         // Read for each notification, so a switch in Settings counts from the next one.
         // A hidden session is silent too: the phone has stopped following it.
         val silenced = { settingsStore.settings.value.let { it.mutedSessions + it.hiddenSessions } }
-        val notifier = SessionNotifier(this, silenced) {
+        val notifier = SessionNotifier(
+            this,
+            silenced,
+            allDoneProvider = { settingsStore.settings.value.allDoneSessions },
+            // The session's update comes before its notice, so this is what ran when it finished.
+            stillRunning = { id ->
+                repo.sessions.value.any { it.id == id && it.background.isNotEmpty() }
+            }
+        ) {
             settingsStore.settings.value.notifications
         }
         // Undispatched, so it listens before the connection starts: `notify` is not replayed.

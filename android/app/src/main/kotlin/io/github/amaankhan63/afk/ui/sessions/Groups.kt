@@ -80,29 +80,31 @@ internal fun GroupHeading(
             tint = colors.onSurfaceVariant
         )
         Spacer(Modifier.width(6.dp))
-        Text(
-            text = (group?.name ?: "No group").uppercase(),
-            modifier = Modifier.weight(1f, fill = false),
-            color = if (group == null) colors.onSurfaceVariant else colors.onSurface,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            "${section.sessions.size}",
-            color = colors.onSurfaceVariant,
-            style = MaterialTheme.typography.labelMedium
-        )
-        if (section.needsYou > 0) {
+        // Name and counts take the free width, so the menu sits at the right edge.
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                " · ${section.needsYou} needs you",
-                color = LocalAfkPalette.current.amber,
+                text = (group?.name ?: "No group").uppercase(),
+                modifier = Modifier.weight(1f, fill = false),
+                color = if (group == null) colors.onSurfaceVariant else colors.onSurface,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "${section.sessions.size}",
+                color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium
             )
+            if (section.needsYou > 0) {
+                Text(
+                    " · ${section.needsYou} needs you",
+                    color = LocalAfkPalette.current.amber,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
         }
-        Spacer(Modifier.weight(1f))
         if (group != null) {
             GroupMenu(group.name, onRename, onMove, onDelete, canMoveUp, canMoveDown)
         }

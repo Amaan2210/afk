@@ -48,6 +48,23 @@ class AppSettingsViewModel @Inject constructor(private val store: AppSettingsSto
     }
 
     /**
+     * Makes session [sessionId] notify that it finished only once nothing runs in the background,
+     * and never for a sub-agent ([on]), or as every session does.
+     */
+    fun setAllDone(sessionId: String, on: Boolean) {
+        viewModelScope.launch {
+            try {
+                store.update {
+                    val ids = it.allDoneSessions
+                    it.copy(allDoneSessions = if (on) ids + sessionId else ids - sessionId)
+                }
+            } catch (e: IOException) {
+                Log.w(TAG, "notify when all done not saved", e)
+            }
+        }
+    }
+
+    /**
      * Hides session [sessionId] from this phone's list ([hidden]), or shows it again. It keeps
      * running on the laptop; while hidden it sends no notifications.
      */

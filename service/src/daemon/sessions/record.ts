@@ -134,7 +134,7 @@ export function isFocusReport(bytes: Buffer): boolean {
   return true;
 }
 
-type OptionalField = "pending" | "lastMessage" | "exitCode" | "gitBranch";
+type OptionalField = "pending" | "lastMessage" | "exitCode" | "gitBranch" | "background";
 
 /** `skipsPermissions` is sent only while true. */
 export function setSkipsPermissions(s: Session, skips: boolean): void {
@@ -187,6 +187,11 @@ export function applySignal(
     setOptional(s, "lastMessage", slice.lastMessage);
     setOptional(s, "exitCode", slice.exitCode);
     if (before.state !== "ended" && slice.state === "ended") s.endedAt = now().toISOString();
+  }
+  // Background tasks stop with the agent that started them.
+  if (s.background !== undefined && (signal.kind === "agent_exit" || s.state === "ended")) {
+    delete s.background;
+    return { changed: true, notify };
   }
   return { changed, notify };
 }

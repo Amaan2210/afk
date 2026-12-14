@@ -13,11 +13,14 @@ import io.github.amaankhan63.afk.data.protocol.Strip
 import io.github.amaankhan63.afk.data.sessions.ComposerDrafts
 import io.github.amaankhan63.afk.data.sessions.FakeSessionsRepository
 import io.github.amaankhan63.afk.data.sessions.HELLO
+import io.github.amaankhan63.afk.data.sessions.PtyFrame
 import io.github.amaankhan63.afk.data.sessions.session
 import io.github.amaankhan63.afk.data.uploads.PickedFile
 import io.github.amaankhan63.afk.data.uploads.PickedFiles
 import io.github.amaankhan63.afk.service.ForegroundTracker
 import io.github.amaankhan63.afk.ui.holding
+import io.github.amaankhan63.afk.ui.session.terminal.ClaudeScreens
+import io.github.amaankhan63.afk.ui.session.terminal.TerminalKeys
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.time.Instant
@@ -30,6 +33,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -235,6 +239,36 @@ class SessionViewModelTest {
         vm.sendKeys(byteArrayOf(0x1b, 0x03))
         assertArrayEquals(byteArrayOf(0x1b, 0x03), repo.lastInput)
         assertEquals("s_1", repo.ptyInputs.single().first)
+    }
+
+    /** Claude puts a message stopped with Esc back in its input box: from there to Chat. */
+    @Test fun escOnChatBringsTheStoppedMessageBackToTheComposer() = runTest {
+        repo.connection.value = ConnectionState.Connected(HELLO)
+        repo.sessions.value = listOf(session(id = "s_1", kind = SessionKind.claude))
+        vm.attachTerminal()
+        vm.selectTab(SessionTab.Chat)
+
+        vm.sendKeys(TerminalKeys.ESC)
+        advanceTimeBy(300)
+        repo.ptyFrames("s_1").tryEmit(PtyFrame.Data(ClaudeScreens.typed("fix the bug")))
+        advanceTimeBy(1_000)
+        assertArrayEquals(ByteArray(11) { 0x7f }, repo.lastInput)
+
+        repo.ptyFrames("s_1").tryEmit(PtyFrame.Data(ClaudeScreens.empty()))
+        advanceTimeBy(2_000)
+        assertEquals("fix the bug", vm.composerText)
+    }
+
+    @Test fun escOnTheTerminalTabLeavesTheTextThere() = runTest {
+        repo.connection.value = ConnectionState.Connected(HELLO)
+        repo.sessions.value = listOf(session(id = "s_1", kind = SessionKind.claude))
+        vm.attachTerminal()
+
+        vm.sendKeys(TerminalKeys.ESC)
+        repo.ptyFrames("s_1").tryEmit(PtyFrame.Data(ClaudeScreens.typed("fix the bug")))
+        advanceTimeBy(5_000)
+        assertArrayEquals(TerminalKeys.ESC, repo.lastInput)
+        assertEquals("", vm.composerText)
     }
 
     @Test fun stripHiddenForShellSession() = runTest {

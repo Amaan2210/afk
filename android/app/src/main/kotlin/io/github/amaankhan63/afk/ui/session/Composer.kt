@@ -22,9 +22,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.amaankhan63.afk.R
 
@@ -47,7 +49,8 @@ fun Composer(
     onSend: () -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    onAttach: (() -> Unit)? = null
+    onAttach: (() -> Unit)? = null,
+    bottomPadding: Dp = 12.dp
 ) {
     val colors = MaterialTheme.colorScheme
     // The field as last typed, cursor and all; while [value] holds other text, that text shows.
@@ -57,12 +60,14 @@ fun Composer(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = if (onAttach != null) 2.dp else 10.dp, end = 10.dp)
-            .padding(top = 8.dp, bottom = 12.dp),
+            .padding(top = 8.dp, bottom = bottomPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onAttach != null) {
-            IconButton(onClick = onAttach) {
+            // The button's own touch room would widen the gap before the field: the field
+            // starts where the icon ends, as far from it as from the send button.
+            IconButton(onClick = onAttach, modifier = Modifier.trimEnd(ATTACH_TRIM)) {
                 Icon(
                     painterResource(R.drawable.ic_attach),
                     contentDescription = "Attach files",
@@ -89,5 +94,16 @@ fun Composer(
         FilledIconButton(onClick = onSend, modifier = Modifier.size(SEND_SIZE)) {
             Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
         }
+    }
+}
+
+/** The icon sits in the middle of a 48dp button: 12dp of it shows as empty space. */
+private val ATTACH_TRIM = 12.dp
+
+/** Lays this out [by] narrower at the end; the part cut off still draws and takes touches. */
+private fun Modifier.trimEnd(by: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout((placeable.width - by.roundToPx()).coerceAtLeast(0), placeable.height) {
+        placeable.place(0, 0)
     }
 }

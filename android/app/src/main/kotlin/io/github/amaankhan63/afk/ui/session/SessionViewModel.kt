@@ -21,11 +21,14 @@ import io.github.amaankhan63.afk.di.StripChipsFlow
 import io.github.amaankhan63.afk.service.ForegroundTracker
 import io.github.amaankhan63.afk.ui.navigation.Routes
 import io.github.amaankhan63.afk.ui.session.chat.ChatEvents
+import io.github.amaankhan63.afk.ui.session.terminal.ClaudeInput
 import io.github.amaankhan63.afk.ui.session.terminal.TerminalBridge
+import io.github.amaankhan63.afk.ui.session.terminal.TerminalKeys
 import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -227,9 +230,34 @@ class SessionViewModel internal constructor(
         return true
     }
 
-    /** Types [bytes] as they are, such as a key bar key's sequence. */
+    /**
+     * Types [bytes] as they are, such as a key bar key's sequence. Esc on the Chat tab can stop a
+     * message Claude has not answered yet: Claude then puts it back in its input box, and from
+     * there it moves into the composer, as on a change of tab.
+     */
     fun sendKeys(bytes: ByteArray) {
         repo.ptyInput(sessionId, bytes)
+        val esc = bytes.contentEquals(TerminalKeys.ESC)
+        if (esc && tab.value == SessionTab.Chat) takeBackStopped()
+    }
+
+    private var takingBack: Job? = null
+
+    /** Waits for the stopped message in Claude's input box, then carries it to the composer. */
+    private fun takeBackStopped() {
+        takingBack?.cancel()
+        takingBack = viewModelScope.launch {
+            var waited = 0L
+            while (waited < STOPPED_TEXT_WAIT_MS) {
+                delay(CARRY_POLL_MS)
+                waited += CARRY_POLL_MS
+                if (tab.value != SessionTab.Chat) return@launch
+                if (bridge.claudeInput() is ClaudeInput.Typed) {
+                    carry.toChat()
+                    return@launch
+                }
+            }
+        }
     }
 
     /**
@@ -319,6 +347,9 @@ class SessionViewModel internal constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+
+        /** How long Claude has to put a stopped message back in its input box. */
+        const val STOPPED_TEXT_WAIT_MS = 3_000L
         const val DEFAULT_COLS = 80
         const val DEFAULT_ROWS = 24
 

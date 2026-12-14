@@ -81,6 +81,7 @@ class AppSettingsStore @Inject constructor(
         val SWIPE_TABS = booleanPreferencesKey("settings.swipeTabs")
         val WORD_SUGGESTIONS = booleanPreferencesKey("settings.wordSuggestions")
         val MUTED_SESSIONS = stringSetPreferencesKey("settings.mutedSessions")
+        val ALL_DONE_SESSIONS = stringSetPreferencesKey("settings.allDoneSessions")
         val HIDDEN_SESSIONS = stringSetPreferencesKey("settings.hiddenSessions")
         val DISCONNECTED = booleanPreferencesKey("settings.disconnected")
         val CHAT_TAB_SESSIONS = stringSetPreferencesKey("settings.chatTabSessions")
@@ -113,6 +114,7 @@ class AppSettingsStore @Inject constructor(
                 swipeTabs = prefs[SWIPE_TABS] ?: defaults.swipeTabs,
                 wordSuggestions = prefs[WORD_SUGGESTIONS] ?: defaults.wordSuggestions,
                 mutedSessions = prefs[MUTED_SESSIONS] ?: defaults.mutedSessions,
+                allDoneSessions = prefs[ALL_DONE_SESSIONS] ?: defaults.allDoneSessions,
                 hiddenSessions = prefs[HIDDEN_SESSIONS] ?: defaults.hiddenSessions,
                 chatTabSessions = prefs[CHAT_TAB_SESSIONS] ?: defaults.chatTabSessions,
                 grouping = grouping(prefs[GROUPING]) ?: defaults.grouping,
@@ -135,6 +137,7 @@ class AppSettingsStore @Inject constructor(
             prefs[SWIPE_TABS] = settings.swipeTabs
             prefs[WORD_SUGGESTIONS] = settings.wordSuggestions
             prefs[MUTED_SESSIONS] = settings.mutedSessions
+            prefs[ALL_DONE_SESSIONS] = settings.allDoneSessions
             prefs[HIDDEN_SESSIONS] = settings.hiddenSessions
             prefs[CHAT_TAB_SESSIONS] = settings.chatTabSessions
             prefs[GROUPING] = JSON.encodeToString(Grouping.serializer(), settings.grouping)

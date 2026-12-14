@@ -19,10 +19,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import io.github.amaankhan63.afk.data.protocol.BackgroundKind
+import io.github.amaankhan63.afk.data.protocol.BackgroundTask
 import io.github.amaankhan63.afk.data.protocol.Session
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
@@ -51,7 +56,8 @@ fun SessionCard(
     workingSince: Instant? = null,
     now: Instant = Instant.now(),
     muted: Boolean = false,
-    lastSeen: Boolean = false
+    lastSeen: Boolean = false,
+    allDone: Boolean = false
 ) {
     val shape = MaterialTheme.shapes.large
     val colors = MaterialTheme.colorScheme
@@ -95,9 +101,17 @@ fun SessionCard(
                     color = colors.onSurfaceVariant
                 )
             }
+            val running = backgroundLabel(session.background)
+            val amber = LocalAfkPalette.current.amber
             Text(
                 // Disconnected, the state is the last one the phone heard of.
-                text = stateLabel(session, workingSince, now) + if (lastSeen) LAST_SEEN else "",
+                text = buildAnnotatedString {
+                    append(stateLabel(session, workingSince, now))
+                    if (running != null) {
+                        withStyle(SpanStyle(color = amber)) { append(" · $running") }
+                    }
+                    if (lastSeen) append(LAST_SEEN)
+                },
                 modifier = Modifier.padding(top = 5.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = labelColor(session.state)
@@ -120,6 +134,7 @@ fun SessionCard(
                 AgentTag(session.kind)
                 if (session.skipsPermissions) Tag(BYPASS_LABEL)
                 if (muted) Tag("Muted")
+                if (allDone && !muted) Tag(ALL_DONE_TAG)
                 if (session.subagentsRunning > 0) Tag(subagentsLabel(session.subagentsRunning))
                 session.gitBranch?.let { Tag(it, Modifier.weight(1f, fill = false)) }
             }
@@ -154,6 +169,23 @@ internal fun stateLabel(session: Session, workingSince: Instant?, now: Instant):
 
         SessionState.ended -> "Ended"
     }
+
+/** The tag of a session that notifies only when all done. */
+internal const val ALL_DONE_TAG = "When all done"
+
+/** What runs in the background: "1 shell running", "2 shells, 1 agent running"; null if nothing. */
+internal fun backgroundLabel(tasks: List<BackgroundTask>): String? {
+    if (tasks.isEmpty()) return null
+    val shells = tasks.count { it.kind == BackgroundKind.shell }
+    val agents = tasks.size - shells
+    val parts = listOfNotNull(
+        counted(shells, "shell").takeIf { shells > 0 },
+        counted(agents, "agent").takeIf { agents > 0 }
+    )
+    return parts.joinToString(", ") + " running"
+}
+
+private fun counted(n: Int, noun: String) = if (n == 1) "1 $noun" else "$n ${noun}s"
 
 private fun subagentsLabel(count: Int) = if (count == 1) "1 sub-agent" else "$count sub-agents"
 

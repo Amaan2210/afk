@@ -18,6 +18,21 @@ class MessagesTest {
     }
 
     @Test
+    fun decodesBackgroundTasks() {
+        val m = AfkJson.decodeServer(
+            """{"type":"session.updated","session":{"id":"s_1","name":"x","cwd":"D:\\x",""" +
+                """"kind":"claude","state":"finished","createdAt":"2026-10-30T10:00:00Z",""" +
+                """"lastActivityAt":"2026-10-30T10:01:00Z","subagentsRunning":0,""" +
+                """"background":[{"id":"b1","kind":"shell","label":"Run tests",""" +
+                """"startedAt":"2026-10-30T10:00:30Z"}]}}"""
+        ) as ServerMessage.SessionUpdated
+        assertEquals(
+            listOf(BackgroundTask("b1", BackgroundKind.shell, "Run tests", "2026-10-30T10:00:30Z")),
+            m.session.background
+        )
+    }
+
+    @Test
     fun decodesSessionUpdatedWithQuestion() {
         val m = AfkJson.decodeServer(
             """{"type":"session.updated","session":{"id":"s_1","name":"x","cwd":"D:\\x",""" +

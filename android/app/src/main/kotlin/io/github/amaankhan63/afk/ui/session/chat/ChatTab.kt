@@ -165,12 +165,14 @@ private fun ActivityLine(text: String) {
 }
 
 /**
- * Scrolls to row [index]. A reader's scroll in progress outranks it and makes it give up, and then
- * decides the pin itself when it ends; the caller keeps listening either way.
+ * Scrolls to the end of row [index]: a row taller than the list shows its last lines, not its
+ * first. A reader's scroll in progress outranks it and makes it give up, and then decides the pin
+ * itself when it ends; the caller keeps listening either way.
  */
 private suspend fun LazyListState.jumpTo(index: Int) {
     try {
-        scrollToItem(index)
+        // An offset past the row's end stops at the list's end.
+        scrollToItem(index, scrollOffset = Int.MAX_VALUE)
     } catch (e: CancellationException) {
         currentCoroutineContext().ensureActive()
     }

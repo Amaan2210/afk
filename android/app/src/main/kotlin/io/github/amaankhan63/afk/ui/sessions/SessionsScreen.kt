@@ -93,6 +93,8 @@ fun SessionsScreen(onOpen: (String) -> Unit, onNew: () -> Unit, onSettings: () -
         muted = settings.mutedSessions,
         onMute = appSettings::setMuted,
         onHide = appSettings::setHidden,
+        allDone = settings.allDoneSessions,
+        onAllDone = appSettings::setAllDone,
         groups = GroupActions(
             onNew = appSettings::newGroup,
             onRename = appSettings::renameGroup,
@@ -139,6 +141,8 @@ fun SessionsScreen(
     muted: Set<String> = emptySet(),
     onMute: (id: String, muted: Boolean) -> Unit = { _, _ -> },
     onHide: (id: String, hidden: Boolean) -> Unit = { _, _ -> },
+    allDone: Set<String> = emptySet(),
+    onAllDone: (id: String, on: Boolean) -> Unit = { _, _ -> },
     groups: GroupActions = GroupActions(),
     newRelease: NewRelease? = null,
     onSkipUpdate: (version: String) -> Unit = {},
@@ -243,7 +247,8 @@ fun SessionsScreen(
                                 workingSince = state.workingSince[session.id],
                                 now = now,
                                 muted = session.id in muted,
-                                lastSeen = disconnected
+                                lastSeen = disconnected,
+                                allDone = session.id in allDone
                             )
                         }
                     }
@@ -266,6 +271,8 @@ fun SessionsScreen(
             onMute = { onMute(target.id, it) },
             hidden = target.id in state.hidden,
             onHide = { onHide(target.id, it) },
+            allDone = target.id in allDone,
+            onAllDone = { onAllDone(target.id, it) },
             groups = state.grouping.groups,
             groupId = state.grouping.groupOf(target.id)?.id,
             onGroup = { groups.onSet(target.id, it) },

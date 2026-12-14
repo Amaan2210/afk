@@ -20,7 +20,8 @@ const val MAX_TERMINAL_FONT_SP = 20
  * notifications are off; [hiddenSessions] those the owner hid from the phone's list, which keep
  * running on the laptop and send no notifications. [chatTabSessions] holds the ids of the
  * sessions last left on their Chat tab, which open there again. [grouping] is the owner's groups
- * of sessions. [skippedUpdate] is the newer version whose notice the owner put off.
+ * of sessions. [allDoneSessions] holds the ids of the sessions that notify that they finished
+ * only once nothing runs in the background, and never for a sub-agent. [skippedUpdate] is the newer version whose notice the owner put off.
  * [disconnected] says the owner disconnected the phone: it stays paired but does not
  * connect, and nothing on the laptop stops.
  */
@@ -35,6 +36,7 @@ data class AppSettings(
     val swipeTabs: Boolean = false,
     val wordSuggestions: Boolean = true,
     val mutedSessions: Set<String> = emptySet(),
+    val allDoneSessions: Set<String> = emptySet(),
     val hiddenSessions: Set<String> = emptySet(),
     val chatTabSessions: Set<String> = emptySet(),
     val grouping: Grouping = Grouping(),

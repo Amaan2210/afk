@@ -1,10 +1,13 @@
 package io.github.amaankhan63.afk.ui.sessions
 
+import io.github.amaankhan63.afk.data.protocol.BackgroundKind
+import io.github.amaankhan63.afk.data.protocol.BackgroundTask
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.data.sessions.session
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SessionCardLabelTest {
@@ -47,4 +50,21 @@ class SessionCardLabelTest {
     }
 
     @Test fun ended() = assertEquals("Ended", label(SessionState.ended))
+
+    @Test fun backgroundCountsShellsThenAgents() {
+        fun task(kind: BackgroundKind) = BackgroundTask("x", kind, "", "2026-10-30T10:00:00Z")
+        assertNull(backgroundLabel(emptyList()))
+        assertEquals("1 shell running", backgroundLabel(listOf(task(BackgroundKind.shell))))
+        assertEquals(
+            "2 shells, 1 agent running",
+            backgroundLabel(
+                listOf(
+                    task(BackgroundKind.agent),
+                    task(BackgroundKind.shell),
+                    task(BackgroundKind.shell)
+                )
+            )
+        )
+        assertEquals("1 agent running", backgroundLabel(listOf(task(BackgroundKind.agent))))
+    }
 }

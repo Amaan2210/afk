@@ -842,6 +842,37 @@
                         "additionalProperties": true
                       }
                     ]
+                  },
+                  "background": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "shell",
+                            "agent"
+                          ]
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "label",
+                        "startedAt"
+                      ],
+                      "additionalProperties": true
+                    }
                   }
                 },
                 "required": [
@@ -1007,6 +1038,37 @@
                       "additionalProperties": true
                     }
                   ]
+                },
+                "background": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "shell",
+                          "agent"
+                        ]
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "startedAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "label",
+                      "startedAt"
+                    ],
+                    "additionalProperties": true
+                  }
                 }
               },
               "required": [
@@ -2128,6 +2190,37 @@
               "additionalProperties": true
             }
           ]
+        },
+        "background": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "shell",
+                  "agent"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "label",
+              "startedAt"
+            ],
+            "additionalProperties": true
+          }
         }
       },
       "required": [
