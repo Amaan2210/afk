@@ -513,6 +513,18 @@ Screenshots stay with the owner. Do not commit. Designs: the "AFK round 6" canva
       setting where this appears.
 - [x] **R6-6. No Esc in Chat**, and a cancelled message still shows there.
 
+## Feedback round 7 (2026-12-14, v1.0.0)
+
+Screenshots stay with the owner. Do not commit. Designs: the "AFK round 7" canvas (approved).
+
+- [x] **R7-1. Group ⋯ menu** sits right after the name, at a different place on each heading.
+- [x] **R7-2. Gap above the Chat key row** is too large.
+- [x] **R7-3. Gap after the paperclip** is wider than the gap before send.
+- [x] **R7-4. Esc in Chat** stops the message but does not put it back in the Chat box.
+- [x] **R7-5. Chat scrolls itself** while typing a long answer under a long message.
+- [x] **R7-6. Chat does not say a shell is running.**
+- [x] **R7-7. Notify only when all done**, per session, also from a long press in the list.
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):

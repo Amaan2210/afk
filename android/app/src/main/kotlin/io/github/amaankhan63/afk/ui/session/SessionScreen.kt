@@ -99,6 +99,7 @@ fun SessionScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var now by remember { mutableStateOf(Instant.now()) }
+    var showBackground by rememberSaveable { mutableStateOf(false) }
     val session = state.session
     // A shell has no chat, and neither has a session not heard of yet.
     val hasChat = session != null && session.kind != SessionKind.shell
@@ -198,6 +199,16 @@ fun SessionScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
+        val running = session?.background.orEmpty()
+        if (showBackground && running.isNotEmpty()) {
+            BackgroundSheet(
+                tasks = running,
+                now = now,
+                onOpenThread = onOpenThread,
+                onShowTerminal = { viewModel.selectTab(SessionTab.Terminal) },
+                onDismiss = { showBackground = false }
+            )
+        }
         // Above the keyboard, so the terminal shrinks and sends its new grid when it opens.
         Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
             if (!typingInTerminal) {
@@ -242,6 +253,11 @@ fun SessionScreen(
                             onFocusComposer = { composerFocus.requestFocus() },
                             modifier = Modifier.weight(1f),
                             activity = activityLine(session, events)
+                        )
+                        BackgroundPill(
+                            tasks = session?.background.orEmpty(),
+                            now = now,
+                            onClick = { showBackground = true }
                         )
                         if (suggestions.isNotEmpty()) {
                             CommandSuggestions(

@@ -237,7 +237,8 @@ class SessionViewModel internal constructor(
      */
     fun sendKeys(bytes: ByteArray) {
         repo.ptyInput(sessionId, bytes)
-        if (tab.value == SessionTab.Chat && bytes.contentEquals(TerminalKeys.ESC)) takeBackStopped()
+        val esc = bytes.contentEquals(TerminalKeys.ESC)
+        if (esc && tab.value == SessionTab.Chat) takeBackStopped()
     }
 
     private var takingBack: Job? = null

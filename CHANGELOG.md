@@ -6,6 +6,24 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- Chat shows what Claude runs in the background: "1 shell running · Run tests · 4m" over the
+  Chat box. Tap it for the list; an agent opens its thread. The session card says it too
+  ("Finished · 1 shell running"). The laptop reads it from Claude's transcript (new
+  `Session.background`).
+- "Notify only when all done", per session, in its ⋯ menu and on a long press in the list:
+  no notice when a sub-agent ends, and none when Claude stops while a shell or agent still runs.
+  Questions and permissions still notify.
+- Esc on the Chat tab puts a message Claude has not answered back in the Chat box.
+
+### Fixed
+
+- Chat no longer jumps to the start of a long last message while you type below it.
+- A group's ⋯ menu sits at the right edge of its heading.
+- The Chat box has the same gap before the send button as after the paperclip, and less space
+  above the Esc row.
+
 ## [1.0.0] - 2026-12-11
 
 The first stable release. The app and the laptop service have been in daily use for weeks.
