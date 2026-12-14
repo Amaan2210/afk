@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -64,7 +65,9 @@ fun Composer(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onAttach != null) {
-            IconButton(onClick = onAttach) {
+            // The button's own touch room would widen the gap before the field: the field
+            // starts where the icon ends, as far from it as from the send button.
+            IconButton(onClick = onAttach, modifier = Modifier.trimEnd(ATTACH_TRIM)) {
                 Icon(
                     painterResource(R.drawable.ic_attach),
                     contentDescription = "Attach files",
@@ -91,5 +94,16 @@ fun Composer(
         FilledIconButton(onClick = onSend, modifier = Modifier.size(SEND_SIZE)) {
             Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
         }
+    }
+}
+
+/** The icon sits in the middle of a 48dp button: 12dp of it shows as empty space. */
+private val ATTACH_TRIM = 12.dp
+
+/** Lays this out [by] narrower at the end; the part cut off still draws and takes touches. */
+private fun Modifier.trimEnd(by: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout((placeable.width - by.roundToPx()).coerceAtLeast(0), placeable.height) {
+        placeable.place(0, 0)
     }
 }
