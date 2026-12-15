@@ -99,15 +99,18 @@ class ChatEvents(
         .catch { if (it is AfkError) mutableError.value = it else throw it }
         .stateIn<ChatWindow?>(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
+    // Read from [window], they stop with their last collector, so that only [window] waits out
+    // the stop timeout.
+
     /** The thread's events held, in order; null until its first snapshot. */
     val events: StateFlow<List<ChatEvent>?> = window
         .map { it?.events }
-        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(), null)
 
     /** Whether the thread has events before the ones held. */
     val hasOlder: StateFlow<Boolean> = window
         .map { it?.hasOlder == true }
-        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
     /**
      * Fetches the [CHAT_PAGE] events before the ones held, unless all are held or a fetch is under

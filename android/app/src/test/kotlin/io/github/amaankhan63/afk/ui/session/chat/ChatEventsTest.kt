@@ -30,10 +30,14 @@ import org.junit.Test
 class ChatEventsTest {
     private val repo = FakeSessionsRepository()
 
-    /** Subscribes to [ChatEvents.events] as a screen does, until the returned job is cancelled. */
+    /**
+     * Subscribes to [ChatEvents.events] and [ChatEvents.hasOlder] as a screen does, until the
+     * returned job is cancelled.
+     */
     private fun TestScope.showing(chat: ChatEvents): Job {
         val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            chat.events.collect {}
+            launch { chat.events.collect {} }
+            launch { chat.hasOlder.collect {} }
         }
         runCurrent()
         return job
