@@ -3,6 +3,7 @@ package io.github.amaankhan63.afk.ui.session.chat
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,7 +41,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 
 /**
- * The Chat tab: the thread's [events], oldest first; nothing until the thread's first snapshot,
+ * The Chat tab: the thread's [events], oldest first; a spinner until the thread's first snapshot,
  * rather than "No messages yet" for a thread that may have many. A sub-agent's card opens its
  * thread through [onOpenThread]; a question's or permission's card answers through [onAnswer],
  * which says whether the answer went out; "Other…" focuses the composer through
@@ -92,7 +93,7 @@ fun ChatTab(
     }
 
     if (rows == null) {
-        Box(modifier.fillMaxSize())
+        Loading(modifier)
     } else if (rows.isEmpty()) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("No messages yet", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -137,6 +138,23 @@ private const val TOOLS_CONTENT = "tools"
 private fun contentType(row: ChatRow): Any = when (row) {
     is ChatRow.Single -> row.event.kind
     is ChatRow.Tools -> TOOLS_CONTENT
+}
+
+/** A thread whose history is on its way: a long one can take seconds to arrive. */
+@Composable
+private fun Loading(modifier: Modifier) {
+    Column(
+        modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp)
+        Text(
+            "Loading chat…",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
 }
 
 /** What the agent is doing now, quiet, with a small spinner. */

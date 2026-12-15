@@ -100,15 +100,20 @@ private fun UserBubble(text: String, modifier: Modifier) {
 /** How strongly inline code's colour tints the background behind it. */
 private const val CODE_TINT_ALPHA = 0.12f
 
-/** The event's text as markdown, parsed once per text; a long press selects it, to copy it. */
+/**
+ * The event's text as markdown, parsed once per text; a long press selects it, to copy it, and a
+ * tap on a link opens it.
+ */
 @Composable
 private fun AssistantText(event: ChatEvent, modifier: Modifier) {
     val teal = LocalAfkPalette.current.code
     val code = remember(teal) {
         Markdown.CODE.copy(color = teal, background = teal.copy(alpha = CODE_TINT_ALPHA))
     }
-    val blocks = remember(event.id, event.text, code) {
-        Markdown.parse(event.text.orEmpty(), code)
+    val linkColor = MaterialTheme.colorScheme.primary
+    val link = remember(linkColor) { Markdown.LINK.copy(color = linkColor) }
+    val blocks = remember(event.id, event.text, code, link) {
+        Markdown.parse(event.text.orEmpty(), code, link)
     }
     SelectionContainer(modifier.fillMaxWidth()) {
         MarkdownText(blocks, Modifier.fillMaxWidth())
