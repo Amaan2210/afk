@@ -8,6 +8,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- Chat opens with the latest 100 events and fetches older ones as you scroll up, so a long thread
+  opens in about a second instead of several. Needs both the laptop and the app on this version;
+  with either one older, Chat loads the whole thread as before (new `chat.subscribe` `limit`,
+  `chat.older` and `chat.page`).
 - Chat shows "Loading chat…" with a spinner while a thread's history arrives, not a blank page.
 - Links in Chat open in the browser when tapped: `[label](url)` and bare web addresses.
 

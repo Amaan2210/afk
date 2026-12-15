@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -201,5 +202,52 @@ class ChatEventsTest {
             listOf(listOf(chatEvent("e1")), listOf(chatEvent("e1"), chatEvent("e2"))),
             seen
         )
+    }
+
+    @Test fun opensWithTheLatestEventsAndFetchesOlderOnesOnAsk() = runTest {
+        val chat = ChatEvents(repo, "s_1", scope = backgroundScope)
+        showing(chat)
+        assertEquals(listOf<Int?>(CHAT_PAGE), repo.chatLimits)
+        receive(ChatUpdate.Snapshot(listOf(chatEvent("e150")), start = 150))
+        assertTrue(chat.hasOlder.value)
+
+        repo.olderResult = { _, _ ->
+            Result.success(ChatUpdate.Page(listOf(chatEvent("e149")), start = 149))
+        }
+        chat.loadOlder()
+        runCurrent()
+
+        assertEquals(listOf(Triple("main", 150, CHAT_PAGE)), repo.olderRequests)
+        assertEquals(listOf(chatEvent("e149"), chatEvent("e150")), chat.events.value)
+        assertTrue(chat.hasOlder.value)
+        assertFalse(chat.loadingOlder.value)
+    }
+
+    @Test fun aWholeThreadFetchesNothingOlder() = runTest {
+        val chat = ChatEvents(repo, "s_1", scope = backgroundScope)
+        showing(chat)
+        receive(ChatUpdate.Snapshot(listOf(chatEvent("e1"))))
+
+        chat.loadOlder()
+        runCurrent()
+
+        assertFalse(chat.hasOlder.value)
+        assertEquals(emptyList<Triple<String, Int, Int>>(), repo.olderRequests)
+    }
+
+    @Test fun aFailedFetchChangesNothingAndCanBeTriedAgain() = runTest {
+        val chat = ChatEvents(repo, "s_1", scope = backgroundScope)
+        showing(chat)
+        receive(ChatUpdate.Snapshot(listOf(chatEvent("e5")), start = 5))
+        repo.olderResult = { _, _ -> Result.failure(AfkError(ERROR_TIMEOUT, "slow")) }
+
+        chat.loadOlder()
+        runCurrent()
+        chat.loadOlder()
+        runCurrent()
+
+        assertEquals(listOf(chatEvent("e5")), chat.events.value)
+        assertEquals(2, repo.olderRequests.size)
+        assertNull(chat.error.value)
     }
 }

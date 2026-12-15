@@ -49,6 +49,8 @@ fun SubagentScreen(
     val title by viewModel.title.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
     val events by viewModel.chat.events.collectAsStateWithLifecycle()
+    val hasOlder by viewModel.chat.hasOlder.collectAsStateWithLifecycle()
+    val loadingOlder by viewModel.chat.loadingOlder.collectAsStateWithLifecycle()
     val chatError by viewModel.chat.error.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
 
@@ -80,7 +82,10 @@ fun SubagentScreen(
                 onOpenThread = onOpenThread,
                 onAnswer = viewModel::answer,
                 onFocusComposer = null,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                hasOlder = hasOlder,
+                loadingOlder = loadingOlder,
+                onLoadOlder = viewModel.chat::loadOlder
             )
         }
     }

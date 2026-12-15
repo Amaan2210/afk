@@ -530,7 +530,7 @@ Screenshots stay with the owner. Do not commit. Designs: the "AFK round 7" canva
 Screenshots stay with the owner. Do not commit.
 
 - [x] **R8-1. Chat opens blank** for a few seconds; a long thread's history is 0.5 to 4 MB.
-  Now shows a spinner.
+  Now shows a spinner, and opens with the latest 100 events; older ones load on scrolling up.
 - [x] **R8-2. Links in Chat** (such as a Sources list) cannot be tapped.
 
 ## Fix log

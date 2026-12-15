@@ -113,9 +113,9 @@ class DefaultSessionsRepository(
         }
     )
 
-    override fun chat(id: String, threadId: String): Flow<ChatUpdate> = subscription(
+    override fun chat(id: String, threadId: String, limit: Int?): Flow<ChatUpdate> = subscription(
         key = ChatKey(id, threadId),
-        subscribe = { ClientMessage.ChatSubscribe(NO_ID, id, threadId) },
+        subscribe = { ClientMessage.ChatSubscribe(NO_ID, id, threadId, limit) },
         frameOf = { it.chatUpdateOf(id, threadId) },
         onLastRelease = { manager.send(ClientMessage.ChatUnsubscribe(id, threadId)) }
     )
@@ -166,6 +166,15 @@ class DefaultSessionsRepository(
         ClientMessage.PendingAnswer(NO_ID, id, pendingId, choices, text, decision),
         read = ::acked
     )
+
+    override suspend fun chatOlder(
+        id: String,
+        threadId: String,
+        before: Int,
+        limit: Int
+    ): Result<ChatUpdate.Page> = call(ClientMessage.ChatOlder(NO_ID, id, threadId, before, limit)) {
+        (it as? ServerMessage.ChatPage)?.let { page -> ChatUpdate.Page(page.events, page.start) }
+    }
 
     override suspend fun listCommands(id: String): Result<List<SlashCommand>> =
         call(ClientMessage.CommandsList(NO_ID, id)) { (it as? ServerMessage.Commands)?.commands }
