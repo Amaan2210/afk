@@ -149,8 +149,12 @@ class FakeSessionsRepository : SessionsRepository {
             }
     }
 
-    override fun chat(id: String, threadId: String): Flow<ChatUpdate> = flow {
+    /** The limit each chat subscription asked for, in order. */
+    val chatLimits = mutableListOf<Int?>()
+
+    override fun chat(id: String, threadId: String, limit: Int?): Flow<ChatUpdate> = flow {
         chatSubscriptions++
+        chatLimits += limit
         chatFailure?.let { throw it }
         emitAll(chatUpdates(id, threadId))
     }
@@ -209,6 +213,23 @@ class FakeSessionsRepository : SessionsRepository {
 
     /** How many times [listCommands] was asked. */
     var commandLists = 0
+
+    /** Each `chat.older` asked: the thread, `before` and `limit`. */
+    val olderRequests = mutableListOf<Triple<String, Int, Int>>()
+
+    /** What `chat.older` answers; by default, nothing older. */
+    var olderResult: (before: Int, limit: Int) -> Result<ChatUpdate.Page> =
+        { _, _ -> Result.success(ChatUpdate.Page(emptyList(), 0)) }
+
+    override suspend fun chatOlder(
+        id: String,
+        threadId: String,
+        before: Int,
+        limit: Int
+    ): Result<ChatUpdate.Page> {
+        olderRequests += Triple(threadId, before, limit)
+        return olderResult(before, limit)
+    }
 
     override suspend fun listCommands(id: String): Result<List<SlashCommand>> {
         commandLists++

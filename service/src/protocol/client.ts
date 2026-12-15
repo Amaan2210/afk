@@ -50,11 +50,26 @@ export const PtyResizeSchema = z.object({
   rows: z.number().int(),
 });
 
+/** The most events one snapshot or page may ask for. */
+export const MAX_CHAT_PAGE = 1000;
+const chatLimit = z.number().int().min(1).max(MAX_CHAT_PAGE);
+
+/** With `limit`, the snapshot holds only the thread's latest `limit` events. */
 export const ChatSubscribeSchema = z.object({
   type: z.literal("chat.subscribe"),
   id,
   sessionId,
   threadId: z.string().optional(),
+  limit: chatLimit.optional(),
+});
+/** The `limit` events before position `before` of a thread's history; answered with `chat.page`. */
+export const ChatOlderSchema = z.object({
+  type: z.literal("chat.older"),
+  id,
+  sessionId,
+  threadId: z.string().optional(),
+  before: z.number().int().min(0),
+  limit: chatLimit,
 });
 export const ChatUnsubscribeSchema = z.object({
   type: z.literal("chat.unsubscribe"),
@@ -152,6 +167,7 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   PtyResizeSchema,
   ChatSubscribeSchema,
   ChatUnsubscribeSchema,
+  ChatOlderSchema,
   PendingAnswerSchema,
   CommandsListSchema,
   UploadBeginSchema,

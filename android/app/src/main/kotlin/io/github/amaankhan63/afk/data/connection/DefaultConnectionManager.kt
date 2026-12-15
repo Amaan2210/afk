@@ -236,6 +236,7 @@ private val ServerMessage.replyId: String?
         is ServerMessage.Error -> id
         is ServerMessage.FsDirs -> id
         is ServerMessage.Commands -> id
+        is ServerMessage.ChatPage -> id
         is ServerMessage.UploadReady -> id
         is ServerMessage.UploadReceived -> id
         is ServerMessage.DaemonSettingsMsg -> id
@@ -255,6 +256,8 @@ private fun ClientMessage.withRequestId(id: String): ClientMessage? = when (this
     is ClientMessage.PtySubscribe -> copy(id = id)
 
     is ClientMessage.ChatSubscribe -> copy(id = id)
+
+    is ClientMessage.ChatOlder -> copy(id = id)
 
     is ClientMessage.PendingAnswer -> copy(id = id)
 

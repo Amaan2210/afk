@@ -15,13 +15,42 @@ export interface AttachedSource {
   flush(): void;
 }
 
+/** Some of a thread's events, the oldest at position `start` of its whole history. */
+export interface ThreadPage {
+  events: ChatEvent[];
+  start: number;
+}
+
+/** One thread's events in the order their ids first appeared, and where each id stands. */
+class ThreadLog {
+  readonly events: ChatEvent[] = [];
+  readonly at = new Map<string, number>();
+
+  /** Adds `event`, or replaces the one with its id in place; returns its position. */
+  upsert(event: ChatEvent): number {
+    const index = this.at.get(event.id);
+    if (index !== undefined) {
+      this.events[index] = event;
+      return index;
+    }
+    this.at.set(event.id, this.events.length);
+    this.events.push(event);
+    return this.events.length - 1;
+  }
+
+  clear(): void {
+    this.events.length = 0;
+    this.at.clear();
+  }
+}
+
 /**
  * One session's chat as the hub keeps it: each thread's events in the order their ids first
  * appeared, an event re-emitted with a known id replacing the old one in place; the latest status
  * strip; and the agent log attached to it, if any.
  */
 export class HubSession {
-  private readonly histories = new Map<string, Map<string, ChatEvent>>([[MAIN_THREAD, new Map()]]);
+  private readonly histories = new Map<string, ThreadLog>([[MAIN_THREAD, new ThreadLog()]]);
   private turns = 0;
   private lastPhase: TurnPhase | undefined;
   strip: Strip | undefined;
@@ -45,20 +74,38 @@ export class HubSession {
   }
 
   history(threadId: string): ChatEvent[] {
-    return [...(this.histories.get(threadId)?.values() ?? [])];
+    return [...(this.histories.get(threadId)?.events ?? [])];
+  }
+
+  /**
+   * The `limit` events before position `before` (the end when not given), oldest first, and the
+   * position of the first of them.
+   */
+  page(threadId: string, limit: number, before?: number): ThreadPage {
+    const events = this.histories.get(threadId)?.events ?? [];
+    const end = Math.min(before ?? events.length, events.length);
+    const start = Math.max(0, end - limit);
+    return { events: events.slice(start, end), start };
   }
 
   find(threadId: string, eventId: string): ChatEvent | undefined {
-    return this.histories.get(threadId)?.get(eventId);
+    const log = this.histories.get(threadId);
+    const index = log?.at.get(eventId);
+    return index === undefined ? undefined : log?.events[index];
   }
 
   addThread(threadId: string): void {
-    if (!this.histories.has(threadId)) this.histories.set(threadId, new Map());
+    if (!this.histories.has(threadId)) this.histories.set(threadId, new ThreadLog());
   }
 
-  upsert(threadId: string, event: ChatEvent): void {
-    this.addThread(threadId);
-    this.histories.get(threadId)?.set(event.id, event);
+  /** Adds or replaces `event`; returns its position in the thread's history. */
+  upsert(threadId: string, event: ChatEvent): number {
+    let log = this.histories.get(threadId);
+    if (log === undefined) {
+      log = new ThreadLog();
+      this.histories.set(threadId, log);
+    }
+    return log.upsert(event);
   }
 
   /** Forgets a thread's events but keeps the thread: its file is about to be read again. */
@@ -93,7 +140,7 @@ export class HubSession {
     if (this.path !== undefined && this.path !== path) {
       cleared = this.threads();
       this.histories.clear();
-      this.histories.set(MAIN_THREAD, new Map());
+      this.histories.set(MAIN_THREAD, new ThreadLog());
       this.strip = undefined;
     }
     this.path = path;

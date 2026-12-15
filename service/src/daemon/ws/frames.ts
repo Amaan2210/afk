@@ -26,12 +26,18 @@ export function ptySnapshotFrame(sessionId: string, snap: PtySnapshot): ServerMe
   };
 }
 
+/** The thread's history, or only its latest `limit` events and where they start. */
 export function chatSnapshotFrame(
   hub: ChatHub,
   sessionId: string,
   threadId: string,
+  limit?: number,
 ): ServerMessage {
-  return { type: "chat.snapshot", sessionId, threadId, events: hub.history(sessionId, threadId) };
+  if (limit === undefined) {
+    return { type: "chat.snapshot", sessionId, threadId, events: hub.history(sessionId, threadId) };
+  }
+  const { events, start } = hub.page(sessionId, threadId, limit);
+  return { type: "chat.snapshot", sessionId, threadId, events, start };
 }
 
 const TITLES: Record<NotifyKind, (name: string) => string> = {

@@ -289,6 +289,46 @@ class SessionsRepositoryTest {
         assertEquals(listOf(ClientMessage.ChatUnsubscribe("s_1", "main")), manager.sent)
     }
 
+    @Test fun chatAsksForItsLatestEventsAndOlderOnesByPosition() = runTest {
+        val repo = repo()
+        manager.connect()
+        val older = listOf(chatEvent("e0"))
+        manager.onRequest = { msg ->
+            when (msg) {
+                is ClientMessage.ChatOlder ->
+                    ServerMessage.ChatPage(REQUEST_ID, "s_1", "main", older, start = 0)
+
+                else -> ServerMessage.Ack(REQUEST_ID)
+            }
+        }
+        val updates = collecting(repo.chat("s_1", limit = 100))
+        runCurrent()
+        manager.receive(ServerMessage.ChatSnapshot("s_1", "main", listOf(chatEvent("e1")), 1))
+        manager.receive(ServerMessage.ChatEventMsg("s_1", "main", chatEvent("e2"), index = 2))
+        runCurrent()
+
+        assertEquals(
+            Result.success(ChatUpdate.Page(older, 0)),
+            repo.chatOlder("s_1", "main", before = 1, limit = 100)
+        )
+        updates.job.cancel()
+        runCurrent()
+        assertEquals(
+            listOf(
+                ClientMessage.ChatSubscribe(REQUEST_ID, "s_1", "main", 100),
+                ClientMessage.ChatOlder(REQUEST_ID, "s_1", "main", 1, 100)
+            ),
+            manager.requests
+        )
+        assertEquals(
+            listOf(
+                ChatUpdate.Snapshot(listOf(chatEvent("e1")), 1),
+                ChatUpdate.Event(chatEvent("e2"), 2)
+            ),
+            updates.items
+        )
+    }
+
     @Test fun overlappingChatCollectorsShareTheSubscriptionPerThread() = runTest {
         val repo = repo()
         manager.connect()

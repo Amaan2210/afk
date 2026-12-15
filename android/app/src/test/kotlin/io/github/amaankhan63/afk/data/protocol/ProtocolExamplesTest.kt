@@ -12,7 +12,8 @@ class ProtocolExamplesTest {
     private val serverTypes = setOf(
         "hello", "ack", "error", "sessions.snapshot", "session.updated", "session.removed", "stats",
         "daemon.settings", "pty.snapshot", "pty.data", "pty.resized", "chat.snapshot", "chat.event",
-        "strip.update", "notify", "fs.dirs", "commands", "upload.ready", "upload.received"
+        "chat.page", "strip.update", "notify", "fs.dirs", "commands", "upload.ready",
+        "upload.received"
     )
 
     @Test

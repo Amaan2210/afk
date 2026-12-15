@@ -3,6 +3,7 @@ package io.github.amaankhan63.afk.ui.session.chat
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,14 +14,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -40,7 +44,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 
 /**
- * The Chat tab: the thread's [events], oldest first; nothing until the thread's first snapshot,
+ * The Chat tab: the thread's [events], oldest first; a spinner until the thread's first snapshot,
  * rather than "No messages yet" for a thread that may have many. A sub-agent's card opens its
  * thread through [onOpenThread]; a question's or permission's card answers through [onAnswer],
  * which says whether the answer went out; "Other…" focuses the composer through
@@ -51,6 +55,9 @@ import kotlinx.coroutines.launch
  *
  * The list keeps its end in view, through new events and a keyboard shrinking it, until the reader
  * scrolls away from the end; scrolling back to the end makes it follow again.
+ *
+ * A thread opens with its latest events. While it [hasOlder] ones, nearing the top calls
+ * [onLoadOlder]; they go in above the rows in view, which stay where they are on screen.
  */
 @Composable
 fun ChatTab(
@@ -59,7 +66,10 @@ fun ChatTab(
     onAnswer: (pendingId: String, choices: List<Int>?, text: String?, decision: String?) -> Boolean,
     onFocusComposer: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    activity: String? = null
+    activity: String? = null,
+    hasOlder: Boolean = false,
+    loadingOlder: Boolean = false,
+    onLoadOlder: () -> Unit = {}
 ) {
     val rows = remember(events) { events?.filter(::hasRow)?.let(::chatRows) }
     val list = rememberLazyListState()
@@ -91,42 +101,83 @@ fun ChatTab(
         }
     }
 
+    // Near the top, the rows before come; again after each page, should the rows still be few.
+    // A list kept at its end asks only when all its rows fit: not on opening, before its jump.
+    val loadOlder by rememberUpdatedState(onLoadOlder)
+    LaunchedEffect(list, hasOlder, rows?.size) {
+        if (!hasOlder) return@LaunchedEffect
+        snapshotFlow {
+            val fits = !list.canScrollForward && !list.canScrollBackward
+            list.firstVisibleItemIndex < LOAD_AHEAD_ROWS && (!pinned || fits)
+        }.collect { near -> if (near) loadOlder() }
+    }
+
     if (rows == null) {
-        Box(modifier.fillMaxSize())
+        Loading(modifier)
     } else if (rows.isEmpty()) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("No messages yet", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
-        LazyColumn(
-            modifier = modifier.fillMaxSize(),
-            state = list,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            items(rows, key = { it.key }, contentType = ::contentType) { row ->
-                when (row) {
-                    is ChatRow.Single -> ChatEventRow(
-                        event = row.event,
-                        toolExpanded = row.key in expanded,
-                        onToggleTool = { expanded = expanded.toggled(row.key) },
-                        onOpenThread = onOpenThread,
-                        onAnswer = onAnswer,
-                        onFocusComposer = onFocusComposer
-                    )
+        Box(modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = list,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(rows, key = { it.key }, contentType = ::contentType) { row ->
+                    when (row) {
+                        is ChatRow.Single -> ChatEventRow(
+                            event = row.event,
+                            toolExpanded = row.key in expanded,
+                            onToggleTool = { expanded = expanded.toggled(row.key) },
+                            onOpenThread = onOpenThread,
+                            onAnswer = onAnswer,
+                            onFocusComposer = onFocusComposer
+                        )
 
-                    is ChatRow.Tools -> ToolGroupRow(
-                        events = row.events,
-                        expanded = row.key in expanded,
-                        onToggle = { expanded = expanded.toggled(row.key) },
-                        opened = expanded,
-                        onToggleTool = { id -> expanded = expanded.toggled(id) }
-                    )
+                        is ChatRow.Tools -> ToolGroupRow(
+                            events = row.events,
+                            expanded = row.key in expanded,
+                            onToggle = { expanded = expanded.toggled(row.key) },
+                            opened = expanded,
+                            onToggleTool = { id -> expanded = expanded.toggled(id) }
+                        )
+                    }
+                }
+                if (activity != null) {
+                    item(key = ACTIVITY_KEY, contentType = ACTIVITY_KEY) { ActivityLine(activity) }
                 }
             }
-            if (activity != null) {
-                item(key = ACTIVITY_KEY, contentType = ACTIVITY_KEY) { ActivityLine(activity) }
-            }
+            if (loadingOlder) LoadingOlder(Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+        }
+    }
+}
+
+/** Rows this close to the top start fetching the ones before. */
+private const val LOAD_AHEAD_ROWS = 10
+
+/** Over the top of the list while older events are on their way. */
+@Composable
+private fun LoadingOlder(modifier: Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 2.dp
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp)
+            Text(
+                "Loading older…",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }
@@ -137,6 +188,23 @@ private const val TOOLS_CONTENT = "tools"
 private fun contentType(row: ChatRow): Any = when (row) {
     is ChatRow.Single -> row.event.kind
     is ChatRow.Tools -> TOOLS_CONTENT
+}
+
+/** A thread whose history is on its way: a long one can take seconds to arrive. */
+@Composable
+private fun Loading(modifier: Modifier) {
+    Column(
+        modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp)
+        Text(
+            "Loading chat…",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
 }
 
 /** What the agent is doing now, quiet, with a small spinner. */

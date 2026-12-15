@@ -2,6 +2,7 @@ package io.github.amaankhan63.afk.ui.session.chat.markdown
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -149,6 +150,30 @@ class MarkdownTest {
         "see docs",
         (Markdown.parse("see [docs](https://x)")[0] as MdBlock.Paragraph).text.text
     )
+
+    /** The links in [text]: each one's text and url. */
+    private fun links(text: AnnotatedString): List<Pair<String, String>> =
+        text.getLinkAnnotations(0, text.length).map {
+            text.text.substring(it.start, it.end) to (it.item as LinkAnnotation.Url).url
+        }
+
+    @Test fun aLinkOpensItsUrl() {
+        val item = (Markdown.parse("- [AWS PQ](https://aws.amazon.com/pq)")[0] as MdBlock.Bullets)
+        assertEquals(listOf("AWS PQ" to "https://aws.amazon.com/pq"), links(item.items[0]))
+    }
+
+    @Test fun aBareAddressIsALinkWithoutTheFullStopAfterIt() {
+        val text = paragraph("See https://example.com/a?b=1. Then go.")
+        assertEquals("See https://example.com/a?b=1. Then go.", text.text)
+        val url = "https://example.com/a?b=1"
+        assertEquals(listOf(url to url), links(text))
+    }
+
+    @Test fun onlyWebUrlsAndNotCodeBecomeLinks() {
+        assertEquals(emptyList<Pair<String, String>>(), links(paragraph("[x](file:///etc/passwd)")))
+        assertEquals(emptyList<Pair<String, String>>(), links(paragraph("`https://x.dev`")))
+        assertEquals("x", paragraph("[x](javascript:alert)").text)
+    }
 
     @Test fun linesJoinAndBlankLinesSeparate() {
         assertEquals(listOf("P:one\ntwo", "P:three"), shape("one\ntwo\n\n\nthree"))

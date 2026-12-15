@@ -34,8 +34,8 @@ export class ClientConn {
   device: Device | undefined;
   /** Sessions whose terminal output this client receives. */
   readonly pty = new Set<string>();
-  /** Chat threads this client receives, by session. */
-  private readonly chat = new Map<string, Set<string>>();
+  /** Chat threads this client receives, by session, each with the snapshot size it asked for. */
+  private readonly chat = new Map<string, Map<string, number | undefined>>();
   private state: State = "awaiting_auth";
   private local = false;
   private alive = true;
@@ -116,9 +116,10 @@ export class ClientConn {
     }
   }
 
-  subscribeChat(sessionId: string, threadId: string): void {
-    const threads = this.chat.get(sessionId) ?? new Set<string>();
-    threads.add(threadId);
+  /** `limit`: how many of the latest events its snapshots hold; all when not given. */
+  subscribeChat(sessionId: string, threadId: string, limit?: number): void {
+    const threads = this.chat.get(sessionId) ?? new Map<string, number | undefined>();
+    threads.set(threadId, limit);
     this.chat.set(sessionId, threads);
   }
 
@@ -130,6 +131,11 @@ export class ClientConn {
 
   watchesChat(sessionId: string, threadId: string): boolean {
     return this.chat.get(sessionId)?.has(threadId) ?? false;
+  }
+
+  /** The snapshot size the thread's subscription asked for; undefined for all. */
+  chatLimit(sessionId: string, threadId: string): number | undefined {
+    return this.chat.get(sessionId)?.get(threadId);
   }
 
   /** Subscribed to the session's terminal or to any of its chat threads. */

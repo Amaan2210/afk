@@ -186,16 +186,6 @@ Graphite, Ember, Aurora and Phosphor, each light or dark or following the phone,
 (colours from your wallpaper, Android 12 and later). **Always dark terminal** keeps the terminal
 dark in light mode.
 
-### Screenshots
-
-Captured on a phone in Aurora, dark mode.
-
-![Sessions list](docs/screenshots/sessions.png)
-![Terminal](docs/screenshots/terminal.png)
-![Chat](docs/screenshots/chat.png)
-![A question in the chat](docs/screenshots/question.png)
-![Settings](docs/screenshots/settings.png)
-
 ## Limitations
 
 - AFK shows only the sessions it started. A `claude` or `codex` started without `afk` is not

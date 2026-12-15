@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.amaankhan63.afk.data.connection.ConnectionState
 import io.github.amaankhan63.afk.data.connection.ERROR_DISCONNECTED
 import io.github.amaankhan63.afk.data.protocol.AfkError
+import io.github.amaankhan63.afk.data.protocol.ChatEvent
 import io.github.amaankhan63.afk.data.protocol.ChatKind
 import io.github.amaankhan63.afk.data.protocol.SubagentInfo
 import io.github.amaankhan63.afk.data.sessions.SessionsRepository
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -55,12 +57,18 @@ class SubagentViewModel internal constructor(
     // too; the repository shares the daemon's subscription between them.
     private val main = ChatEvents(repo, sessionId, scope = viewModelScope)
 
-    private val card: Flow<SubagentInfo?> = main.events
-        .map { events ->
-            events?.lastOrNull { it.kind == ChatKind.subagent && it.subagent?.threadId == threadId }
-                ?.subagent
+    // A card older than the main thread's latest events is fetched for: page after page, until
+    // it is found or none are left.
+    private val card: Flow<SubagentInfo?> = main.window
+        .onEach { held ->
+            if (held != null && held.hasOlder && cardIn(held.events) == null) main.loadOlder()
         }
+        .map { held -> held?.events?.let(::cardIn) }
         .distinctUntilChanged()
+
+    private fun cardIn(events: List<ChatEvent>): SubagentInfo? =
+        events.lastOrNull { it.kind == ChatKind.subagent && it.subagent?.threadId == threadId }
+            ?.subagent
 
     /** The sub-agent's task, else its name, else "Sub-agent" (also until the card is known). */
     val title: StateFlow<String> = card

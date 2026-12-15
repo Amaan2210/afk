@@ -242,6 +242,9 @@ fun SessionScreen(
 
                     SessionTab.Chat -> Column {
                         val events by viewModel.chat.events.collectAsStateWithLifecycle()
+                        val hasOlder by viewModel.chat.hasOlder.collectAsStateWithLifecycle()
+                        val loadingOlder by
+                            viewModel.chat.loadingOlder.collectAsStateWithLifecycle()
                         val commands by viewModel.commands.collectAsStateWithLifecycle()
                         val suggestions = remember(commands, composer) {
                             commandSuggestions(commands, composer)
@@ -252,7 +255,10 @@ fun SessionScreen(
                             onAnswer = viewModel::answer,
                             onFocusComposer = { composerFocus.requestFocus() },
                             modifier = Modifier.weight(1f),
-                            activity = activityLine(session, events)
+                            activity = activityLine(session, events),
+                            hasOlder = hasOlder,
+                            loadingOlder = loadingOlder,
+                            onLoadOlder = viewModel.chat::loadOlder
                         )
                         BackgroundPill(
                             tasks = session?.background.orEmpty(),

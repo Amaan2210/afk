@@ -525,6 +525,14 @@ Screenshots stay with the owner. Do not commit. Designs: the "AFK round 7" canva
 - [x] **R7-6. Chat does not say a shell is running.**
 - [x] **R7-7. Notify only when all done**, per session, also from a long press in the list.
 
+## Feedback round 8 (2026-12-15, v1.0.1)
+
+Screenshots stay with the owner. Do not commit.
+
+- [x] **R8-1. Chat opens blank** for a few seconds; a long thread's history is 0.5 to 4 MB.
+  Now shows a spinner, and opens with the latest 100 events; older ones load on scrolling up.
+- [x] **R8-2. Links in Chat** (such as a Sources list) cannot be tapped.
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):

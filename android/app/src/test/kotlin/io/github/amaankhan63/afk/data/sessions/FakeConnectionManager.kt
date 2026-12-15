@@ -68,6 +68,7 @@ private fun ClientMessage.stamped(): ClientMessage = when (this) {
     is ClientMessage.SessionRename -> copy(id = REQUEST_ID)
     is ClientMessage.PtySubscribe -> copy(id = REQUEST_ID)
     is ClientMessage.ChatSubscribe -> copy(id = REQUEST_ID)
+    is ClientMessage.ChatOlder -> copy(id = REQUEST_ID)
     is ClientMessage.PendingAnswer -> copy(id = REQUEST_ID)
     is ClientMessage.FsListDirs -> copy(id = REQUEST_ID)
     is ClientMessage.DaemonSettingsSet -> copy(id = REQUEST_ID)

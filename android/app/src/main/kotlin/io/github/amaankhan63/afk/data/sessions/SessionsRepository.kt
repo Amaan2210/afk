@@ -59,7 +59,15 @@ interface SessionsRepository {
     fun pty(id: String, cols: Int, rows: Int): Flow<PtyFrame>
 
     /** Thread [threadId] of session [id], held like [pty]; starts with a [ChatUpdate.Snapshot]. */
-    fun chat(id: String, threadId: String = "main"): Flow<ChatUpdate>
+    fun chat(id: String, threadId: String = "main", limit: Int? = null): Flow<ChatUpdate>
+
+    /** The [limit] events before position [before] of the thread, for a reader scrolling back. */
+    suspend fun chatOlder(
+        id: String,
+        threadId: String,
+        before: Int,
+        limit: Int
+    ): Result<ChatUpdate.Page>
 
     /** Types [bytes] into session [id]; dropped while disconnected. */
     fun ptyInput(id: String, bytes: ByteArray)

@@ -1,0 +1,16 @@
+{
+  "type": "chat.page",
+  "id": "r7",
+  "sessionId": "s_abcdefghijkl",
+  "threadId": "main",
+  "events": [
+    {
+      "id": "ev_user_00",
+      "threadId": "main",
+      "at": "2026-10-30T12:58:00.000Z",
+      "kind": "user",
+      "text": "Read the protocol notes first"
+    }
+  ],
+  "start": 0
+}

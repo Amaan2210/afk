@@ -1,11 +1,15 @@
 package io.github.amaankhan63.afk.ui.session.chat.markdown
 
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 
 /**
@@ -20,6 +24,9 @@ import androidx.compose.ui.text.withStyle
  * none outside can close into it), then `**bold**`, `*italic*`, `_italic_` (not inside a word) and
  * `[label](url)`, which shows the label. Anything else, such as an unclosed marker, stays as
  * written.
+ *
+ * Links: a `[label](url)` whose url is http or https, and such an address written bare in the
+ * text, open in the browser when tapped. Other urls, and addresses in code, stay plain text.
  */
 object Markdown {
     private val FENCE = Regex("""^\s*(`{3,})([^`]*)$""")
@@ -43,22 +50,36 @@ object Markdown {
     // content runs possessively up to its closing marker, never backtracking.
     private val CODE_SPAN = Regex("""`([^`\n]++)`""")
     private val SPAN = Regex(
-        """\[([^\]\n]++)\]\([^)\s]*+\)""" +
+        """\[([^\]\n]++)\]\(([^)\s]*+)\)""" +
             """|\*\*(?!\s)([^*\n]++)(?<!\s)\*\*""" +
             """|\*(?!\s)([^*\n]++)(?<!\s)\*""" +
             """|(?<!\w)_(?!\s)([^_\n]++)(?<!\s)_(?!\w)"""
     )
 
+    /** A bare web address; [webUrl] trims the punctuation that ends a sentence off its end. */
+    private val BARE_URL = Regex("""https?://[^\s<>()\[\]{}"'`]++""")
+    private const val TRAILING = ".,;:!?*_"
+
+    /** The start of a web address, in any case. */
+    private val WEB_URL = Regex("""^https?://""", RegexOption.IGNORE_CASE)
+
     /** `code` spans without colour; [parse] uses it unless given another. */
     val CODE = SpanStyle(fontFamily = FontFamily.Monospace)
+
+    /** Links underlined, without colour; [parse] uses it unless given another. */
+    val LINK = SpanStyle(textDecoration = TextDecoration.Underline)
     private val BOLD = SpanStyle(fontWeight = FontWeight.Bold)
     private val ITALIC = SpanStyle(fontStyle = FontStyle.Italic)
 
     /** A list item while its run is read: its marker (a number, or null), text and nesting. */
     private class Item(val number: String?, val text: String, val level: Int)
 
-    /** [code] is the style of `code` spans; the chat passes one with the theme's code colour. */
-    fun parse(text: String, code: SpanStyle = CODE): List<MdBlock> {
+    /**
+     * [code] is the style of `code` spans and [link] that of links; the chat passes them with the
+     * theme's colours.
+     */
+    fun parse(text: String, code: SpanStyle = CODE, link: SpanStyle = LINK): List<MdBlock> {
+        val style = Styles(code, link)
         val blocks = mutableListOf<MdBlock>()
         val paragraph = mutableListOf<String>()
         val quote = mutableListOf<String>()
@@ -70,20 +91,20 @@ object Markdown {
             blocks += if (numbered) {
                 MdBlock.Numbered(
                     items.map { it.number.orEmpty() },
-                    items.map { spans(it.text, code) },
+                    items.map { spans(it.text, style) },
                     items.map { it.level }
                 )
             } else {
-                MdBlock.Bullets(items.map { spans(it.text, code) }, items.map { it.level })
+                MdBlock.Bullets(items.map { spans(it.text, style) }, items.map { it.level })
             }
             items.clear()
         }
 
         fun flush() {
             if (paragraph.isNotEmpty()) {
-                blocks += MdBlock.Paragraph(spans(paragraph.joinToString("\n"), code))
+                blocks += MdBlock.Paragraph(spans(paragraph.joinToString("\n"), style))
             }
-            if (quote.isNotEmpty()) blocks += MdBlock.Quote(spans(quote.joinToString("\n"), code))
+            if (quote.isNotEmpty()) blocks += MdBlock.Quote(spans(quote.joinToString("\n"), style))
             flushItems()
             paragraph.clear()
             quote.clear()
@@ -97,7 +118,7 @@ object Markdown {
             val heading = HEADING.find(line)
             val listItem = listItem(line)
             val quoted = QUOTE.find(line)
-            val table = if ('|' in line) tableAt(lines, i, code) else null
+            val table = if ('|' in line) tableAt(lines, i, style) else null
             when {
                 fence != null -> {
                     flush()
@@ -115,7 +136,7 @@ object Markdown {
                     flush()
                     blocks += MdBlock.Heading(
                         heading.groupValues[1].length,
-                        spans(heading.groupValues[2], code)
+                        spans(heading.groupValues[2], style)
                     )
                 }
 
@@ -181,7 +202,7 @@ object Markdown {
      * The table whose header row is line [at] of [lines] and the index of the first line after
      * it, or null when the next line is not a delimiter row with as many cells.
      */
-    private fun tableAt(lines: List<String>, at: Int, code: SpanStyle): Pair<MdBlock.Table, Int>? {
+    private fun tableAt(lines: List<String>, at: Int, style: Styles): Pair<MdBlock.Table, Int>? {
         val header = cells(lines[at])
         val delimiter = lines.getOrNull(at + 1)?.let(::cells) ?: return null
         val columns = header.size
@@ -199,10 +220,10 @@ object Markdown {
         var end = at + 2
         while (end < lines.size && '|' in lines[end] && lines[end].isNotBlank()) {
             val row = cells(lines[end])
-            rows += List(header.size) { spans(row.getOrElse(it) { "" }, code) }
+            rows += List(header.size) { spans(row.getOrElse(it) { "" }, style) }
             end++
         }
-        return MdBlock.Table(header.map { spans(it, code) }, rows, align) to end
+        return MdBlock.Table(header.map { spans(it, style) }, rows, align) to end
     }
 
     /** A table row's cells: split at each `|` not escaped, its outer pipes dropped, trimmed. */
@@ -240,29 +261,56 @@ object Markdown {
         return fence.length >= length && fence.all { it == '`' }
     }
 
+    /** The styles of a parse: of `code` spans and of links. */
+    private class Styles(val code: SpanStyle, val link: SpanStyle)
+
     /** [text] with its spans: code spans first, then the others in the text between them. */
-    private fun spans(text: String, code: SpanStyle): AnnotatedString = buildAnnotatedString {
+    private fun spans(text: String, style: Styles): AnnotatedString = buildAnnotatedString {
         var at = 0
         for (span in CODE_SPAN.findAll(text)) {
-            styled(text.substring(at, span.range.first))
-            withStyle(code) { append(span.groupValues[1]) }
+            styled(text.substring(at, span.range.first), style)
+            withStyle(style.code) { append(span.groupValues[1]) }
             at = span.range.last + 1
         }
-        styled(text.substring(at))
+        styled(text.substring(at), style)
     }
 
-    private fun AnnotatedString.Builder.styled(text: String) {
+    private fun AnnotatedString.Builder.styled(text: String, style: Styles) {
         var at = 0
         for (match in SPAN.findAll(text)) {
-            append(text, at, match.range.first)
-            val (label, bold, star, underscore) = match.destructured
+            linked(text.substring(at, match.range.first), style)
+            val (label, url, bold, star, underscore) = match.destructured
             when {
-                label.isNotEmpty() -> append(label)
+                label.isNotEmpty() -> link(label, url.takeIf(::isWebUrl), style)
                 bold.isNotEmpty() -> withStyle(BOLD) { append(bold) }
                 else -> withStyle(ITALIC) { append(star.ifEmpty { underscore }) }
             }
             at = match.range.last + 1
         }
+        linked(text.substring(at), style)
+    }
+
+    /** Plain [text], each web address in it a link. */
+    private fun AnnotatedString.Builder.linked(text: String, style: Styles) {
+        var at = 0
+        for (match in BARE_URL.findAll(text)) {
+            val url = match.value.trimEnd { it in TRAILING }
+            append(text, at, match.range.first)
+            link(url, url, style)
+            at = match.range.first + url.length
+        }
         append(text, at, text.length)
     }
+
+    /** [label], a link to [url] when there is one, else plain. */
+    private fun AnnotatedString.Builder.link(label: String, url: String?, style: Styles) {
+        if (url == null) {
+            append(label)
+        } else {
+            withLink(LinkAnnotation.Url(url, TextLinkStyles(style.link))) { append(label) }
+        }
+    }
+
+    /** Whether [url] is a web address: only those open from the chat. */
+    private fun isWebUrl(url: String): Boolean = WEB_URL.containsMatchIn(url)
 }

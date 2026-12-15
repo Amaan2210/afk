@@ -1,0 +1,8 @@
+{
+  "type": "chat.older",
+  "id": "r7",
+  "sessionId": "s_abcdefghijkl",
+  "threadId": "main",
+  "before": 100,
+  "limit": 100
+}

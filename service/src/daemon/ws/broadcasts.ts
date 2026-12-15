@@ -42,19 +42,24 @@ export function wireBroadcasts(ctx: WsContext): () => void {
   const exit = guard("exit", (sessionId: string) => {
     for (const c of ctx.clients()) c.pty.delete(sessionId);
   });
-  const chat = guard("chat", ({ sessionId, threadId, event }: ChatMessage) =>
-    ctx.broadcast({ type: "chat.event", sessionId, threadId, event }, (c) =>
+  const chat = guard("chat", ({ sessionId, threadId, event, index }: ChatMessage) =>
+    ctx.broadcast({ type: "chat.event", sessionId, threadId, event, index }, (c) =>
       c.watchesChat(sessionId, threadId),
     ),
   );
   const strip = guard("strip", (u: { sessionId: string; strip: Strip }) =>
     ctx.broadcast({ type: "strip.update", ...u }, (c) => c.watches(u.sessionId)),
   );
-  // The thread's history was cleared and will be read again: subscribers start over from it.
-  const reset = guard("reset", ({ sessionId, threadId }: { sessionId: string; threadId: string }) =>
-    ctx.broadcast(chatSnapshotFrame(hub, sessionId, threadId), (c) =>
-      c.watchesChat(sessionId, threadId),
-    ),
+  // The thread's history was cleared and will be read again: subscribers start over from it,
+  // each with as many events as it asked for.
+  const reset = guard(
+    "reset",
+    ({ sessionId, threadId }: { sessionId: string; threadId: string }) => {
+      for (const c of ctx.clients()) {
+        if (!c.authenticated || !c.watchesChat(sessionId, threadId)) continue;
+        c.send(chatSnapshotFrame(hub, sessionId, threadId, c.chatLimit(sessionId, threadId)));
+      }
+    },
   );
   const sample = guard("sample", (s: Stats) => {
     if (ctx.clients().length > 0) ctx.broadcast({ type: "stats", ...s });

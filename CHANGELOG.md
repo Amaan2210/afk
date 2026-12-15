@@ -6,6 +6,20 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- Chat opens with the latest 100 events and fetches older ones as you scroll up, so a long thread
+  opens in about a second instead of several. Needs both the laptop and the app on this version;
+  with either one older, Chat loads the whole thread as before (new `chat.subscribe` `limit`,
+  `chat.older` and `chat.page`).
+- Chat shows "Loading chat…" with a spinner while a thread's history arrives, not a blank page.
+- Links in Chat open in the browser when tapped: `[label](url)` and bare web addresses.
+- The README no longer shows screenshots that were never added.
+
+### Changed
+
+- A GitHub release's text is its version's section of this changelog, not a list of PR titles.
+
 ## [1.0.1] - 2026-12-14
 
 ### Added

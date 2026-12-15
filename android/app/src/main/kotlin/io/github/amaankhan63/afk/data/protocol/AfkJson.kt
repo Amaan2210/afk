@@ -53,6 +53,7 @@ object ServerMessageSerializer : JsonContentPolymorphicSerializer<ServerMessage>
             "pty.resized" -> ServerMessage.PtyResized.serializer()
             "chat.snapshot" -> ServerMessage.ChatSnapshot.serializer()
             "chat.event" -> ServerMessage.ChatEventMsg.serializer()
+            "chat.page" -> ServerMessage.ChatPage.serializer()
             "strip.update" -> ServerMessage.StripUpdate.serializer()
             "notify" -> ServerMessage.Notify.serializer()
             "fs.dirs" -> ServerMessage.FsDirs.serializer()

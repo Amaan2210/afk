@@ -6,16 +6,19 @@ import type { HandlerMap } from "./handlers.js";
 
 export const chatHandlers: Pick<
   HandlerMap,
-  "chat.subscribe" | "chat.unsubscribe" | "commands.list"
+  "chat.subscribe" | "chat.unsubscribe" | "chat.older" | "commands.list"
 > = {
-  /** The thread's history, then its live events; the session's latest strip, if any, follows. */
+  /**
+   * The thread's history (only its latest `limit` events, when given), then its live events; the
+   * session's latest strip, if any, follows.
+   */
   "chat.subscribe"(conn, msg, { deps }) {
-    const { sessionId } = msg;
+    const { sessionId, limit } = msg;
     const threadId = msg.threadId ?? MAIN_THREAD;
     if (deps.registry.get(sessionId) === undefined) throw notFound(`no session ${sessionId}`);
-    const snapshot = chatSnapshotFrame(deps.hub, sessionId, threadId);
+    const snapshot = chatSnapshotFrame(deps.hub, sessionId, threadId, limit);
     const strip = deps.hub.latestStrip(sessionId);
-    conn.subscribeChat(sessionId, threadId);
+    conn.subscribeChat(sessionId, threadId, limit);
     conn.ack(msg.id);
     conn.send(snapshot);
     if (strip !== undefined) conn.send({ type: "strip.update", sessionId, strip });
@@ -23,6 +26,15 @@ export const chatHandlers: Pick<
 
   "chat.unsubscribe"(conn, msg) {
     conn.unsubscribeChat(msg.sessionId, msg.threadId ?? MAIN_THREAD);
+  },
+
+  /** Events the snapshot left out, as the phone scrolls back to them. */
+  "chat.older"(conn, msg, { deps }) {
+    const { sessionId, before, limit } = msg;
+    const threadId = msg.threadId ?? MAIN_THREAD;
+    if (deps.registry.get(sessionId) === undefined) throw notFound(`no session ${sessionId}`);
+    const { events, start } = deps.hub.page(sessionId, threadId, limit, before);
+    conn.send({ type: "chat.page", id: msg.id, sessionId, threadId, events, start });
   },
 
   /** Read from disk on each ask, so a command added meanwhile shows up. */

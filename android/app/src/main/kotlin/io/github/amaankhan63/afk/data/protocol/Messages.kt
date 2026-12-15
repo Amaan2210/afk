@@ -64,18 +64,36 @@ sealed interface ServerMessage {
     @SerialName("pty.resized")
     data class PtyResized(val sessionId: String, val cols: Int, val rows: Int) : ServerMessage
 
+    /** [start]: the position of the first event in the thread; the ones before were left out. */
     @Serializable
     @SerialName("chat.snapshot")
     data class ChatSnapshot(
         val sessionId: String,
         val threadId: String,
-        val events: List<ChatEvent>
+        val events: List<ChatEvent>,
+        val start: Int = 0
     ) : ServerMessage
 
+    /** [index]: the event's position in the thread; an older laptop does not say it. */
     @Serializable
     @SerialName("chat.event")
-    data class ChatEventMsg(val sessionId: String, val threadId: String, val event: ChatEvent) :
-        ServerMessage
+    data class ChatEventMsg(
+        val sessionId: String,
+        val threadId: String,
+        val event: ChatEvent,
+        val index: Int? = null
+    ) : ServerMessage
+
+    /** Events a snapshot left out, the first at position [start]; answers `chat.older`. */
+    @Serializable
+    @SerialName("chat.page")
+    data class ChatPage(
+        val id: String,
+        val sessionId: String,
+        val threadId: String,
+        val events: List<ChatEvent>,
+        val start: Int
+    ) : ServerMessage
 
     @Serializable
     @SerialName("strip.update")
@@ -171,10 +189,26 @@ sealed interface ClientMessage {
     @SerialName("pty.resize")
     data class PtyResize(val sessionId: String, val cols: Int, val rows: Int) : ClientMessage
 
+    /** With [limit], the snapshot holds only the thread's latest [limit] events. */
     @Serializable
     @SerialName("chat.subscribe")
-    data class ChatSubscribe(val id: String, val sessionId: String, val threadId: String = "main") :
-        ClientMessage
+    data class ChatSubscribe(
+        val id: String,
+        val sessionId: String,
+        val threadId: String = "main",
+        val limit: Int? = null
+    ) : ClientMessage
+
+    /** The [limit] events before position [before] of the thread; answered with `chat.page`. */
+    @Serializable
+    @SerialName("chat.older")
+    data class ChatOlder(
+        val id: String,
+        val sessionId: String,
+        val threadId: String,
+        val before: Int,
+        val limit: Int
+    ) : ClientMessage
 
     @Serializable
     @SerialName("chat.unsubscribe")
