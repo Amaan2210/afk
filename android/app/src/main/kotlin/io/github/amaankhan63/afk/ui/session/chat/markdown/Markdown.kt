@@ -60,6 +60,9 @@ object Markdown {
     private val BARE_URL = Regex("""https?://[^\s<>()\[\]{}"'`]++""")
     private const val TRAILING = ".,;:!?*_"
 
+    /** The start of a web address, in any case. */
+    private val WEB_URL = Regex("""^https?://""", RegexOption.IGNORE_CASE)
+
     /** `code` spans without colour; [parse] uses it unless given another. */
     val CODE = SpanStyle(fontFamily = FontFamily.Monospace)
 
@@ -309,7 +312,5 @@ object Markdown {
     }
 
     /** Whether [url] is a web address: only those open from the chat. */
-    private fun isWebUrl(url: String): Boolean =
-        url.startsWith("https://", ignoreCase = true) ||
-            url.startsWith("http://", ignoreCase = true)
+    private fun isWebUrl(url: String): Boolean = WEB_URL.containsMatchIn(url)
 }
