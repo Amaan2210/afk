@@ -185,6 +185,7 @@ describe("ChatHub with a Claude transcript", () => {
       sessionId: sid,
       threadId: "main",
       event: { id: "a6", threadId: "main", at: LINE_AT, kind: "assistant", text: "Tests fixed." },
+      index: MAIN_IDS.length,
     });
 
     // Answering the replayed question updates toolu_3 where it stands, ahead of later events.
@@ -562,12 +563,13 @@ describe("ChatHub session signals", () => {
   it("emits turn events on turn_start and turn_end signals", async () => {
     registry.signal(sid, { kind: "turn_start" });
     registry.signal(sid, { kind: "turn_end" });
-    const turn = (id: string, phase: "start" | "end") => ({
+    const turn = (id: string, phase: "start" | "end", index: number) => ({
       sessionId: sid,
       threadId: "main",
       event: { id, threadId: "main", at: NOW, kind: "turn", turn: { phase } },
+      index,
     });
-    expect(chats).toEqual([turn("turn-1", "start"), turn("turn-2", "end")]);
+    expect(chats).toEqual([turn("turn-1", "start", 0), turn("turn-2", "end", 1)]);
     expect(ids(hub.history(sid, "main"))).toEqual(["turn-1", "turn-2"]);
 
     // Numbering is per session.
@@ -585,10 +587,12 @@ describe("ChatHub session signals", () => {
     };
     registry.signal(sid, { kind: "pending", pending });
     const shown = { id: "perm-1", threadId: "main", at: NOW, kind: "permission" } as const;
-    expect(chats).toEqual([{ sessionId: sid, threadId: "main", event: { ...shown, pending } }]);
+    expect(chats).toEqual([
+      { sessionId: sid, threadId: "main", event: { ...shown, pending }, index: 0 },
+    ]);
 
     registry.signal(sid, { kind: "pending_cleared", pendingId: "perm-1" });
-    expect(chats[1]).toEqual({ sessionId: sid, threadId: "main", event: shown });
+    expect(chats[1]).toEqual({ sessionId: sid, threadId: "main", event: shown, index: 0 });
     expect(hub.history(sid, "main")).toEqual([shown]);
   });
 

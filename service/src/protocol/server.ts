@@ -67,17 +67,30 @@ export const PtyResizedSchema = z.object({
   rows: z.number().int(),
 });
 
+/** `start`: the position of the first event in the thread's history; older ones are left out. */
 export const ChatSnapshotSchema = z.object({
   type: z.literal("chat.snapshot"),
   sessionId,
   threadId: z.string(),
   events: z.array(ChatEventSchema),
+  start: z.number().int().min(0).optional(),
 });
+/** `index`: the event's position in the thread's history. */
 export const ChatEventMessageSchema = z.object({
   type: z.literal("chat.event"),
   sessionId,
   threadId: z.string(),
   event: ChatEventSchema,
+  index: z.number().int().min(0).optional(),
+});
+/** The answer to `chat.older`: older events, the first at position `start`. */
+export const ChatPageSchema = z.object({
+  type: z.literal("chat.page"),
+  id: z.string(),
+  sessionId,
+  threadId: z.string(),
+  events: z.array(ChatEventSchema),
+  start: z.number().int().min(0),
 });
 
 export const StripUpdateSchema = z.object({
@@ -141,6 +154,7 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
   PtyResizedSchema,
   ChatSnapshotSchema,
   ChatEventMessageSchema,
+  ChatPageSchema,
   StripUpdateSchema,
   NotifySchema,
   FsDirsSchema,

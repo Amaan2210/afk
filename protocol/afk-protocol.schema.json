@@ -263,6 +263,11 @@
             },
             "threadId": {
               "type": "string"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
             }
           },
           "required": [
@@ -289,6 +294,41 @@
           "required": [
             "type",
             "sessionId"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "chat.older"
+            },
+            "id": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "threadId": {
+              "type": "string"
+            },
+            "before": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "sessionId",
+            "before",
+            "limit"
           ],
           "additionalProperties": true
         },
@@ -1490,6 +1530,10 @@
                 ],
                 "additionalProperties": true
               }
+            },
+            "start": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "required": [
@@ -1711,6 +1755,10 @@
                 "kind"
               ],
               "additionalProperties": true
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "required": [
@@ -1718,6 +1766,239 @@
             "sessionId",
             "threadId",
             "event"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "chat.page"
+            },
+            "id": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "threadId": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "threadId": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "user",
+                      "assistant",
+                      "tool",
+                      "subagent",
+                      "question",
+                      "permission",
+                      "turn"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "tool": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "summary": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "running",
+                          "ok",
+                          "error"
+                        ]
+                      },
+                      "input": {
+                        "type": "string"
+                      },
+                      "result": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "summary",
+                      "status"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "subagent": {
+                    "type": "object",
+                    "properties": {
+                      "threadId": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "task": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "running",
+                          "done",
+                          "error"
+                        ]
+                      },
+                      "toolUses": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "threadId",
+                      "name",
+                      "task",
+                      "status",
+                      "toolUses"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "pending": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "question"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "multiSelect": {
+                            "type": "boolean"
+                          },
+                          "allowsText": {
+                            "type": "boolean"
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "description": {
+                                  "type": "string"
+                                },
+                                "recommended": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "label"
+                              ],
+                              "additionalProperties": true
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id",
+                          "text",
+                          "multiSelect",
+                          "allowsText",
+                          "options"
+                        ],
+                        "additionalProperties": true
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "permission"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "tool": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id",
+                          "tool",
+                          "summary"
+                        ],
+                        "additionalProperties": true
+                      }
+                    ]
+                  },
+                  "turn": {
+                    "type": "object",
+                    "properties": {
+                      "phase": {
+                        "type": "string",
+                        "enum": [
+                          "start",
+                          "end"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "phase"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "dropped": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "threadId",
+                  "at",
+                  "kind"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "start": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "sessionId",
+            "threadId",
+            "events",
+            "start"
           ],
           "additionalProperties": true
         },

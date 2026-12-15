@@ -4,7 +4,7 @@ import type { SessionRegistry } from "../sessions/registry.js";
 import { CLAUDE_BYPASS_MODE } from "../sessions/permissions.js";
 import type { AgentSignal } from "../sessions/state.js";
 import type { RolloutMeta } from "./codex/rollout.js";
-import { HubSession, MAIN_THREAD, type AttachedSource } from "./hub-session.js";
+import { HubSession, MAIN_THREAD, type AttachedSource, type ThreadPage } from "./hub-session.js";
 import { ClaudeSource, CodexSource, type SourceSink } from "./hub-sources.js";
 import { truncate } from "./summarize.js";
 
@@ -38,6 +38,8 @@ export interface ChatMessage {
   sessionId: string;
   threadId: string;
   event: ChatEvent;
+  /** The event's position in the thread's history. */
+  index: number;
 }
 
 export interface ChatHubEvents {
@@ -119,6 +121,11 @@ export class ChatHub extends EventEmitter<ChatHubEvents> {
 
   history(sessionId: string, threadId: string): ChatEvent[] {
     return this.sessions.get(sessionId)?.history(threadId) ?? [];
+  }
+
+  /** The `limit` events before position `before` (the end when not given); see HubSession. */
+  page(sessionId: string, threadId: string, limit: number, before?: number): ThreadPage {
+    return this.sessions.get(sessionId)?.page(threadId, limit, before) ?? { events: [], start: 0 };
   }
 
   threads(sessionId: string): string[] {
@@ -222,8 +229,8 @@ export class ChatHub extends EventEmitter<ChatHubEvents> {
   }
 
   private show(sessionId: string, session: HubSession, threadId: string, event: ChatEvent): void {
-    session.upsert(threadId, event);
-    this.emit("chat", { sessionId, threadId, event });
+    const index = session.upsert(threadId, event);
+    this.emit("chat", { sessionId, threadId, event, index });
   }
 
   /** A reply read after the turn ended (the Stop hook won the race) is still its last message. */

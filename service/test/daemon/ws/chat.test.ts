@@ -59,6 +59,68 @@ describe("chat", () => {
     expect(c.of("chat.event")).toEqual([]);
   });
 
+  it("with a limit, the snapshot holds the latest events and chat.older the ones before", async () => {
+    const { session } = await h.session("claude");
+    for (let i = 0; i < 3; i++) {
+      h.registry.signal(session.id, { kind: "turn_start" });
+      h.registry.signal(session.id, { kind: "turn_end" });
+    }
+    const all = h.hub.history(session.id, "main");
+    expect(all.length).toBeGreaterThanOrEqual(3);
+    const c = await h.client();
+
+    await c.request({ type: "chat.subscribe", sessionId: session.id, limit: 2 });
+    const snapshot = await c.next("chat.snapshot");
+    expect(snapshot.start).toBe(all.length - 2);
+    expect(snapshot.events).toEqual(all.slice(-2));
+
+    c.send({
+      type: "chat.older",
+      id: "o1",
+      sessionId: session.id,
+      before: all.length - 2,
+      limit: 9,
+    });
+    expect(await c.next("chat.page")).toEqual({
+      type: "chat.page",
+      id: "o1",
+      sessionId: session.id,
+      threadId: "main",
+      events: all.slice(0, -2),
+      start: 0,
+    });
+
+    // A live event says where it stands in the thread.
+    h.registry.signal(session.id, { kind: "turn_start" });
+    expect(await c.next("chat.event")).toMatchObject({ index: all.length });
+  });
+
+  it("a reset sends each subscriber as many events as it asked for", async () => {
+    const { session } = await h.session("claude");
+    h.registry.signal(session.id, { kind: "turn_start" });
+    h.registry.signal(session.id, { kind: "turn_end" });
+    h.registry.signal(session.id, { kind: "turn_start" });
+    h.hub.attachClaude(session.id, `${h.dir}/first.jsonl`);
+    const all = await h.client();
+    const latest = await h.client();
+    await all.request({ type: "chat.subscribe", sessionId: session.id });
+    await latest.request({ type: "chat.subscribe", sessionId: session.id, limit: 1 });
+    await all.next("chat.snapshot");
+    await latest.next("chat.snapshot");
+
+    h.registry.signal(session.id, { kind: "turn_end" });
+    h.registry.signal(session.id, { kind: "turn_start" });
+    h.hub.emit("reset", { sessionId: session.id, threadId: "main" });
+    await vi.waitFor(() => expect(latest.of("chat.snapshot")).toHaveLength(2));
+    await vi.waitFor(() => expect(all.of("chat.snapshot")).toHaveLength(2));
+    const history = h.hub.history(session.id, "main");
+    expect(all.of("chat.snapshot")[1]?.events).toEqual(history);
+    expect(latest.of("chat.snapshot")[1]).toMatchObject({
+      events: history.slice(-1),
+      start: history.length - 1,
+    });
+  });
+
   it("chat.subscribe on an unknown session → not_found", async () => {
     const c = await h.client();
     expect(await c.request({ type: "chat.subscribe", sessionId: "s_none" })).toMatchObject({
