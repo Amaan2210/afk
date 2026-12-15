@@ -14,6 +14,11 @@ All notable changes to this project are documented in this file. The format is b
   `chat.older` and `chat.page`).
 - Chat shows "Loading chat…" with a spinner while a thread's history arrives, not a blank page.
 - Links in Chat open in the browser when tapped: `[label](url)` and bare web addresses.
+- The README no longer shows screenshots that were never added.
+
+### Changed
+
+- A GitHub release's text is its version's section of this changelog, not a list of PR titles.
 
 ## [1.0.1] - 2026-12-14
 

@@ -104,9 +104,23 @@ jobs:
           AFK_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       - name: Name the APK after the tag
         run: mv app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/afk-$GITHUB_REF_NAME.apk"
+      # The release's text is this version's section of CHANGELOG.md, without its heading.
+      - name: Take the release notes from the changelog
+        working-directory: .
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v head="## [$version]" '
+            index($0, "## [") == 1 { if (on) exit; on = (index($0, head) == 1); next }
+            on && /^\[[^]]+\]: / { exit }
+            on { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no section for $version (docs/releasing.md)"
+            exit 1
+          fi
       # `uses:` steps ignore the run working-directory, so the path starts at the repo root.
       - uses: softprops/action-gh-release@v2
         with:
           files: android/app/build/outputs/apk/release/afk-${{ github.ref_name }}.apk
           fail_on_unmatched_files: true
-          generate_release_notes: true
+          body_path: ${{ runner.temp }}/notes.md

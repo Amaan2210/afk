@@ -74,7 +74,8 @@ backticks.
    and `versionName` in `android/app/build.gradle.kts`. Raise `versionCode` by one there as well:
    Android refuses to install a build whose code is lower than the installed one.
 2. **Date the changelog**: in `CHANGELOG.md`, turn the Unreleased section into a `X.Y.Z` section
-   with the date.
+   with the date. That section becomes the text of the GitHub release; the workflow fails without
+   it.
 3. **Commit, tag and push** the branch and the tag together:
 
    ```powershell
@@ -83,7 +84,7 @@ backticks.
    ```
 
 4. **Watch the workflow** on the Actions tab. When it finishes, the Release page for the tag has
-   `afk-vX.Y.Z.apk`, with generated release notes, and `npm view @amaan063/afk version` prints X.Y.Z.
+   `afk-vX.Y.Z.apk`, with the changelog's section as its text, and `npm view @amaan063/afk version` prints X.Y.Z.
    If a job failed, fix the cause, delete the tag locally and on GitHub, and tag again; the
    workflow runs only on a tag push. If the `android` job warned that no keystore secret is set,
    the APK on the release is debug-signed: add the secrets and re-run the job from the Actions
