@@ -1,5 +1,7 @@
 package io.github.amaankhan63.afk.ui.session.chat
 
+import io.github.amaankhan63.afk.data.protocol.BackgroundKind
+import io.github.amaankhan63.afk.data.protocol.BackgroundTask
 import io.github.amaankhan63.afk.data.protocol.ChatEvent
 import io.github.amaankhan63.afk.data.protocol.ChatKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
@@ -88,5 +90,19 @@ class ChatRowsTest {
             activityLine(working.copy(subagentsRunning = 2), listOf(text("a")))
         )
         assertEquals("1 sub-agent working", activityLine(working.copy(subagentsRunning = 1), null))
+    }
+
+    @Test fun activityWaitsForBackgroundAgentsOnceClaudeHasAnswered() {
+        fun task(id: String, kind: BackgroundKind) = BackgroundTask(id, kind, "x", "t")
+        val agent = task("a1", BackgroundKind.agent)
+        val shell = task("b1", BackgroundKind.shell)
+        val working = session(state = SessionState.working).copy(background = listOf(agent, shell))
+        assertEquals("Waiting for 1 background agent", activityLine(working, listOf(text("a"))))
+        val two = working.copy(background = listOf(agent, task("a2", BackgroundKind.agent)))
+        assertEquals("Waiting for 2 background agents", activityLine(two, listOf(text("a"))))
+        // Still at work: a tool just ran, or only shells run in the background.
+        assertEquals("Thinking…", activityLine(working, listOf(tool("t"))))
+        val shells = working.copy(background = listOf(shell))
+        assertEquals("Thinking…", activityLine(shells, listOf(text("a"))))
     }
 }

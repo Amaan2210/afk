@@ -15,6 +15,10 @@ All notable changes to this project are documented in this file. The format is b
 - Chat shows "Loading chat…" with a spinner while a thread's history arrives, not a blank page.
 - Links in Chat open in the browser when tapped: `[label](url)` and bare web addresses.
 - The README no longer shows screenshots that were never added.
+- Chat shows a message you send while Claude is working. Claude takes it into the running turn,
+  and the laptop used to skip it, so only the terminal showed it.
+- Once Claude has answered and waits for its background agents, Chat says "Waiting for 1
+  background agent", not "Thinking…".
 
 ### Changed
 

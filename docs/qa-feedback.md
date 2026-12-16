@@ -533,6 +533,15 @@ Screenshots stay with the owner. Do not commit.
   Now shows a spinner, and opens with the latest 100 events; older ones load on scrolling up.
 - [x] **R8-2. Links in Chat** (such as a Sources list) cannot be tapped.
 
+## Feedback round 9 (2026-12-16, v1.0.1)
+
+Screenshots stay with the owner. Do not commit.
+
+- [x] **R9-1. Chat says "Thinking…"** while the main thread has answered and only waits for a
+  background agent. Now says "Waiting for 1 background agent", as the terminal does.
+- [x] **R9-2. A follow-up sent while Claude works** shows in the terminal but not in Chat. Claude
+  writes it only as a `queued_command` attachment, which the laptop skipped.
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):
