@@ -502,3 +502,47 @@ describe("a replaced branch", () => {
     expect(n.push(typed("u1", "a1", "Hello")).some((e) => e.dropped)).toBe(false);
   });
 });
+
+describe("messages sent while Claude works", () => {
+  const queued = (uuid: string, prompt: string, kind: string, parentUuid = "a1") => ({
+    type: "attachment",
+    uuid,
+    parentUuid,
+    timestamp: "2026-12-16T11:54:15.857Z",
+    attachment: { type: "queued_command", prompt, commandMode: "prompt", origin: { kind } },
+  });
+
+  it("shows the user's message taken into the running turn", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    expect(m.push(queued("q1", "Are we unblocked now?", "human"))).toEqual([
+      {
+        id: "q1",
+        threadId: "main",
+        at: "2026-12-16T11:54:15.857Z",
+        kind: "user",
+        text: "Are we unblocked now?",
+      },
+    ]);
+  });
+
+  it("leaves out task notifications, other sessions' messages and other attachments", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    const note = "<task-notification><task-id>b1</task-id></task-notification>";
+    expect(m.push(queued("q1", note, "task-notification"))).toEqual([]);
+    expect(m.push(queued("q2", "From another thread", "peer"))).toEqual([]);
+    expect(m.push({ type: "attachment", uuid: "q3", attachment: { type: "todo" } })).toEqual([]);
+  });
+
+  it("does not drop a message typed later under the same line", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    m.push(queued("q1", "first", "human"));
+    const typed = {
+      type: "user",
+      uuid: "u2",
+      parentUuid: "a1",
+      timestamp: "2026-12-16T11:55:00.000Z",
+      message: { role: "user", content: "second" },
+    };
+    expect(m.push(typed).map((e) => [e.id, e.dropped])).toEqual([["u2", undefined]]);
+  });
+});

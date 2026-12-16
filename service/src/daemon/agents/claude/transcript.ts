@@ -23,8 +23,9 @@ type QuestionPending = Extract<Pending, { kind: "question" }>;
 
 /**
  * Turns the lines of one Claude Code transcript (the main session file or one sub-agent's file)
- * into chat events for one thread. Only `user` and `assistant` lines with a `message` produce
- * events; every other line type, known or not, is ignored. Text events take the line's `uuid`
+ * into chat events for one thread. Only `user` and `assistant` lines with a `message`, and the
+ * user's messages taken into a running turn, produce events; every other line, known or not, is
+ * ignored. Text events take the line's `uuid`
  * as id; tool, sub-agent and question events take the tool_use id and are emitted again with
  * the same id (an upsert) when their tool_result arrives. Every event returned is a fresh object
  * that is never changed afterwards.
@@ -77,7 +78,8 @@ export class ClaudeTranscriptNormalizer {
     if (!isRecord(line) || typeof line.uuid !== "string") return events;
     const uuid = line.uuid;
     const parent = typeof line.parentUuid === "string" ? line.parentUuid : undefined;
-    const isTyped = events.some((e) => e.kind === "user" && e.id === uuid);
+    // A message taken into a running turn replaces nothing: Esc cannot take it back.
+    const isTyped = line.type === "user" && events.some((e) => e.kind === "user" && e.id === uuid);
     const dropped: ChatEvent[] = [];
     if (parent !== undefined) {
       const siblings = this.children.get(parent) ?? [];
@@ -123,6 +125,7 @@ export class ClaudeTranscriptNormalizer {
   }
 
   private read(line: unknown): ChatEvent[] {
+    if (isRecord(line) && line.type === "attachment") return this.queuedLine(line);
     if (!isRecord(line) || (line.type !== "user" && line.type !== "assistant")) return [];
     if (!isRecord(line.message)) return [];
     const at = typeof line.timestamp === "string" ? line.timestamp : this.fallbackTime();
@@ -220,6 +223,22 @@ export class ClaudeTranscriptNormalizer {
         ...(json !== undefined && { input: truncate(json, MAX_TOOL_TEXT) }),
       },
     });
+  }
+
+  /**
+   * A message the user sent while Claude worked. Claude Code takes it into the running turn and
+   * writes it only as a `queued_command` attachment, never as a user line. Task notifications and
+   * other sessions' messages come the same way, so only the user's own (`origin.kind` human) count.
+   */
+  private queuedLine(line: Record<string, unknown>): ChatEvent[] {
+    const queued = line.attachment;
+    if (!isRecord(queued) || queued.type !== "queued_command") return [];
+    if (!isRecord(queued.origin) || queued.origin.kind !== "human") return [];
+    const text = typeof queued.prompt === "string" ? typedByUser(queued.prompt) : undefined;
+    if (text === undefined || typeof line.uuid !== "string") return [];
+    const at = typeof line.timestamp === "string" ? line.timestamp : this.fallbackTime();
+    this.lastAt = at;
+    return [this.event(line.uuid, at, "user", { text })];
   }
 
   private userLine(
