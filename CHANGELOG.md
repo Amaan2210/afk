@@ -19,6 +19,8 @@ All notable changes to this project are documented in this file. The format is b
   and the laptop used to skip it, so only the terminal showed it.
 - Once Claude has answered and waits for its background agents, Chat says "Waiting for 1
   background agent", not "Thinking…".
+- Chat no longer shows "1 shell running" after Claude stops that shell itself. Shells Claude moves
+  to the background when they take too long now show there too.
 
 ### Changed
 

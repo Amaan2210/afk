@@ -541,6 +541,9 @@ Screenshots stay with the owner. Do not commit.
   background agent. Now says "Waiting for 1 background agent", as the terminal does.
 - [x] **R9-2. A follow-up sent while Claude works** shows in the terminal but not in Chat. Claude
   writes it only as a `queued_command` attachment, which the laptop skipped.
+- [x] **R9-3. Chat shows "1 shell running"** while the terminal shows none. Claude had stopped
+  the shell with TaskStop, which writes no task notice, so the laptop kept it running. The stop
+  call's result now ends it.
 
 ## Fix log
 
