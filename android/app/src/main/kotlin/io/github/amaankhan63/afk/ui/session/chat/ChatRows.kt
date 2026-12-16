@@ -1,5 +1,6 @@
 package io.github.amaankhan63.afk.ui.session.chat
 
+import io.github.amaankhan63.afk.data.protocol.BackgroundKind
 import io.github.amaankhan63.afk.data.protocol.ChatEvent
 import io.github.amaankhan63.afk.data.protocol.ChatKind
 import io.github.amaankhan63.afk.data.protocol.Session
@@ -74,16 +75,27 @@ internal fun toolsStatus(events: List<ChatEvent>): ToolStatus {
 
 /**
  * What the agent is doing, for the line under the chat while [session] works: the tool call it is
- * running (the last event, still running), its sub-agents, or thinking. Null unless working.
+ * running (the last event, still running), the background agents it waits for once it has
+ * answered, its sub-agents, or thinking. Null unless working.
  */
 internal fun activityLine(session: Session?, events: List<ChatEvent>?): String? {
     if (session == null || session.state != SessionState.working) return null
-    val tool = events?.lastOrNull()?.tool
+    val last = events?.lastOrNull { !it.dropped }
+    val tool = last?.tool
+    val waitingFor = session.background.count { it.kind == BackgroundKind.agent }
     return when {
         tool != null && tool.status == ToolStatus.running -> buildString {
             append("Running ").append(tool.name)
             if (tool.summary.isNotBlank()) append(": ").append(tool.summary)
         }
+
+        // Claude answered and holds the turn open until its background agents finish.
+        waitingFor > 0 && last?.kind == ChatKind.assistant ->
+            if (waitingFor == 1) {
+                "Waiting for 1 background agent"
+            } else {
+                "Waiting for $waitingFor background agents"
+            }
 
         session.subagentsRunning == 1 -> "1 sub-agent working"
 
