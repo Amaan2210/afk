@@ -87,6 +87,43 @@ describe("ClaudeBackground", () => {
     expect(bg.tasks.map((t) => t.id)).toEqual(["b2"]);
   });
 
+  it("a shell Claude stops itself ends with the stop call's result", () => {
+    const bg = new ClaudeBackground();
+    bg.push(call("t1", "Bash", { command: "npx tsx src/index.ts", run_in_background: true }));
+    bg.push(result("t1", { backgroundTaskId: "b1" }));
+    bg.push(call("t2", "Bash", { command: "npm run dev", run_in_background: true }));
+    bg.push(result("t2", { backgroundTaskId: "b2" }));
+
+    bg.push(call("t3", "TaskStop", { task_id: "b1" }));
+    expect(bg.push(result("t3", { message: "Successfully stopped task: b1", task_id: "b1" }))).toBe(
+      true,
+    );
+    expect(bg.tasks.map((t) => t.id)).toEqual(["b2"]);
+
+    bg.push(call("t4", "KillShell", { shell_id: "b2" }));
+    expect(bg.push(result("t4", { message: "Successfully killed shell: b2" }))).toBe(true);
+    expect(bg.tasks).toEqual([]);
+  });
+
+  it("a stop call that fails leaves the task running", () => {
+    const bg = new ClaudeBackground();
+    bg.push(call("t1", "Bash", { command: "sleep 600", run_in_background: true }));
+    bg.push(result("t1", { backgroundTaskId: "b1" }));
+    bg.push(call("t2", "TaskStop", { task_id: "b1" }));
+    const failed = result("t2", "Error: no such task");
+    failed.message.content[0] = { ...failed.message.content[0], is_error: true } as never;
+
+    expect(bg.push(failed)).toBe(false);
+    expect(bg.tasks.map((t) => t.id)).toEqual(["b1"]);
+  });
+
+  it("a shell moved to the background when it timed out counts too", () => {
+    const bg = new ClaudeBackground();
+    bg.push(call("t1", "Bash", { command: "npm run build", description: "Build" }));
+    expect(bg.push(result("t1", { stdout: "", backgroundTaskId: "b1" }))).toBe(true);
+    expect(bg.tasks).toEqual([{ id: "b1", kind: "shell", label: "Build", startedAt: AT }]);
+  });
+
   it("never throws on odd lines", () => {
     const bg = new ClaudeBackground();
     for (const line of [null, 1, "x", {}, { type: "user" }, { type: "queue-operation" }]) {
