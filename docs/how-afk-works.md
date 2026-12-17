@@ -64,9 +64,12 @@ If the app is not connected, Unpair only makes the app forget the laptop.
 A session ends when:
 
 - its laptop window closes,
-- its agent (Claude or Codex) quits,
+- its shell exits (`exit` typed at the prompt),
 - you kill it (`afk kill`, or Kill in the app),
 - AFK stops.
+
+Quitting Claude or Codex (`/exit`) does not end it: the session stays at its shell prompt, where
+`claude` or `codex` starts again.
 
 An ended session leaves the phone's list, and a phone showing it goes back to the list. The
 laptop keeps ended Claude and Codex sessions for 24 hours. Ended shell sessions are removed at

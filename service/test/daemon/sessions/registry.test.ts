@@ -674,12 +674,13 @@ describe("SessionRegistry retention", () => {
 });
 
 describe("a session and the agent it was started for", () => {
-  it("ends with its agent: the shell is told to exit once the agent has quit", async () => {
+  it("keeps running at the shell prompt once its agent has quit", async () => {
     const s = await reg.create({ cwd: "D:\\p", kind: "claude", args: [] });
     fake.emitData("PS> ");
     fake.written.length = 0;
     reg.signal(s.id, { kind: "agent_exit" });
-    expect(fake.written.map(String)).toEqual(["exit\r"]);
+    expect(fake.written).toEqual([]);
+    expect(reg.get(s.id)?.session.state).toBe("idle");
   });
 
   it("a shell session keeps running when an agent typed into it quits", async () => {
