@@ -84,7 +84,11 @@ class AppSettingsStoreTest {
             theme = AfkThemeId.Ember,
             mode = ThemeMode.Dark,
             alwaysDarkTerminal = true,
-            notifications = NotificationPrefs(needsInput = false, subagents = true),
+            notifications = NotificationPrefs(
+                enabled = false,
+                needsInput = false,
+                subagents = true
+            ),
             terminalFontSp = 16,
             keyBar = false,
             wordSuggestions = false

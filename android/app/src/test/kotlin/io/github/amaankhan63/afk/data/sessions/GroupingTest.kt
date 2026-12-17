@@ -36,4 +36,50 @@ class GroupingTest {
     }
 
     @Test fun renamingTrims() = assertEquals("New", two.rename("a", " New ").groups[1].name)
+
+    private val app = "D:\\Repos\\app"
+
+    /** [two] having seen s1 and s2 in [app], both in AFK, and s3 in another folder in none. */
+    private val seen = two.put("s1", "a").put("s2", "a")
+        .placeNew(listOf("s1" to app, "s2" to app, "s3" to "C:\\work"))
+
+    @Test fun theFirstListSeenPlacesNothing() {
+        val first = two.put("s1", "a").placeNew(listOf("s1" to app, "s2" to app))
+        assertNull(first.groupOf("s2"))
+        assertEquals(setOf("s1", "s2"), first.known)
+    }
+
+    @Test fun aNewSessionJoinsTheGroupOfEverySessionInItsFolder() {
+        val placed = seen.placeNew(
+            listOf("s1" to app, "s2" to app, "s3" to "C:\\work", "s4" to "d:/repos/APP/")
+        )
+        assertEquals("AFK", placed.groupOf("s4")?.name)
+        assertEquals(setOf("s1", "s2", "s3", "s4"), placed.known)
+    }
+
+    @Test fun aFolderSplitAcrossGroupsOrNonePlacesNothing() {
+        val split = seen.put("s2", "b")
+            .placeNew(listOf("s1" to app, "s2" to app, "s4" to app))
+        assertNull(split.groupOf("s4"))
+        val someInNone = seen.put("s2", null)
+            .placeNew(listOf("s1" to app, "s2" to app, "s4" to app))
+        assertNull(someInNone.groupOf("s4"))
+        val alone = seen.placeNew(listOf("s1" to app, "s4" to "C:\\new"))
+        assertNull(alone.groupOf("s4"))
+    }
+
+    @Test fun aKnownSessionTakenOutOfItsGroupStaysOut() {
+        val out = seen.put("s3", null).placeNew(
+            listOf("s1" to app, "s2" to app, "s3" to app)
+        )
+        assertNull(out.groupOf("s3"))
+    }
+
+    @Test fun hiddenSessionsDoNotCountAsTheFolders() {
+        val withHidden = seen.put("s2", null).placeNew(
+            listOf("s1" to app, "s2" to app, "s4" to app),
+            hidden = setOf("s2")
+        )
+        assertEquals("AFK", withHidden.groupOf("s4")?.name)
+    }
 }

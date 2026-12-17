@@ -15,6 +15,13 @@ const INTERRUPTED = "[Request interrupted by user";
 const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
 const COMMAND_NAME = /<command-name>([\s\S]*?)<\/command-name>/;
 const COMMAND_ARGS = /<command-args>([\s\S]*?)<\/command-args>/;
+/** What a slash command printed, as Claude Code writes it after the command. */
+const COMMAND_OUTPUT = /^<local-command-stdout>([\s\S]*)<\/local-command-stdout>$/;
+/** Terminal colour and style codes. */
+// eslint-disable-next-line no-control-regex -- matching an escape sequence is the point
+const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
+/** Claude Code's stand-in for a command that printed nothing. */
+const NO_CONTENT = "(no content)";
 /** A user line that is one machine-made block, such as `<task-notification>…</task-notification>`. */
 const MACHINE_BLOCK = /^<([a-z][a-z0-9]*(?:-[a-z0-9]+)+)>[\s\S]*<\/\1>$/;
 
@@ -23,11 +30,11 @@ type QuestionPending = Extract<Pending, { kind: "question" }>;
 
 /**
  * Turns the lines of one Claude Code transcript (the main session file or one sub-agent's file)
- * into chat events for one thread. Only `user` and `assistant` lines with a `message`, and the
- * user's messages taken into a running turn, produce events; every other line, known or not, is
- * ignored. Text events take the line's `uuid`
+ * into chat events for one thread. Only `user` and `assistant` lines with a `message`, the
+ * user's messages taken into a running turn and slash commands (`system` `local_command` lines)
+ * produce events; every other line, known or not, is ignored. Text events take the line's `uuid`
  * as id; tool, sub-agent and question events take the tool_use id and are emitted again with
- * the same id (an upsert) when their tool_result arrives. Every event returned is a fresh object
+ * the same id (an upsert) when their tool_result arrives; a slash command, when its output does. Every event returned is a fresh object
  * that is never changed afterwards.
  *
  * A running sub-agent is threaded on its tool_use id until something links it to the thread of
@@ -49,6 +56,8 @@ export class ClaudeTranscriptNormalizer {
   private readonly typed = new Set<string>();
   /** The events each line emitted, as their dropped form, by the line's uuid. */
   private readonly emitted = new Map<string, ChatEvent[]>();
+  /** The latest event, while it is a slash command the user ran: its output comes next. */
+  private command: ChatEvent | undefined;
 
   constructor(private readonly threadId: string) {}
 
@@ -125,8 +134,21 @@ export class ClaudeTranscriptNormalizer {
   }
 
   private read(line: unknown): ChatEvent[] {
-    if (isRecord(line) && line.type === "attachment") return this.queuedLine(line);
-    if (!isRecord(line) || (line.type !== "user" && line.type !== "assistant")) return [];
+    if (!isRecord(line)) return [];
+    const events = this.readLine(line);
+    const output = this.commandOutput(line);
+    if (output !== undefined) return output;
+    if (events.length > 0) {
+      const last = events[events.length - 1];
+      this.command = last?.kind === "user" && isCommandLine(line) ? last : undefined;
+    }
+    return events;
+  }
+
+  private readLine(line: Record<string, unknown>): ChatEvent[] {
+    if (line.type === "attachment") return this.queuedLine(line);
+    if (line.type === "system") return this.commandLine(line);
+    if (line.type !== "user" && line.type !== "assistant") return [];
     if (!isRecord(line.message)) return [];
     const at = typeof line.timestamp === "string" ? line.timestamp : this.fallbackTime();
     const uuid = typeof line.uuid === "string" ? line.uuid : undefined;
@@ -223,6 +245,35 @@ export class ClaudeTranscriptNormalizer {
         ...(json !== undefined && { input: truncate(json, MAX_TOOL_TEXT) }),
       },
     });
+  }
+
+  /** A slash command Claude Code wrote as a `system` line (`/status`, `/rename`), as typed. */
+  private commandLine(line: Record<string, unknown>): ChatEvent[] {
+    if (line.subtype !== "local_command" || typeof line.content !== "string") return [];
+    if (!COMMAND_NAME.test(line.content) || typeof line.uuid !== "string") return [];
+    const text = typedByUser(line.content);
+    if (text === undefined) return [];
+    const at = typeof line.timestamp === "string" ? line.timestamp : this.fallbackTime();
+    this.lastAt = at;
+    return [this.event(line.uuid, at, "user", { text })];
+  }
+
+  /**
+   * The last slash command again with what it printed added, when `line` is that output (a user or
+   * `system` line holding only `<local-command-stdout>`); undefined for any other line. Output with
+   * no command just before it, or with nothing in it, adds nothing.
+   */
+  private commandOutput(line: Record<string, unknown>): ChatEvent[] | undefined {
+    const raw = line.type === "system" ? line.content : userText(line);
+    if (typeof raw !== "string") return undefined;
+    const printed = COMMAND_OUTPUT.exec(raw.trim())?.[1];
+    if (printed === undefined) return undefined;
+    const command = this.command;
+    const text = cleanOutput(printed);
+    if (command === undefined || text === undefined) return [];
+    const output = command.output === undefined ? text : `${command.output}\n\n${text}`;
+    this.command = { ...command, output: truncate(output, MAX_TOOL_TEXT) };
+    return [this.command];
   }
 
   /**
@@ -375,6 +426,24 @@ function answerOf(toolUseResult: unknown, question: string | undefined): string 
     return first[1];
   }
   return answers.map(([q, a]) => `${q}: ${a}`).join("; ");
+}
+
+/** Whether a line is a slash command the user ran (`<command-name>` in its text). */
+function isCommandLine(line: Record<string, unknown>): boolean {
+  const raw = line.type === "system" ? line.content : userText(line);
+  return typeof raw === "string" && COMMAND_NAME.test(raw);
+}
+
+/** A user line's text blocks joined, or undefined for any other line. */
+function userText(line: Record<string, unknown>): string | undefined {
+  if (line.type !== "user" || !isRecord(line.message)) return undefined;
+  return joinText(contentBlocks(line.message.content));
+}
+
+/** A command's printed text without terminal colours, or undefined when it says nothing. */
+function cleanOutput(printed: string): string | undefined {
+  const text = printed.replace(ANSI, "").replace(/\r\n/g, "\n").trim();
+  return text === "" || text === NO_CONTENT ? undefined : text;
 }
 
 /** A message's content as blocks: a plain string is one text block. */

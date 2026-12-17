@@ -1,11 +1,14 @@
 package io.github.amaankhan63.afk.ui.newsession
 
+import io.github.amaankhan63.afk.data.connection.ConnectionState
 import io.github.amaankhan63.afk.data.protocol.AfkError
 import io.github.amaankhan63.afk.data.protocol.DirEntry
 import io.github.amaankhan63.afk.data.protocol.ServerMessage
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.sessions.FakeSessionsRepository
 import io.github.amaankhan63.afk.data.sessions.FakeSessionsRepository.Create
+import io.github.amaankhan63.afk.data.sessions.HELLO
+import io.github.amaankhan63.afk.data.sessions.session
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -208,6 +211,38 @@ class NewSessionViewModelTest {
         repo.listDirsResult = Result.failure(AfkError("timeout", "the daemon did not answer"))
         vm.browse(null)
         assertEquals("The laptop did not answer; try again", vm.ui.value.error)
+    }
+
+    @Test fun notConnectedOffersSessionFoldersAndListsOnceConnected() {
+        repo.sessions.value = listOf(
+            session(id = "s_1", cwd = "D:\\Repos\\app"),
+            session(id = "s_2", cwd = "d:\\repos\\APP"),
+            session(id = "s_3", cwd = "C:\\work")
+        )
+        repo.listDirsResult = Result.failure(AfkError("disconnected", "not connected"))
+        vm.browse(null)
+
+        assertTrue(vm.ui.value.offline)
+        assertNull(vm.ui.value.error)
+        assertEquals(listOf("C:\\work", "D:\\Repos\\app"), vm.ui.value.sessionFolders)
+
+        repo.listDirsResult = Result.success(repos)
+        repo.connection.value = ConnectionState.Connected(HELLO)
+
+        assertEquals(listOf<String?>(null, null), repo.listedDirs)
+        assertFalse(vm.ui.value.offline)
+        assertEquals(repos, vm.ui.value.browse)
+    }
+
+    @Test fun pickingWhileOfflineStopsWaiting() {
+        repo.listDirsResult = Result.failure(AfkError("disconnected", "not connected"))
+        vm.browse(null)
+        vm.pick("C:\\work")
+
+        repo.connection.value = ConnectionState.Connected(HELLO)
+        assertEquals(listOf<String?>(null), repo.listedDirs)
+        assertFalse(vm.ui.value.offline)
+        assertEquals("C:\\work", vm.ui.value.cwd)
     }
 
     @Test fun aTypedNameIsGivenToTheSession() {

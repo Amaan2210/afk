@@ -1518,6 +1518,9 @@
                     ],
                     "additionalProperties": true
                   },
+                  "output": {
+                    "type": "string"
+                  },
                   "dropped": {
                     "type": "boolean"
                   }
@@ -1743,6 +1746,9 @@
                     "phase"
                   ],
                   "additionalProperties": true
+                },
+                "output": {
+                  "type": "string"
                 },
                 "dropped": {
                   "type": "boolean"
@@ -1973,6 +1979,9 @@
                       "phase"
                     ],
                     "additionalProperties": true
+                  },
+                  "output": {
+                    "type": "string"
                   },
                   "dropped": {
                     "type": "boolean"
@@ -2702,6 +2711,9 @@
             "phase"
           ],
           "additionalProperties": true
+        },
+        "output": {
+          "type": "string"
         },
         "dropped": {
           "type": "boolean"

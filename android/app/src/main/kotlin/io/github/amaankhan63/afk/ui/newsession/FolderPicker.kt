@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -50,7 +51,9 @@ import kotlinx.coroutines.launch
  * The laptop's folders, in a bottom sheet: a path field, the folders sessions started in lately
  * ([NewSessionUiState.recent]), then the folders of the listing [state] holds, which starts at the
  * drives. A tap on a listed folder opens it ([onBrowse]); its Use action, a tap on a recent
- * folder, or the submitted path chooses one ([onPick]). Failures show in [snackbarHostState] here,
+ * folder, or the submitted path chooses one ([onPick]). While the laptop cannot be reached
+ * ([NewSessionUiState.offline]) and nothing is listed, the folders of known sessions and
+ * [OFFLINE_DRIVES] take the drives' place. Failures show in [snackbarHostState] here,
  * since the screen's own host is under the sheet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,9 +80,14 @@ fun FolderPicker(
                 Box(Modifier.fillMaxWidth().height(PROGRESS_HEIGHT)) {
                     if (state.browsing) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
+                if (state.offline) OfflineNote()
                 // Each listing starts at its top.
                 key(listing?.path) {
                     LazyColumn(Modifier.fillMaxWidth()) {
+                        if (state.offline && listing == null) {
+                            offlineFolders(state.sessionFolders, onPick = pick, onBrowse = onBrowse)
+                            return@LazyColumn
+                        }
                         if (state.recent.isNotEmpty()) {
                             item { Heading("Recent") }
                             items(state.recent) { path ->
@@ -105,6 +113,34 @@ fun FolderPicker(
             SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
         }
     }
+}
+
+/** Says the folders below are the phone's own, as the laptop cannot be reached to list them. */
+@Composable
+private fun OfflineNote() {
+    Text(
+        text = "Can't reach the laptop right now",
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyMedium
+    )
+}
+
+/**
+ * What the picker offers while the laptop cannot be reached: the folders of known sessions, which
+ * a tap chooses, and the drives, which a tap lists once the laptop connects.
+ */
+private fun LazyListScope.offlineFolders(
+    folders: List<String>,
+    onPick: (String) -> Unit,
+    onBrowse: (String?) -> Unit
+) {
+    if (folders.isNotEmpty()) {
+        item { Heading("Folders of your sessions") }
+        items(folders) { path -> FolderRow(path, mono = true) { onPick(path) } }
+    }
+    item { Heading("Drives") }
+    items(OFFLINE_DRIVES) { drive -> FolderRow(drive, mono = true) { onBrowse(drive) } }
 }
 
 /**

@@ -26,10 +26,11 @@ class SessionNotifier(
     private val prefsProvider: () -> NotificationPrefs
 ) {
     /**
-     * The notification for [n]; null when the user turned its channel off or muted its session,
-     * its session is on screen ([ForegroundTracker]), or its event is one this app does not know.
-     * A session set to notify only when all done ([allDoneProvider]) shows no sub-agent's end,
-     * and no end of its own while a shell or agent still runs in the background ([stillRunning]).
+     * The notification for [n]; null when the user turned notifications or its channel off, muted
+     * its session, its session is on screen ([ForegroundTracker]), or its event is one this app
+     * does not know. A session set to notify only when all done ([allDoneProvider]) shows no
+     * sub-agent's end, and no end of its own while a shell or agent still runs in the background
+     * ([stillRunning]).
      */
     fun build(n: ServerMessage.Notify): Notification? {
         val prefs = prefsProvider()
@@ -39,7 +40,7 @@ class SessionNotifier(
             EVENT_SUBAGENT_FINISHED -> NotificationChannels.SUBAGENTS to prefs.subagents
             else -> return null
         }
-        if (!enabled || n.sessionId in mutedProvider()) return null
+        if (!prefs.enabled || !enabled || n.sessionId in mutedProvider()) return null
         if (n.sessionId in allDoneProvider()) {
             if (n.event == EVENT_SUBAGENT_FINISHED) return null
             if (n.event == EVENT_FINISHED && stillRunning(n.sessionId)) return null

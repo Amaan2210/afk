@@ -541,6 +541,21 @@ Screenshots stay with the owner. Do not commit.
   background agent. Now says "Waiting for 1 background agent", as the terminal does.
 - [x] **R9-2. A follow-up sent while Claude works** shows in the terminal but not in Chat. Claude
   writes it only as a `queued_command` attachment, which the laptop skipped.
+- [x] **R9-3. Chat shows "1 shell running"** while the terminal shows none. Claude had stopped
+  the shell with TaskStop, which writes no task notice, so the laptop kept it running. The stop
+  call's result now ends it.
+- [x] **R9-4. Slash commands show no output in Chat.** Claude logs it as
+  `<local-command-stdout>` after the command; the laptop now adds it to the command's event and
+  the app shows it in a box under the command.
+- [x] **R9-5. No way to turn notifications off.** Settings has a "Notifications" switch over the
+  three kinds; off shows none and greys the three.
+- [x] **R9-6. A new session in a grouped folder** joins that group when every other session in
+  the folder is in it. The phone remembers the sessions it has seen, so only new ones move.
+- [x] **R9-7. "Not connected" in the folder picker.** It asked the laptop once, as it opened; while
+  the app was reconnecting that failed for good. Now it shows the sessions' folders and C:\, D:\,
+  and lists again once connected.
+- [x] **R9-8. `/exit` ended the session.** The laptop typed `exit` into the shell once the agent
+  quit. Now the session stays at its shell; `exit` there, the window or Kill ends it.
 
 ## Fix log
 

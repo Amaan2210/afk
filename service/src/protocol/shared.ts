@@ -102,6 +102,8 @@ export const ChatEventSchema = z.object({
     .optional(),
   pending: PendingSchema.optional(),
   turn: z.object({ phase: z.enum(["start", "end"]) }).optional(),
+  /** What a slash command the user ran printed (a `user` event's), plain text. */
+  output: z.string().optional(),
   /** The event belongs to a branch the user replaced (a message cancelled and sent again). */
   dropped: z.boolean().optional(),
 });

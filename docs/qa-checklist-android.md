@@ -346,8 +346,8 @@ ask me which of three colours I like". To get a permission prompt, start `afk cl
 - [ ] Open a running session on the phone and type a command in the Terminal tab. The laptop
       window shows the same screen, including what you typed on the phone.
 - [ ] Kill a session from the phone (long-press → Kill, then confirm). Its laptop window closes.
-- [ ] In a Claude session, quit Claude (`/exit`). The session ends and its window closes. Its
-      card leaves the app's list.
+- [ ] In a Claude session, quit Claude (`/exit`). The session stays, idle, at its shell prompt.
+      Type `exit` there: the session ends, its window closes and its card leaves the list.
 - [ ] Turn on airplane mode on the phone for a minute, then turn it off during a running
       session. The session keeps running on the laptop. The phone reconnects and shows the
       current screen, with no second session created.

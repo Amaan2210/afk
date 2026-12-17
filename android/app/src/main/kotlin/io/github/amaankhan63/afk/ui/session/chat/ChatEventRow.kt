@@ -3,6 +3,7 @@ package io.github.amaankhan63.afk.ui.session.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -58,8 +59,13 @@ fun ChatEventRow(
     val pending = event.pending
     val kind = event.kind
     when {
-        kind == ChatKind.user ->
-            UserBubble(event.text.orEmpty(), modifier.padding(top = MESSAGE_GAP))
+        kind == ChatKind.user -> Column(
+            modifier.padding(top = MESSAGE_GAP),
+            verticalArrangement = Arrangement.spacedBy(MESSAGE_GAP)
+        ) {
+            UserBubble(event.text.orEmpty(), Modifier)
+            event.output?.let { CommandOutput(it, key = event.id) }
+        }
 
         kind == ChatKind.tool && tool != null ->
             ToolCard(tool, toolExpanded, onToggleTool, modifier)

@@ -73,6 +73,7 @@ class AppSettingsStore @Inject constructor(
         val ALWAYS_DARK_TERMINAL = booleanPreferencesKey("settings.alwaysDarkTerminal")
         val STRIP_CHIPS = stringPreferencesKey("settings.stripChips")
         val STRIP_CHIPS_KNOWN = stringPreferencesKey("settings.stripChipsKnown")
+        val NOTIF_ENABLED = booleanPreferencesKey("settings.notif.enabled")
         val NOTIF_NEEDS_INPUT = booleanPreferencesKey("settings.notif.needsInput")
         val NOTIF_FINISHED = booleanPreferencesKey("settings.notif.finished")
         val NOTIF_SUBAGENTS = booleanPreferencesKey("settings.notif.subagents")
@@ -103,6 +104,7 @@ class AppSettingsStore @Inject constructor(
                 alwaysDarkTerminal = prefs[ALWAYS_DARK_TERMINAL] ?: defaults.alwaysDarkTerminal,
                 stripChips = stripChips(prefs),
                 notifications = NotificationPrefs(
+                    enabled = prefs[NOTIF_ENABLED] ?: notifications.enabled,
                     needsInput = prefs[NOTIF_NEEDS_INPUT] ?: notifications.needsInput,
                     finished = prefs[NOTIF_FINISHED] ?: notifications.finished,
                     subagents = prefs[NOTIF_SUBAGENTS] ?: notifications.subagents
@@ -129,6 +131,7 @@ class AppSettingsStore @Inject constructor(
             prefs[ALWAYS_DARK_TERMINAL] = settings.alwaysDarkTerminal
             prefs[STRIP_CHIPS] = settings.stripChips.joinToString(SEPARATOR) { it.name }
             prefs[STRIP_CHIPS_KNOWN] = StripChip.entries.joinToString(SEPARATOR) { it.name }
+            prefs[NOTIF_ENABLED] = settings.notifications.enabled
             prefs[NOTIF_NEEDS_INPUT] = settings.notifications.needsInput
             prefs[NOTIF_FINISHED] = settings.notifications.finished
             prefs[NOTIF_SUBAGENTS] = settings.notifications.subagents

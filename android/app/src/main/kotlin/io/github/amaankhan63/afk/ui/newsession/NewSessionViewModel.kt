@@ -3,6 +3,7 @@ package io.github.amaankhan63.afk.ui.newsession
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.amaankhan63.afk.data.connection.ConnectionState
 import io.github.amaankhan63.afk.data.connection.ERROR_DISCONNECTED
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.sessions.ERROR_TIMEOUT
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,26 +42,50 @@ class NewSessionViewModel @Inject constructor(private val repo: SessionsReposito
 
     /**
      * Lists the folders in [path], the drives for null. A failure keeps the listing shown, so the
-     * picker stays where it was.
+     * picker stays where it was. While the laptop is not connected the picker goes [offline],
+     * offering the folders of known sessions, and the listing is asked again once it connects.
      */
     fun browse(path: String?) {
         listing?.cancel()
         state.update { it.copy(browsing = true) }
         listing = viewModelScope.launch {
-            repo.listDirs(path)
-                .onSuccess { dirs ->
-                    state.update { it.copy(browse = dirs, recent = dirs.recent, browsing = false) }
+            while (true) {
+                val result = repo.listDirs(path)
+                val error = result.exceptionOrNull()?.asAfkError(answering = false)
+                if (error?.code != ERROR_DISCONNECTED) {
+                    result
+                        .onSuccess { dirs ->
+                            state.update {
+                                it.copy(
+                                    browse = dirs,
+                                    recent = dirs.recent,
+                                    browsing = false,
+                                    offline = false
+                                )
+                            }
+                        }
+                        .onFailure { e ->
+                            state.update {
+                                it.copy(error = e.shownMessage(), browsing = false, offline = false)
+                            }
+                        }
+                    return@launch
                 }
-                .onFailure { e ->
-                    state.update { it.copy(error = e.shownMessage(), browsing = false) }
+                state.update {
+                    it.copy(offline = true, sessionFolders = foldersOf(repo.sessions.value))
                 }
+                // Not connected now; the next connection lists it.
+                repo.connection.first { it is ConnectionState.Connected }
+            }
         }
     }
 
     /** Chooses folder [path] and closes the listing; the daemon checks the folder on start. */
     fun pick(path: String) {
         listing?.cancel()
-        state.update { it.copy(cwd = path.trim(), browse = null, browsing = false) }
+        state.update {
+            it.copy(cwd = path.trim(), browse = null, browsing = false, offline = false)
+        }
     }
 
     /** Another agent starts from its own default chips; the model and prompt stay. */

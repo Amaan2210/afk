@@ -75,8 +75,9 @@ afk shell
 
 `afk claude`, `afk codex` and `afk shell` create a session in the current folder and attach this
 window to it. Every session has a window on the laptop: one started from the phone opens its own.
-A session ends when you close its window, when its agent quits, or when you end it from the phone
-or with `afk kill`. `afk claude` and `afk codex` pass every argument after their own options to the
+A session ends when you close its window, when you type `exit` in its shell, or when you end it
+from the phone or with `afk kill`. Quitting Claude or Codex (`/exit`) leaves the session at its
+shell prompt. `afk claude` and `afk codex` pass every argument after their own options to the
 agent untouched; `--name` and `--port` count only before the first agent argument.
 
 | Command                                           | What it does                                                                                                                                                                           |

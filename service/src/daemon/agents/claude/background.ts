@@ -4,6 +4,8 @@ import { truncate } from "../summarize.js";
 
 const SHELL_TOOL = "Bash";
 const AGENT_TOOL = "Agent";
+/** Tools that stop a background task; Claude Code writes no notice for a task stopped this way. */
+const STOP_TOOLS = new Set(["TaskStop", "KillShell"]);
 /** Longest label carried for one task. */
 const MAX_LABEL = 80;
 /** Claude Code's notice that a background task ended, as a queued prompt or a user line. */
@@ -19,15 +21,18 @@ interface Started {
 /**
  * The shells and agents a Claude Code session runs in the background, read from its transcript.
  *
- * A Bash or Agent call with `run_in_background` (or an agent Claude starts on its own) is
+ * A Bash call (with `run_in_background`, or moved there when it timed out) or an Agent call is
  * running once its result names the task (`toolUseResult.backgroundTaskId`, or `agentId` with
  * status `async_launched`). It ends with the `<task-notification>` Claude Code writes when the
- * task ends, first queued (`queue-operation`) and then as a user line; either one counts.
+ * task ends, first queued (`queue-operation`) and then as a user line; either one counts. A task
+ * Claude stops itself (TaskStop) gets no notice: the stop call's result ends it.
  * Tasks launched before `since` belong to an earlier run of Claude, whose tasks died with it.
  */
 export class ClaudeBackground {
   /** tool_use id → what it starts, until its result arrives. */
   private readonly starting = new Map<string, Started>();
+  /** tool_use id → the task it stops, until its result arrives. */
+  private readonly stopping = new Map<string, string>();
   private readonly running = new Map<string, BackgroundTask>();
 
   constructor(private readonly since?: string) {}
@@ -65,7 +70,11 @@ export class ClaudeBackground {
     }
     const input = block.input;
     const described = typeof input.description === "string" ? input.description.trim() : "";
-    if (block.name === SHELL_TOOL && input.run_in_background === true) {
+    if (typeof block.name === "string" && STOP_TOOLS.has(block.name)) {
+      const id = input.task_id ?? input.shell_id;
+      if (typeof id === "string") this.stopping.set(block.id, id);
+    } else if (block.name === SHELL_TOOL) {
+      // Only a result naming a background task makes a shell one.
       const command = typeof input.command === "string" ? input.command.trim() : "";
       const label = described || command;
       this.starting.set(block.id, { kind: "shell", label: truncate(label, MAX_LABEL) });
@@ -78,6 +87,11 @@ export class ClaudeBackground {
   private launched(block: Block, line: Record<string, unknown>): boolean {
     const toolUseId = block.tool_use_id;
     if (typeof toolUseId !== "string") return false;
+    const stopped = this.stopping.get(toolUseId);
+    if (stopped !== undefined) {
+      this.stopping.delete(toolUseId);
+      return block.is_error !== true && this.running.delete(stopped);
+    }
     const started = this.starting.get(toolUseId);
     if (started === undefined) return false;
     this.starting.delete(toolUseId);

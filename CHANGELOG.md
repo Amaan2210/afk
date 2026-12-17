@@ -6,6 +6,25 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- Chat shows what a slash command prints (`/context`, `/model`, `/compact` and others) in a grey
+  box under the command, folded to 6 lines; a tap shows all. Commands Claude logs another way,
+  such as `/status` and `/rename`, now show in Chat too. Needs both the laptop and the app on this
+  version (new `output` on a chat event).
+- Settings has one switch that turns all session notifications off. The three kinds keep their
+  choices for when it is on again; the "AFK is connected" notice stays, as Android needs it.
+- A new session joins a group by itself when every other session in its folder is in that group.
+  A session you take out of a group stays out.
+- When the folder picker cannot reach the laptop, it lists the folders of your sessions and the
+  C:\ and D:\ drives instead of failing, and lists the laptop's folders once it connects.
+
+### Changed
+
+- Quitting Claude or Codex (`/exit`) leaves the session open at its PowerShell prompt, where
+  `claude` or `codex` starts again. Typing `exit` there, closing the window or Kill ends it.
+- A GitHub release's text is its version's section of this changelog, not a list of PR titles.
+
 ### Fixed
 
 - Chat opens with the latest 100 events and fetches older ones as you scroll up, so a long thread
@@ -19,10 +38,8 @@ All notable changes to this project are documented in this file. The format is b
   and the laptop used to skip it, so only the terminal showed it.
 - Once Claude has answered and waits for its background agents, Chat says "Waiting for 1
   background agent", not "Thinking…".
-
-### Changed
-
-- A GitHub release's text is its version's section of this changelog, not a list of PR titles.
+- Chat no longer shows "1 shell running" after Claude stops that shell itself. Shells Claude moves
+  to the background when they take too long now show there too.
 
 ## [1.0.1] - 2026-12-14
 
