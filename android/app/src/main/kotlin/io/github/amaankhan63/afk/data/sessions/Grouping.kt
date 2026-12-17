@@ -9,14 +9,16 @@ data class SessionGroup(val id: String, val name: String)
 
 /**
  * The owner's groups, in the order the list shows them; which group each session is in
- * ([members], session id to group id; a session in none is not there); and the groups folded
- * shut in the list. Kept on the phone, like muted and hidden sessions.
+ * ([members], session id to group id; a session in none is not there); the groups folded
+ * shut in the list; and the sessions the phone has seen ([known]; null until it first saw a
+ * list), so [placeNew] can tell a new one. Kept on the phone, like muted and hidden sessions.
  */
 @Serializable
 data class Grouping(
     val groups: List<SessionGroup> = emptyList(),
     val members: Map<String, String> = emptyMap(),
-    val folded: Set<String> = emptySet()
+    val folded: Set<String> = emptySet(),
+    val known: Set<String>? = null
 ) {
     /** The group session [sessionId] is in, or null. */
     fun groupOf(sessionId: String): SessionGroup? =
@@ -58,7 +60,35 @@ data class Grouping(
 
     fun toggleFold(id: String): Grouping =
         copy(folded = if (id in folded) folded - id else folded + id)
+
+    /**
+     * With each new session of [sessions] (id to folder) put in a group when every session already
+     * known in its folder is in that one group, and [known] now [sessions]' ids. Sessions in
+     * [hidden] are not counted as the folder's. The first list seen places nothing: every session
+     * in it was there before.
+     */
+    fun placeNew(sessions: List<Pair<String, String>>, hidden: Set<String> = emptySet()): Grouping {
+        val ids = sessions.map { it.first }.toSet()
+        val seen = known ?: return copy(known = ids)
+        var placed = members
+        for ((id, folder) in sessions) {
+            if (id in seen || id in placed) continue
+            val inFolder = sessions.filter { (other, otherFolder) ->
+                other in seen && other !in hidden && sameFolder(otherFolder, folder)
+            }
+            if (inFolder.isEmpty()) continue
+            val group = inFolder.map { members[it.first] }.toSet().singleOrNull() ?: continue
+            if (groups.any { it.id == group }) placed = placed + (id to group)
+        }
+        return copy(members = placed, known = ids)
+    }
 }
+
+/** Whether two laptop paths name one folder: Windows paths, case and a last slash aside. */
+internal fun sameFolder(a: String, b: String): Boolean = folderKey(a) == folderKey(b)
+
+private fun folderKey(path: String): String =
+    path.trim().replace('/', '\\').trimEnd('\\').lowercase()
 
 /** The longest a group's name may be. */
 const val GROUP_NAME_MAX = 40

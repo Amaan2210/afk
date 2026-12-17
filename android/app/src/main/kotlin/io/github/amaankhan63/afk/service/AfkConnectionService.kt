@@ -26,6 +26,7 @@ import io.github.amaankhan63.afk.data.protocol.Pending
 import io.github.amaankhan63.afk.data.protocol.Session
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.data.sessions.SessionsRepository
+import io.github.amaankhan63.afk.data.settings.AppSettings
 import io.github.amaankhan63.afk.data.settings.AppSettingsStore
 import io.github.amaankhan63.afk.service.ConnectionNotification.Companion.CONNECTING
 import io.github.amaankhan63.afk.service.ConnectionNotification.Companion.FOREGROUND_ID
@@ -102,6 +103,7 @@ class AfkConnectionService : Service() {
         val shown = NotificationManagerCompat.from(this)
         scope.launch { cancelAnsweredPrompts(repo.sessions, shown::cancel) }
         scope.launch { cancelOnScreen(ForegroundTracker.foregroundSessionId, shown::cancel) }
+        scope.launch { groupNewSessions(repo.sessions, settingsStore::update) }
         scope.launch { followPairing(pairingStore.pairingOrNone, manager, ::stopSelf) }
         // Disconnected by the owner: the connection and its notifications stop, the laptop's
         // sessions run on, and the app starts the service again on Connect.
@@ -252,6 +254,25 @@ internal suspend fun forgetRejectedPairing(
                 // The pairing stays; the banner says the laptop refused it.
                 Log.w("AfkConnectionService", "pairing not forgotten", e)
             }
+        }
+}
+
+/**
+ * Puts each new session of [sessions] in the group every other session in its folder is in
+ * ([Grouping.placeNew]), through [update]. Only a change of the sessions or their folders
+ * counts, and an empty list, as while connecting, is not one.
+ */
+internal suspend fun groupNewSessions(
+    sessions: Flow<List<Session>>,
+    update: suspend ((AppSettings) -> AppSettings) -> Unit
+) {
+    sessions
+        // In id order, so the list's own reordering by activity is no change.
+        .map { list -> list.map { it.id to it.cwd }.sortedBy { it.first } }
+        .filter { it.isNotEmpty() }
+        .distinctUntilChanged()
+        .collect { list ->
+            update { it.copy(grouping = it.grouping.placeNew(list, it.hiddenSessions)) }
         }
 }
 

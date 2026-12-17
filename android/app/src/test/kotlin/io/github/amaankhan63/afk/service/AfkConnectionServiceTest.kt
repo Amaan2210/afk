@@ -19,7 +19,9 @@ import io.github.amaankhan63.afk.data.protocol.ServerMessage
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.data.sessions.FakeConnectionManager
 import io.github.amaankhan63.afk.data.sessions.FakeSessionsRepository
+import io.github.amaankhan63.afk.data.sessions.Grouping
 import io.github.amaankhan63.afk.data.sessions.session
+import io.github.amaankhan63.afk.data.settings.AppSettings
 import io.github.amaankhan63.afk.data.settings.NotificationPrefs
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -107,6 +109,21 @@ class AfkConnectionServiceTest {
 
         assertEquals(listOf("stop"), manager.calls)
         assertEquals(1, unpaired)
+    }
+
+    @Test fun aNewSessionJoinsItsFoldersGroup() = runTest {
+        val repo = FakeSessionsRepository()
+        var settings = AppSettings(grouping = Grouping().add("AFK", id = "a").first.put("s_1", "a"))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            groupNewSessions(repo.sessions) { change -> settings = change(settings) }
+        }
+        val old = session("s_1", cwd = "D:\\afk")
+        repo.sessions.value = listOf(old)
+        repo.sessions.value = emptyList() // connecting: not a change
+        repo.sessions.value = listOf(old, session("s_2", cwd = "D:\\afk"))
+
+        assertEquals("a", settings.grouping.members["s_2"])
+        assertEquals(setOf("s_1", "s_2"), settings.grouping.known)
     }
 
     /** Answered anywhere, a prompt's buttons would only say "Already answered". */
