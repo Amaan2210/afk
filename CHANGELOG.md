@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- Chat shows what a slash command prints (`/context`, `/model`, `/compact` and others) in a grey
+  box under the command, folded to 6 lines; a tap shows all. Commands Claude logs another way,
+  such as `/status` and `/rename`, now show in Chat too. Needs both the laptop and the app on this
+  version (new `output` on a chat event).
+
 ### Fixed
 
 - Chat opens with the latest 100 events and fetches older ones as you scroll up, so a long thread

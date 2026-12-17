@@ -544,6 +544,9 @@ Screenshots stay with the owner. Do not commit.
 - [x] **R9-3. Chat shows "1 shell running"** while the terminal shows none. Claude had stopped
   the shell with TaskStop, which writes no task notice, so the laptop kept it running. The stop
   call's result now ends it.
+- [x] **R9-4. Slash commands show no output in Chat.** Claude logs it as
+  `<local-command-stdout>` after the command; the laptop now adds it to the command's event and
+  the app shows it in a box under the command.
 
 ## Fix log
 
