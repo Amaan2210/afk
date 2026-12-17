@@ -547,6 +547,8 @@ Screenshots stay with the owner. Do not commit.
 - [x] **R9-4. Slash commands show no output in Chat.** Claude logs it as
   `<local-command-stdout>` after the command; the laptop now adds it to the command's event and
   the app shows it in a box under the command.
+- [x] **R9-5. No way to turn notifications off.** Settings has a "Notifications" switch over the
+  three kinds; off shows none and greys the three.
 
 ## Fix log
 

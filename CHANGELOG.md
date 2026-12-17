@@ -12,6 +12,8 @@ All notable changes to this project are documented in this file. The format is b
   box under the command, folded to 6 lines; a tap shows all. Commands Claude logs another way,
   such as `/status` and `/rename`, now show in Chat too. Needs both the laptop and the app on this
   version (new `output` on a chat event).
+- Settings has one switch that turns all session notifications off. The three kinds keep their
+  choices for when it is on again; the "AFK is connected" notice stays, as Android needs it.
 
 ### Fixed
 
