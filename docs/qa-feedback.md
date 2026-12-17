@@ -549,6 +549,13 @@ Screenshots stay with the owner. Do not commit.
   the app shows it in a box under the command.
 - [x] **R9-5. No way to turn notifications off.** Settings has a "Notifications" switch over the
   three kinds; off shows none and greys the three.
+- [x] **R9-6. A new session in a grouped folder** joins that group when every other session in
+  the folder is in it. The phone remembers the sessions it has seen, so only new ones move.
+- [x] **R9-7. "Not connected" in the folder picker.** It asked the laptop once, as it opened; while
+  the app was reconnecting that failed for good. Now it shows the sessions' folders and C:\, D:\,
+  and lists again once connected.
+- [x] **R9-8. `/exit` ended the session.** The laptop typed `exit` into the shell once the agent
+  quit. Now the session stays at its shell; `exit` there, the window or Kill ends it.
 
 ## Fix log
 

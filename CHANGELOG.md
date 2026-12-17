@@ -14,6 +14,16 @@ All notable changes to this project are documented in this file. The format is b
   version (new `output` on a chat event).
 - Settings has one switch that turns all session notifications off. The three kinds keep their
   choices for when it is on again; the "AFK is connected" notice stays, as Android needs it.
+- A new session joins a group by itself when every other session in its folder is in that group.
+  A session you take out of a group stays out.
+- When the folder picker cannot reach the laptop, it lists the folders of your sessions and the
+  C:\ and D:\ drives instead of failing, and lists the laptop's folders once it connects.
+
+### Changed
+
+- Quitting Claude or Codex (`/exit`) leaves the session open at its PowerShell prompt, where
+  `claude` or `codex` starts again. Typing `exit` there, closing the window or Kill ends it.
+- A GitHub release's text is its version's section of this changelog, not a list of PR titles.
 
 ### Fixed
 
@@ -30,10 +40,6 @@ All notable changes to this project are documented in this file. The format is b
   background agent", not "Thinking…".
 - Chat no longer shows "1 shell running" after Claude stops that shell itself. Shells Claude moves
   to the background when they take too long now show there too.
-
-### Changed
-
-- A GitHub release's text is its version's section of this changelog, not a list of PR titles.
 
 ## [1.0.1] - 2026-12-14
 
