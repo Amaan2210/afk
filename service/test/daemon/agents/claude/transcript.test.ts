@@ -546,3 +546,75 @@ describe("messages sent while Claude works", () => {
     expect(m.push(typed).map((e) => [e.id, e.dropped])).toEqual([["u2", undefined]]);
   });
 });
+
+describe("what a slash command prints", () => {
+  const cmd = (name: string, args = "") =>
+    `<command-name>${name}</command-name>\n<command-message>${name.slice(1)}</command-message>\n<command-args>${args}</command-args>`;
+  const out = (text: string) => `<local-command-stdout>${text}</local-command-stdout>`;
+  const system = (uuid: string, content: string) => ({
+    type: "system",
+    subtype: "local_command",
+    uuid,
+    timestamp: T,
+    content,
+  });
+
+  it("comes as the command again, with its output in plain text", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    expect(m.push(user("u1", cmd("/model", "opus")))).toMatchObject([
+      { id: "u1", kind: "user", text: "/model opus" },
+    ]);
+    const done = m.push(user("u2", out("\u001b[2mSet model to `Opus 5.5`\u001b[22m")));
+    expect(done).toEqual([
+      {
+        id: "u1",
+        threadId: "main",
+        at: T,
+        kind: "user",
+        text: "/model opus",
+        output: "Set model to `Opus 5.5`",
+      },
+    ]);
+  });
+
+  it("a command written as a system line shows, with its output", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    expect(m.push(system("s1", cmd("/context")))).toMatchObject([
+      { id: "s1", kind: "user", text: "/context" },
+    ]);
+    expect(
+      m.push(system("s2", out(" \u001b[1mContext usage\u001b[22m\r\nSystem prompt: 3.1k"))),
+    ).toMatchObject([{ id: "s1", output: "Context usage\nSystem prompt: 3.1k" }]);
+  });
+
+  it("output after the summary /compact writes still reaches /compact", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    m.push(user("u1", cmd("/compact")));
+    expect(
+      m.push(user("u2", "This session is being continued…", { isCompactSummary: true })),
+    ).toEqual([]);
+    expect(m.push(user("u3", out("Compacted (ctrl+o to see full summary)")))).toMatchObject([
+      { id: "u1", output: "Compacted (ctrl+o to see full summary)" },
+    ]);
+  });
+
+  it("empty output, or output with no command just before it, adds nothing", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    m.push(user("u1", cmd("/resume")));
+    expect(m.push(system("s1", out("")))).toEqual([]);
+    expect(m.push(user("u2", out("(no content)")))).toEqual([]);
+
+    m.push(user("u3", "hello"));
+    expect(m.push(user("u4", out("Resume cancelled")))).toEqual([]);
+    m.push(assistant("a1", [{ type: "text", text: "hi" }]));
+    expect(m.push(system("s2", out("Late")))).toEqual([]);
+  });
+
+  it("a system line that is not a command adds nothing", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    expect(m.push({ type: "system", subtype: "turn_duration", uuid: "s1", durationMs: 5 })).toEqual(
+      [],
+    );
+    expect(m.push(system("s2", "plain notice"))).toEqual([]);
+  });
+});

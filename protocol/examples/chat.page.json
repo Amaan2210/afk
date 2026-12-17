@@ -10,6 +10,14 @@
       "at": "2026-10-30T12:58:00.000Z",
       "kind": "user",
       "text": "Read the protocol notes first"
+    },
+    {
+      "id": "ev_user_01",
+      "threadId": "main",
+      "at": "2026-10-30T12:58:30.000Z",
+      "kind": "user",
+      "text": "/model opus",
+      "output": "Set model to `Opus 5.5`"
     }
   ],
   "start": 0
