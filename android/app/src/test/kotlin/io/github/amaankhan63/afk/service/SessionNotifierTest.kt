@@ -195,4 +195,13 @@ class SessionNotifierTest {
 
     @Test fun disabledChannelIsSuppressed() =
         assertNull(notifier(NotificationPrefs(finished = false)).build(notify(event = "finished")))
+
+    @Test fun notificationsOffSuppressesEveryKind() {
+        val on = notifier(NotificationPrefs(subagents = true))
+        val off = notifier(NotificationPrefs(enabled = false, subagents = true))
+        for (event in listOf("needs_input", "finished", "subagent_finished")) {
+            assertNotNull(event, on.build(notify(event = event)))
+            assertNull(event, off.build(notify(event = event)))
+        }
+    }
 }
