@@ -116,6 +116,8 @@ data class ChatEvent(
     val subagent: SubagentInfo? = null,
     val pending: Pending? = null,
     val turn: TurnInfo? = null,
+    /** What a slash command the user ran printed, on that command's `user` event. */
+    val output: String? = null,
     val dropped: Boolean = false
 )
 
