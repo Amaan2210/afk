@@ -389,18 +389,32 @@ describe("ChatHub with a Claude transcript", () => {
   });
 
   it("with no phone connected the transcript is read less often, and at once when one connects", async () => {
-    write(transcript, MAIN);
-    hub.attachClaude(sid, transcript);
-    await vi.waitFor(() => expect(ids(hub.history(sid, "main"))).toEqual(MAIN_IDS));
+    // A hub of its own with a longer poll: the slow wait (8 polls, 800 ms) must outlast the
+    // pauses below even on a slow CI runner, whose timers can fire late.
+    const poll = 100;
+    const slow = new ChatHub(registry, {
+      pollMs: poll,
+      exitGraceMs: EXIT_GRACE_MS,
+      escapeCheckMs: ESCAPE_MS,
+      now: () => new Date(NOW),
+      onError: (id, err) => errors.push([id, err]),
+    });
+    try {
+      write(transcript, MAIN);
+      slow.attachClaude(sid, transcript);
+      await vi.waitFor(() => expect(ids(slow.history(sid, "main"))).toEqual(MAIN_IDS));
 
-    hub.setWatched(false);
-    await pause(POLL_MS * 2); // the wait under way was a short one; the next is 8 times longer
-    append(transcript, assistantText("a6", "Still here."));
-    await pause(POLL_MS * 3);
-    expect(ids(hub.history(sid, "main"))).toEqual(MAIN_IDS);
+      slow.setWatched(false);
+      await pause(poll * 2); // the wait under way was a short one; the next is 8 times longer
+      append(transcript, assistantText("a6", "Still here."));
+      await pause(poll * 2);
+      expect(ids(slow.history(sid, "main"))).toEqual(MAIN_IDS);
 
-    hub.setWatched(true);
-    expect(ids(hub.history(sid, "main")).at(-1)).toBe("a6");
+      slow.setWatched(true);
+      expect(ids(slow.history(sid, "main")).at(-1)).toBe("a6");
+    } finally {
+      slow.detach(sid);
+    }
   });
 
   it("a reply read after the turn ended still becomes the session's lastMessage", async () => {
