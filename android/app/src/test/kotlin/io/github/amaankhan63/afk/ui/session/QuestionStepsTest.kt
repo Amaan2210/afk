@@ -73,7 +73,12 @@ class QuestionStepsTest {
     @Test fun namesAndPlaceholders() {
         assertEquals("Pet", stepName(q.items, 0))
         assertEquals("Question 2", stepName(q.items, 1))
-        assertEquals("Answer the questions above", stepPlaceholder(q, null))
+        // Before any step, the first question shows, and it takes a typed answer.
+        assertEquals("Your answer to \"Pet\"…", stepPlaceholder(q, null))
+        val atToys = StepsState("q_1", 1, listOf(null, null, null))
+        assertEquals("Answer the questions above", stepPlaceholder(q, atToys))
+        val atCheck = StepsState("q_1", 3, listOf(null, null, null))
+        assertEquals("Answer the questions above", stepPlaceholder(q, atCheck))
         val atName = StepsState("q_1", 2, listOf(null, null, null))
         assertEquals("Your answer to \"Name\"…", stepPlaceholder(q, atName))
     }
