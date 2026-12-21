@@ -97,6 +97,14 @@ describe("mapClaudeHook", () => {
 
   it("Stop → turn_end; SubagentStart/Stop → counters", () => {
     expect(mapClaudeHook("Stop", fx("Stop")).signals).toEqual([{ kind: "turn_end" }]);
+  });
+
+  it("Stop carries the reply Claude sends with it, which its transcript may not hold yet", () => {
+    const stop = (last: unknown) =>
+      mapClaudeHook("Stop", { hook_event_name: "Stop", last_assistant_message: last }).signals;
+    expect(stop("pong 42")).toEqual([{ kind: "turn_end", lastMessage: "pong 42" }]);
+    expect(stop("  ")).toEqual([{ kind: "turn_end" }]);
+    expect(stop(7)).toEqual([{ kind: "turn_end" }]);
     expect(mapClaudeHook("SubagentStart", fx("SubagentStart")).signals).toEqual([
       { kind: "subagent_start" },
     ]);

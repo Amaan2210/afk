@@ -37,8 +37,18 @@ export function mapClaudeHook(event: string, payload: unknown): HookMapping {
       return { signals: notification(payload) };
     case "PermissionRequest":
       return { signals: permissionRequest(payload) };
-    case "Stop":
-      return { signals: [{ kind: "turn_end" }] };
+    // Claude fires Stop before its transcript always has the reply, so the reply comes from the
+    // hook itself; without one the hub falls back to the transcript.
+    case "Stop": {
+      const last = payload.last_assistant_message;
+      return {
+        signals: [
+          typeof last === "string" && last.trim() !== ""
+            ? { kind: "turn_end", lastMessage: last }
+            : { kind: "turn_end" },
+        ],
+      };
+    }
     case "SubagentStart":
       return { signals: [{ kind: "subagent_start" }] };
     case "SubagentStop":
