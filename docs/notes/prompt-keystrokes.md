@@ -62,8 +62,10 @@ hand.
 
 ## Re-probe, 2026-12-21: Claude Code 2.1.353 and Codex CLI 0.179.0
 
-Same method (`node-pty` + `@xterm/headless`, 120x40), in a scratch folder. Codex approvals and
-hooks ran with a scratch `CODEX_HOME`, so the user's own `~/.codex` was not changed.
+Same method (`node-pty` + `@xterm/headless`, 120x40), in a scratch folder. Codex approvals,
+hooks and the input-box probes ran with a scratch `CODEX_HOME`; the first input probes ran with
+the normal one and left a few short conversations in its history. A scratch `CODEX_HOME` must sit
+outside the system temp folder: Codex refuses one there, and its socket path gets too long.
 
 ### Claude Code 2.1.353, AskUserQuestion with several questions
 
@@ -102,6 +104,29 @@ command is trusted once for good.
 
 Each answer to a `request_user_input_async` question arrives in the rollout as a user message
 `<send_user_message_question_reply>[{"answer","question","questionItemId":"[tool, call_id, index]"}]`.
+
+Codex runs hook commands through PowerShell. A command that starts with a quoted path fails
+("hook exited with code 1"); it must start with `& `, as in `& "C:\...\node.exe" "cli.js" hook
+codex-permission`. The hook inherits the session's environment (`AFK_SESSION_ID`).
+
+### Codex input box (0.179, 60 columns)
+
+A rule, `› ` and the text, two spaces before each later row, a rule. A row holds the screen's
+width minus 3 (Claude: minus 4). Codex wraps at spaces and drops the space; a word wider than a
+row is cut. The empty box shows a dimmed `Ask Codex to do anything` with the cursor at column 2.
+In a short terminal the box shows only the last row of a long text. A large paste shows as
+`[Pasted Content N chars]`.
+
+Esc before Codex replies prints "Conversation interrupted" and does not put the message back in
+the box (Claude does): the text is gone from the terminal.
+
+### Codex background work
+
+A command still running when its tool call returns leaves a result chunk with `session_id` and no
+`exit_code`; a later chunk with `exit_code`, or `item_completed` (`CommandExecution`, same
+`process_id`), ends it. A sub-agent is a rollout of its own whose `session_meta` names
+`source.subagent.thread_spawn.parent_thread_id`, `agent_path` and `agent_nickname`; the parent's
+`spawn_agent` output `{"task_name": "/root/planning"}` matches `agent_path`.
 
 ## Known limitation (v1)
 

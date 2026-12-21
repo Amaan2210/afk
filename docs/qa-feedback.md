@@ -557,6 +557,32 @@ Screenshots stay with the owner. Do not commit.
 - [x] **R9-8. `/exit` ended the session.** The laptop typed `exit` into the shell once the agent
   quit. Now the session stays at its shell; `exit` there, the window or Kill ends it.
 
+## Feedback round 11 (2026-12-21, v1.0.2)
+
+Screenshots stay with the owner. Do not commit.
+
+- [x] **R11-1. A Chat message to Codex is not sent**; it stays in Codex's input box. Codex on
+  Windows takes fast typing as a paste and drops the Enter after it. The app now sends the text as
+  a bracketed paste, then Enter.
+- [x] **R11-2. Renaming a Codex session** does not change its name in AFK. The laptop now reads
+  Codex's list of conversation names (`session_index.jsonl`).
+- [x] **R11-3. Several questions at once** (Claude's AskUserQuestion) show only the first in
+  Chat. The card now has a step per question and a "Check your answers" step that sends them all.
+- [x] **R11-4. Esc before Codex replies** leaves the stopped message in Chat. The laptop now
+  reads Codex's rollback and removes it.
+- [x] **R11-5. Text does not carry between Chat and Codex's input box**, and Esc does not give
+  back the stopped message. Both now work for Codex.
+- [x] **R11-6. Codex sub-agents** do not show in Chat. Each now opens as its own thread, and
+  "Waiting for N background agent" counts them.
+- [x] **R11-7. "Notify only when all done"** is not offered for Codex. It is now.
+- [x] **R11-8. Codex approvals and questions** give no card or notification. Questions come from
+  Codex's file; approvals through a hook AFK adds at launch, which Codex asks to trust once.
+- [x] **R11-9. Codex commands left running** do not show as "1 shell running". They now do.
+- [ ] **R11-10. Codex slash command output** is not in Chat. Codex does not write it to its
+  file; not fixed.
+- [x] **R11-11. The "finished" notification says the previous reply.** Claude can end its turn
+  before writing the reply to its file; the laptop now takes the reply Claude sends with the end.
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):

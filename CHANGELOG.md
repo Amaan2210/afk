@@ -6,6 +6,27 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- Several questions asked at once get a card with a step per question and a "Check your answers"
+  step that sends them all. Needs both the laptop and the app on this version (new `answers` in
+  `pending.answer`).
+- Codex: approval prompts reach the phone as a card with Codex's reason. AFK adds a hook when it
+  starts Codex; the first time, Codex asks to trust it (press 2, then Enter).
+- Codex: questions open a question card and wait for their answers.
+- Codex: sub-agents show as threads in Chat, and commands left running and sub-agents show as
+  background work. "Notify only when all done" is offered for Codex.
+- Codex: renaming a conversation in Codex renames the session in AFK.
+- Codex: unsent text moves between Chat and Codex's input box on a change of tab, and Esc on the
+  Chat tab puts a stopped message back in the Chat box.
+
+### Fixed
+
+- A Chat message to Codex is sent; it stayed in Codex's input box.
+- Esc before Codex replies removes the stopped message from Chat.
+- The "finished" notification says the reply that just ended the turn, not the one before.
+- Codex's own notes (plugins, skills, sub-agent notices) stay out of Chat.
+
 ## [1.0.2] - 2026-12-18
 
 ### Added
