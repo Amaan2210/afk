@@ -14,6 +14,8 @@ import { describeArgs, failed, isNumber, joinText, outputText } from "./rollout-
 /** Longest tool input or result carried in a chat event. */
 const MAX_TOOL_TEXT = 4000;
 const UNKNOWN_TOOL = "unknown";
+/** Codex's tool that starts a sub-agent; it returns the new agent's path at once. */
+const SPAWN_TOOL = "spawn_agent";
 /**
  * Codex injects these as user-role messages; they are not something the user typed. A
  * `<turn_aborted>` note follows each turn the user stopped.
@@ -61,6 +63,10 @@ export class CodexRolloutNormalizer {
   /** The events of each turn so far, by id, latest form; a rollback takes turns off the end. */
   private readonly turns: Map<string, ChatEvent>[] = [];
   private question: OpenQuestion | undefined;
+  /** Sub-agent events by their call id, latest form. */
+  private readonly subagents = new Map<string, ChatEvent>();
+  /** The call id of each spawned sub-agent, by the agent path its spawn returned. */
+  private readonly agentPaths = new Map<string, string>();
   private lines = 0;
   private lastAt: string | undefined;
   private lastText: string | undefined;
@@ -163,6 +169,68 @@ export class CodexRolloutNormalizer {
       default:
         break;
     }
+  }
+
+  /** A spawn_agent call: a sub-agent row, running until its own rollout says it is done. */
+  private subagentStart(
+    name: unknown,
+    args: unknown,
+    id: unknown,
+    at: string,
+    out: RolloutResult,
+  ): boolean {
+    if (name !== SPAWN_TOOL || typeof id !== "string") return false;
+    const input = typeof args === "string" ? parseJson(args) : args;
+    const task = isRecord(input) && typeof input.task_name === "string" ? input.task_name : "";
+    const event = this.event(id, at, "subagent", {
+      subagent: { threadId: id, name: task || "sub-agent", task, status: "running", toolUses: 0 },
+    });
+    this.subagents.set(id, event);
+    out.events.push(event);
+    return true;
+  }
+
+  /** The spawn's output names the new agent's path, by which its rollout is found. */
+  private subagentSpawned(id: string, output: unknown): void {
+    const parsed = parseJson(outputText(output) ?? "");
+    const path =
+      isRecord(parsed) && typeof parsed.task_name === "string" ? parsed.task_name : undefined;
+    if (path !== undefined) this.agentPaths.set(path, id);
+  }
+
+  /**
+   * Points the sub-agent row spawned as [agentPath] at its rollout's thread, with its nickname;
+   * undefined when no spawn here returned that path.
+   */
+  linkSubagent(agentPath: string, threadId: string, nickname?: string): ChatEvent | undefined {
+    const id = this.agentPaths.get(agentPath);
+    const prev = id === undefined ? undefined : this.subagents.get(id);
+    if (prev?.subagent === undefined) return undefined;
+    const name = nickname
+      ? `${nickname} (${prev.subagent.task || "sub-agent"})`
+      : prev.subagent.name;
+    return this.updateSubagent(prev, { threadId, name });
+  }
+
+  /** The sub-agent row of thread [threadId], updated; undefined when none points at it. */
+  updateSubagentOf(
+    threadId: string,
+    change: Partial<NonNullable<ChatEvent["subagent"]>>,
+  ): ChatEvent | undefined {
+    for (const event of this.subagents.values()) {
+      if (event.subagent?.threadId === threadId) return this.updateSubagent(event, change);
+    }
+    return undefined;
+  }
+
+  private updateSubagent(
+    prev: ChatEvent,
+    change: Partial<NonNullable<ChatEvent["subagent"]>>,
+  ): ChatEvent | undefined {
+    if (prev.subagent === undefined) return undefined;
+    const next: ChatEvent = { ...prev, subagent: { ...prev.subagent, ...change } };
+    this.subagents.set(prev.id, next);
+    return next;
   }
 
   /** A question call opens a question card and asks the session for an answer. */
@@ -276,6 +344,7 @@ export class CodexRolloutNormalizer {
         this.message(payload, ordinal, at, out);
         break;
       case "function_call":
+        if (this.subagentStart(payload.name, payload.arguments, payload.call_id, at, out)) break;
         if (!this.questionStart(payload.name, payload.arguments, payload.call_id, at, out)) {
           this.toolStart(payload.name, payload.arguments, payload.call_id, at, out);
         }
@@ -331,6 +400,7 @@ export class CodexRolloutNormalizer {
 
   private toolOutput(id: unknown, output: unknown, at: string, out: RolloutResult): void {
     if (typeof id !== "string") return;
+    if (this.subagents.has(id)) return this.subagentSpawned(id, output);
     if (this.question?.event.id === id) {
       // The async tool returns at once; its answers come later, as user messages.
       if (!this.question.async) this.questionDone(outputText(output), out);
@@ -364,5 +434,13 @@ export class CodexRolloutNormalizer {
 
   private fallbackTime(): string {
     return this.lastAt ?? new Date().toISOString();
+  }
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
   }
 }

@@ -1,3 +1,4 @@
+import { dirname, join } from "node:path";
 import type { BackgroundTask, ChatEvent, Strip } from "../../protocol/index.js";
 import type { AgentSignal } from "../sessions/state.js";
 import { ClaudeBackground } from "./claude/background.js";
@@ -9,6 +10,7 @@ import {
   permissionModeOf,
 } from "./claude/transcript.js";
 import { sessionIndexFor, threadNameOf } from "./codex/locate.js";
+import { CodexSubagentWatcher, type CodexChild } from "./codex/subagents.js";
 import { CodexRolloutNormalizer, type RolloutMeta } from "./codex/rollout.js";
 import { MAIN_THREAD, type AttachedSource } from "./hub-session.js";
 import { JsonlTailer } from "./tail.js";
@@ -195,6 +197,15 @@ export class CodexSource implements AttachedSource {
   private firstRead = true;
   /** Codex's list of conversation names, read for this rollout's thread; none outside a Codex home. */
   private readonly names: JsonlTailer | undefined;
+  /** Finds the rollouts of the sub-agents this thread spawns; none outside a Codex home. */
+  private readonly children: CodexSubagentWatcher | undefined;
+  private readonly childTails: ThreadTail[] = [];
+  /** Sub-agents found before the spawn that names them was read. */
+  private unlinked: CodexChild[] = [];
+  /** Each sub-agent's label and start, while its turn runs. */
+  private readonly running = new Map<string, BackgroundTask>();
+  /** How each sub-agent's last turn ended. */
+  private readonly ended = new Map<string, "done" | "error">();
 
   /** `since`: when the session started, as an ISO time; an older open turn is not its own. */
   constructor(
@@ -211,6 +222,18 @@ export class CodexSource implements AttachedSource {
       caughtUp: () => this.caughtUp(),
     });
     this.names = namesTailer(rolloutPath, sink);
+    const index = sessionIndexFor(rolloutPath);
+    if (index !== undefined) {
+      const sessionsDir = join(dirname(index.indexPath), "sessions");
+      const started = since === undefined ? new Date() : new Date(since);
+      this.children = new CodexSubagentWatcher(
+        sessionsDir,
+        index.threadId,
+        Number.isNaN(started.getTime()) ? new Date() : started,
+        () => sink.pollMs() * CHILD_POLL_FACTOR,
+      );
+      this.children.on("child", (child) => this.addChild(child));
+    }
   }
 
   get lastAssistantText(): string | undefined {
@@ -220,20 +243,93 @@ export class CodexSource implements AttachedSource {
   start(): void {
     this.tail.start();
     this.names?.start();
+    this.children?.start();
   }
 
   stop(): void {
     this.tail.stop();
     this.names?.stop();
+    this.children?.stop();
+    for (const tail of this.childTails) tail.stop();
   }
 
   flush(): void {
     this.tail.drain();
+    for (const tail of this.childTails) tail.drain();
+  }
+
+  /** A sub-agent's rollout: its own thread, and the parent's row for it points there. */
+  private addChild(child: CodexChild): void {
+    this.sink.thread(child.threadId);
+    this.unlinked.push(child);
+    this.linkChildren();
+    let normalizer = new CodexRolloutNormalizer(child.threadId);
+    const label = child.nickname ?? child.agentPath ?? "sub-agent";
+    const tail = new ThreadTail(child.path, this.sink, {
+      line: (obj, live) => {
+        const { events, signals } = normalizer.push(obj);
+        for (const event of events) this.sink.chat(child.threadId, event, live);
+        for (const signal of signals) this.childSignal(child.threadId, label, signal.kind, obj);
+      },
+      reset: () => {
+        this.sink.clear(child.threadId);
+        normalizer = new CodexRolloutNormalizer(child.threadId);
+      },
+    });
+    this.childTails.push(tail);
+    tail.start();
+  }
+
+  /** A sub-agent runs while its turn does; its row and the background list follow. */
+  private childSignal(
+    threadId: string,
+    label: string,
+    kind: AgentSignal["kind"],
+    obj: unknown,
+  ): void {
+    if (kind === "turn_start") {
+      const at = (obj as { timestamp?: unknown } | null)?.timestamp;
+      const startedAt = typeof at === "string" ? at : new Date().toISOString();
+      this.running.set(threadId, { id: threadId, kind: "agent", label, startedAt });
+      this.ended.delete(threadId);
+      this.childStatus(threadId, "running");
+    } else if (kind === "turn_end" || kind === "turn_abort") {
+      const status = kind === "turn_end" ? "done" : "error";
+      this.running.delete(threadId);
+      this.ended.set(threadId, status);
+      this.childStatus(threadId, status);
+    } else {
+      return;
+    }
+    this.sink.background([...this.running.values()]);
+  }
+
+  private childStatus(threadId: string, status: "running" | "done" | "error"): void {
+    const updated = this.rollout.updateSubagentOf(threadId, { status });
+    if (updated !== undefined) this.sink.chat(MAIN_THREAD, updated, false);
+  }
+
+  /** Links each sub-agent found so far whose spawn has been read. */
+  private linkChildren(): void {
+    if (this.unlinked.length === 0) return;
+    this.unlinked = this.unlinked.filter((child) => {
+      if (child.agentPath === undefined) return false;
+      const linked = this.rollout.linkSubagent(child.agentPath, child.threadId, child.nickname);
+      if (linked === undefined) return true;
+      const ended = this.running.has(child.threadId) ? undefined : this.ended.get(child.threadId);
+      const shown =
+        ended === undefined
+          ? linked
+          : this.rollout.updateSubagentOf(child.threadId, { status: ended });
+      this.sink.chat(MAIN_THREAD, shown ?? linked, false);
+      return false;
+    });
   }
 
   private line(obj: unknown, live: boolean): void {
     const { events, signals, strip, meta } = this.rollout.push(obj);
     for (const event of events) this.sink.chat(MAIN_THREAD, event, live);
+    this.linkChildren();
     if (strip !== undefined) this.sink.strip(strip);
     if (meta !== undefined) this.sink.meta(meta);
     if (live) {
@@ -290,6 +386,9 @@ function namesTailer(rolloutPath: string, sink: SourceSink): JsonlTailer | undef
   tailer.on("error", (err) => sink.error(err));
   return tailer;
 }
+
+/** Sub-agent rollouts are looked for this many times less often than a file is read. */
+const CHILD_POLL_FACTOR = 4;
 
 /** A rollout line's time in ms, NaN without one. */
 function lineTime(obj: unknown): number {

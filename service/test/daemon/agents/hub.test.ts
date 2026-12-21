@@ -922,6 +922,120 @@ describe("ChatHub attachments", () => {
   });
 });
 
+describe("ChatHub and Codex sub-agents", () => {
+  const PARENT = "01a08b9c-35d8-7032-9a1d-219af226667b";
+  const CHILD = "01a08bd2-b618-73e2-81f6-ae7d74af2c4f";
+  let day: string;
+  let parentRollout: string;
+
+  const meta = (id: string, source: unknown = "cli") => ({
+    timestamp: LINE_AT,
+    type: "session_meta",
+    payload: { id, cwd: dir, source },
+  });
+  const spawned = (callId: string, output: string) => [
+    {
+      timestamp: LINE_AT,
+      type: "response_item",
+      payload: {
+        type: "function_call",
+        name: "spawn_agent",
+        arguments: '{"task_name":"planning","message":"gAAA"}',
+        call_id: callId,
+      },
+    },
+    {
+      timestamp: LINE_AT,
+      type: "response_item",
+      payload: { type: "function_call_output", call_id: callId, output },
+    },
+  ];
+  const childMeta = (agentPath: string) =>
+    meta(CHILD, {
+      subagent: {
+        thread_spawn: {
+          parent_thread_id: PARENT,
+          depth: 1,
+          agent_path: agentPath,
+          agent_nickname: "Halley",
+        },
+      },
+    });
+  const childLine = (text: string) => ({
+    timestamp: LINE_AT,
+    type: "response_item",
+    payload: { type: "message", role: "assistant", content: [{ type: "output_text", text }] },
+  });
+
+  beforeEach(() => {
+    day = join(dir, "codex-home", "sessions", "2026", "10", "31");
+    mkdirSync(day, { recursive: true });
+    parentRollout = join(day, `rollout-2026-10-31T10-00-00-${PARENT}.jsonl`);
+  });
+
+  it("shows a spawned sub-agent's rollout as its thread, linked from the row that spawned it", async () => {
+    const codex = await newSession("codex");
+    write(parentRollout, [meta(PARENT), ...spawned("call_s", '{"task_name":"/root/planning"}')]);
+    hub.attachCodex(codex, parentRollout);
+    await vi.waitFor(() => expect(mainEvent("call_s", codex)?.kind).toBe("subagent"));
+
+    const child = join(day, `rollout-2026-10-31T10-00-05-${CHILD}.jsonl`);
+    write(child, [
+      childMeta("/root/planning"),
+      codexEventAt(AFTER_START, { type: "task_started" }),
+    ]);
+    await vi.waitFor(() =>
+      expect(mainEvent("call_s", codex)?.subagent).toMatchObject({
+        threadId: CHILD,
+        name: "Halley (planning)",
+        status: "running",
+      }),
+    );
+    expect(hub.threads(codex)).toContain(CHILD);
+    await vi.waitFor(() =>
+      expect(session(codex).background?.map((t) => t.label)).toEqual(["Halley"]),
+    );
+
+    append(child, childLine("Plan ready."), codexEventAt(AFTER_START, { type: "task_complete" }));
+    await vi.waitFor(() => expect(mainEvent("call_s", codex)?.subagent?.status).toBe("done"));
+    expect(hub.history(codex, CHILD).map((e) => e.text)).toContain("Plan ready.");
+    await vi.waitFor(() => expect(session(codex).background).toBeUndefined());
+  });
+
+  it("links a sub-agent found before the spawn's output was read", async () => {
+    const codex = await newSession("codex");
+    const child = join(day, `rollout-2026-10-31T10-00-05-${CHILD}.jsonl`);
+    write(child, [childMeta("/root/planning")]);
+    const [call, output] = spawned("call_s", '{"task_name":"/root/planning"}');
+    write(parentRollout, [meta(PARENT), call]);
+    hub.attachCodex(codex, parentRollout);
+    await vi.waitFor(() => expect(hub.threads(codex)).toContain(CHILD));
+    expect(mainEvent("call_s", codex)?.subagent?.threadId).toBe("call_s");
+    append(parentRollout, output);
+    await vi.waitFor(() => expect(mainEvent("call_s", codex)?.subagent?.threadId).toBe(CHILD));
+  });
+
+  it("leaves other threads' sub-agents alone", async () => {
+    const codex = await newSession("codex");
+    write(parentRollout, [meta(PARENT), ...spawned("call_s", '{"task_name":"/root/planning"}')]);
+    const other = join(
+      day,
+      `rollout-2026-10-31T10-00-05-01a08bd3-043a-7f63-b5b3-76cabe2800fb.jsonl`,
+    );
+    write(other, [
+      meta("01a08bd3-043a-7f63-b5b3-76cabe2800fb", {
+        subagent: {
+          thread_spawn: { parent_thread_id: "someone-else", agent_path: "/root/planning" },
+        },
+      }),
+    ]);
+    hub.attachCodex(codex, parentRollout);
+    await vi.waitFor(() => expect(mainEvent("call_s", codex)).toBeDefined());
+    await pause(POLL_MS * 10);
+    expect(hub.threads(codex)).toEqual(["main"]);
+  });
+});
+
 describe("ChatHub and background tasks", () => {
   const AFTER = "2026-10-31T10:05:00.000Z";
   const shell = (id: string) => ({

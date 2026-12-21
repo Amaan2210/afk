@@ -181,7 +181,7 @@ function startTime(first: Record<string, unknown>, name: string): number | undef
 }
 
 /** The first line of a file, reading in chunks; "" when it cannot be read. */
-async function readFirstLine(file: string): Promise<string> {
+export async function readFirstLine(file: string): Promise<string> {
   let handle;
   try {
     handle = await open(file, "r");
