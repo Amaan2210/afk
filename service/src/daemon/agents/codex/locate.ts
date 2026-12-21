@@ -88,6 +88,33 @@ export async function readSessionIndex(indexPath: string): Promise<SessionIndexE
   return entries;
 }
 
+const ROLLOUT_THREAD = /-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i;
+
+/**
+ * Where Codex keeps the names of the conversation a rollout holds: the `session_index.jsonl` of
+ * the Codex home whose `sessions/YYYY/MM/DD` folder holds it, and the thread id its file name
+ * ends in. Undefined for a file outside such a folder or with no thread id in its name.
+ */
+export function sessionIndexFor(
+  rolloutPath: string,
+): { indexPath: string; threadId: string } | undefined {
+  const threadId = ROLLOUT_THREAD.exec(basename(rolloutPath))?.[1];
+  const day = dirname(rolloutPath);
+  const sessions = dirname(dirname(dirname(day)));
+  if (threadId === undefined || Number.isNaN(dayOf(day)) || basename(sessions) !== "sessions") {
+    return undefined;
+  }
+  return { indexPath: join(dirname(sessions), "session_index.jsonl"), threadId };
+}
+
+/** The conversation's name in one `session_index.jsonl` line, if the line is about `threadId`. */
+export function threadNameOf(line: unknown, threadId: string): string | undefined {
+  if (!isRecord(line) || line.id !== threadId || typeof line.thread_name !== "string") {
+    return undefined;
+  }
+  return line.thread_name;
+}
+
 function isRollout(name: string): boolean {
   return name.startsWith("rollout-") && name.endsWith(".jsonl");
 }

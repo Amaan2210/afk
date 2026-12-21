@@ -740,6 +740,65 @@ describe("ChatHub and the conversation's own name", () => {
     await vi.waitFor(() => expect(session().name).toBe("Debug R21"));
   });
 
+  describe("Codex's names, from its session_index.jsonl", () => {
+    const THREAD = "01a297a7-a9d2-73e2-b82f-5f3fb311aa7f";
+    let index: string;
+    let codexRollout: string;
+    const named = (id: string, threadName: string) => ({
+      id,
+      thread_name: threadName,
+      updated_at: LINE_AT,
+    });
+
+    beforeEach(() => {
+      const day = join(dir, "codex-home", "sessions", "2026", "12", "21");
+      mkdirSync(day, { recursive: true });
+      codexRollout = join(day, `rollout-2026-12-21T13-41-17-${THREAD}.jsonl`);
+      index = join(dir, "codex-home", "session_index.jsonl");
+      write(codexRollout, ROLLOUT);
+    });
+
+    it("takes the latest name of this conversation, then each rename", async () => {
+      const codex = await newSession("codex");
+      write(index, [named(THREAD, "Improve strip accuracy"), named("other", "Not this one")]);
+      append(index, named(THREAD, "Strip accuracy"));
+      hub.attachCodex(codex, codexRollout);
+      await vi.waitFor(() => expect(session(codex).name).toBe("Strip accuracy"));
+
+      append(index, named("other", "Still not this one"), named(THREAD, "Forvia strips"));
+      await vi.waitFor(() => expect(session(codex).name).toBe("Forvia strips"));
+    });
+
+    it("waits for a list Codex has not written yet", async () => {
+      const codex = await newSession("codex");
+      hub.attachCodex(codex, codexRollout);
+      await vi.waitFor(() => expect(hub.history(codex, "main")).toHaveLength(3));
+      write(index, [named(THREAD, "Named later")]);
+      await vi.waitFor(() => expect(session(codex).name).toBe("Named later"));
+    });
+
+    it("keeps a name the user gave the session", async () => {
+      const codex = await newSession("codex");
+      registry.rename(codex, "mine");
+      write(index, [named(THREAD, "Codex's")]);
+      hub.attachCodex(codex, codexRollout);
+      await vi.waitFor(() => expect(hub.history(codex, "main")).toHaveLength(3));
+      await pause(POLL_MS * 3);
+      expect(session(codex).name).toBe("mine");
+    });
+
+    it("reads no list for a rollout outside a Codex home", async () => {
+      const codex = await newSession("codex");
+      const before = session(codex).name;
+      write(join(dir, "session_index.jsonl"), [named(THREAD, "Wrong home")]);
+      write(rollout, ROLLOUT);
+      hub.attachCodex(codex, rollout);
+      await vi.waitFor(() => expect(hub.history(codex, "main")).toHaveLength(3));
+      await pause(POLL_MS * 3);
+      expect(session(codex).name).toBe(before);
+    });
+  });
+
   it("keeps a name the user gave the session", async () => {
     registry.rename(sid, "mine");
     write(transcript, [...MAIN, title("Claude's")]);

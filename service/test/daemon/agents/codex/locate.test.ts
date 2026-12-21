@@ -2,7 +2,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { findRolloutFile, readSessionIndex } from "../../../../src/daemon/agents/codex/locate.js";
+import {
+  findRolloutFile,
+  readSessionIndex,
+  sessionIndexFor,
+  threadNameOf,
+} from "../../../../src/daemon/agents/codex/locate.js";
 
 const FIXTURES = new URL("../../../fixtures/codex/", import.meta.url);
 const rolloutText = readFileSync(fileURLToPath(new URL("rollout.jsonl", FIXTURES)), "utf8");
@@ -155,5 +160,42 @@ describe("readSessionIndex", () => {
     writeFileSync(path, 'oops\n{"thread_name":"x"}\n{"id":"b"}\n\n[1]\n');
     expect(await readSessionIndex(path)).toEqual([{ id: "b" }]);
     expect(await readSessionIndex(join(root, "absent.jsonl"))).toEqual([]);
+  });
+});
+
+describe("sessionIndexFor and threadNameOf", () => {
+  const ID = "01a297a7-a9d2-73e2-b82f-5f3fb311aa7f";
+
+  it("finds the Codex home's list and the thread id of a rollout in sessions/YYYY/MM/DD", () => {
+    const file = join(
+      "C:",
+      "h",
+      ".codex",
+      "sessions",
+      "2026",
+      "12",
+      "21",
+      `rollout-2026-12-21T13-41-17-${ID}.jsonl`,
+    );
+    expect(sessionIndexFor(file)).toEqual({
+      indexPath: join("C:", "h", ".codex", "session_index.jsonl"),
+      threadId: ID,
+    });
+  });
+
+  it("finds none outside such a folder or without a thread id", () => {
+    expect(sessionIndexFor(join("C:", "tmp", `rollout-x-${ID}.jsonl`))).toBeUndefined();
+    const day = join("C:", "h", "sessions", "2026", "12", "21");
+    expect(sessionIndexFor(join(day, "rollout-x.jsonl"))).toBeUndefined();
+    expect(
+      sessionIndexFor(join("C:", "h", "other", "2026", "12", "21", `r-${ID}.jsonl`)),
+    ).toBeUndefined();
+  });
+
+  it("reads a name only from a line about the thread", () => {
+    expect(threadNameOf({ id: ID, thread_name: "A" }, ID)).toBe("A");
+    expect(threadNameOf({ id: "other", thread_name: "A" }, ID)).toBeUndefined();
+    expect(threadNameOf({ id: ID }, ID)).toBeUndefined();
+    expect(threadNameOf("x", ID)).toBeUndefined();
   });
 });

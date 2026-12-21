@@ -8,6 +8,7 @@ import {
   customTitleOf,
   permissionModeOf,
 } from "./claude/transcript.js";
+import { sessionIndexFor, threadNameOf } from "./codex/locate.js";
 import { CodexRolloutNormalizer, type RolloutMeta } from "./codex/rollout.js";
 import { MAIN_THREAD, type AttachedSource } from "./hub-session.js";
 import { JsonlTailer } from "./tail.js";
@@ -192,6 +193,8 @@ export class CodexSource implements AttachedSource {
   /** The last turn signal among the lines first read, and its line's time; until all are read. */
   private replayedTurn: { kind: AgentSignal["kind"]; at: number } | undefined;
   private firstRead = true;
+  /** Codex's list of conversation names, read for this rollout's thread; none outside a Codex home. */
+  private readonly names: JsonlTailer | undefined;
 
   /** `since`: when the session started, as an ISO time; an older open turn is not its own. */
   constructor(
@@ -207,6 +210,7 @@ export class CodexSource implements AttachedSource {
       },
       caughtUp: () => this.caughtUp(),
     });
+    this.names = namesTailer(rolloutPath, sink);
   }
 
   get lastAssistantText(): string | undefined {
@@ -215,10 +219,12 @@ export class CodexSource implements AttachedSource {
 
   start(): void {
     this.tail.start();
+    this.names?.start();
   }
 
   stop(): void {
     this.tail.stop();
+    this.names?.stop();
   }
 
   flush(): void {
@@ -257,6 +263,32 @@ export class CodexSource implements AttachedSource {
     this.firstRead = false;
     this.replayedTurn = undefined;
   }
+}
+
+/**
+ * Follows Codex's `session_index.jsonl`, where Codex appends a line each time it names a
+ * conversation (on its own at the start, and on a rename). The names already there settle into
+ * the last one before it is told; each one appended later is told as it comes.
+ */
+function namesTailer(rolloutPath: string, sink: SourceSink): JsonlTailer | undefined {
+  const index = sessionIndexFor(rolloutPath);
+  if (index === undefined) return undefined;
+  const tailer = new JsonlTailer(index.indexPath, { pollMs: sink.pollMs });
+  let caughtUp = false;
+  let latest: string | undefined;
+  tailer.on("line", (obj) => {
+    const name = threadNameOf(obj, index.threadId);
+    if (name === undefined) return;
+    if (caughtUp) sink.title(name);
+    else latest = name;
+  });
+  tailer.on("caughtUp", () => {
+    if (caughtUp) return;
+    caughtUp = true;
+    if (latest !== undefined) sink.title(latest);
+  });
+  tailer.on("error", (err) => sink.error(err));
+  return tailer;
 }
 
 /** A rollout line's time in ms, NaN without one. */
