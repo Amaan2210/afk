@@ -10,6 +10,7 @@ import {
   permissionModeOf,
 } from "./claude/transcript.js";
 import { sessionIndexFor, threadNameOf } from "./codex/locate.js";
+import { CodexShells } from "./codex/background.js";
 import { CodexSubagentWatcher, type CodexChild } from "./codex/subagents.js";
 import { CodexRolloutNormalizer, type RolloutMeta } from "./codex/rollout.js";
 import { MAIN_THREAD, type AttachedSource } from "./hub-session.js";
@@ -204,6 +205,8 @@ export class CodexSource implements AttachedSource {
   private unlinked: CodexChild[] = [];
   /** Each sub-agent's label and start, while its turn runs. */
   private readonly running = new Map<string, BackgroundTask>();
+  /** The commands the session left running. */
+  private shells: CodexShells;
   /** How each sub-agent's last turn ended. */
   private readonly ended = new Map<string, "done" | "error">();
 
@@ -218,9 +221,11 @@ export class CodexSource implements AttachedSource {
       reset: () => {
         sink.clear(MAIN_THREAD);
         this.rollout = new CodexRolloutNormalizer(MAIN_THREAD);
+        this.shells = new CodexShells(since);
       },
       caughtUp: () => this.caughtUp(),
     });
+    this.shells = new CodexShells(since);
     this.names = namesTailer(rolloutPath, sink);
     const index = sessionIndexFor(rolloutPath);
     if (index !== undefined) {
@@ -301,7 +306,12 @@ export class CodexSource implements AttachedSource {
     } else {
       return;
     }
-    this.sink.background([...this.running.values()]);
+    this.publishBackground();
+  }
+
+  /** What runs in the background: the commands left running, then the sub-agents at work. */
+  private publishBackground(): void {
+    this.sink.background([...this.shells.tasks, ...this.running.values()]);
   }
 
   private childStatus(threadId: string, status: "running" | "done" | "error"): void {
@@ -328,6 +338,7 @@ export class CodexSource implements AttachedSource {
 
   private line(obj: unknown, live: boolean): void {
     const { events, signals, strip, meta } = this.rollout.push(obj);
+    if (this.shells.push(obj) && !this.firstRead) this.publishBackground();
     for (const event of events) this.sink.chat(MAIN_THREAD, event, live);
     this.linkChildren();
     if (strip !== undefined) this.sink.strip(strip);
@@ -356,6 +367,7 @@ export class CodexSource implements AttachedSource {
     if (this.firstRead && turn?.kind === "turn_start" && turn.at >= since) {
       this.sink.signal({ kind: "turn_start" });
     }
+    if (this.firstRead) this.publishBackground();
     this.firstRead = false;
     this.replayedTurn = undefined;
   }
