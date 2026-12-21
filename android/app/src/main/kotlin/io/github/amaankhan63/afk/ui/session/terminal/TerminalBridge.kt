@@ -78,7 +78,10 @@ class TerminalBridge(
     private val attached: Boolean get() = frames?.isActive == true
 
     /** Claude Code's input box as the screen shows it; null without a screen, or another one. */
-    internal fun claudeInput(): ClaudeInput? = session.emulator?.claudeInput()
+    internal fun claudeInput(): ClaudeInput? = agentInput(InputBox.Claude)
+
+    /** An agent's input box, drawn as [box] says; null without a screen, or another one. */
+    internal fun agentInput(box: InputBox): ClaudeInput? = session.emulator?.agentInput(box)
 
     /**
      * Shows the terminal: subscribes, and through the repository subscribes again after every

@@ -2,6 +2,7 @@ package io.github.amaankhan63.afk.ui.session
 
 import android.os.SystemClock
 import io.github.amaankhan63.afk.ui.session.terminal.ClaudeInput
+import io.github.amaankhan63.afk.ui.session.terminal.InputBox
 import io.github.amaankhan63.afk.ui.session.terminal.TerminalBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -37,15 +38,15 @@ private const val PASTE_END = "\u001b[201~"
 private val NOT_PASTED = Regex("[\u001b\u0080-\u009f]")
 
 /**
- * Moves unsent text between Claude Code's input box and the Chat box when the tab changes, so
- * it is typed in one place only and is never sent twice.
+ * Moves unsent text between the agent's input box (Claude Code's or Codex's, as [box] says) and
+ * the Chat box when the tab changes, so it is typed in one place only and is never sent twice.
  *
  * [toChat] reads the input box off [bridge]'s screen, erases it on the laptop with Backspaces,
  * and once the screen shows it erased adds it to the Chat box, after what that holds. A long text
  * shows only its last rows: each read takes those, and the next one the rows before.
  * [toTerminal] pastes the Chat box into an empty input box, without Enter, and empties the Chat
- * box. Either does nothing unless [canType] (connected, a Claude session, no prompt waiting) and
- * the screen shows Claude's input box with the cursor after its text.
+ * box. Either does nothing unless [canType] (connected, an agent session, no prompt waiting) and
+ * the screen shows the agent's input box with the cursor after its text.
  */
 internal class TabCarry(
     private val bridge: TerminalBridge,
@@ -54,8 +55,11 @@ internal class TabCarry(
     private val type: (ByteArray) -> Unit,
     private val composer: () -> String,
     private val setComposer: (String) -> Unit,
-    private val now: () -> Long = SystemClock::uptimeMillis
+    private val now: () -> Long = SystemClock::uptimeMillis,
+    private val box: () -> InputBox = { InputBox.Claude }
 ) {
+    private fun read(): ClaudeInput? = bridge.agentInput(box())
+
     private var moving: Job? = null
 
     fun toChat() {
@@ -65,7 +69,7 @@ internal class TabCarry(
             delay((bridge.lastInputAt + CARRY_SETTLE_MS - now()).coerceIn(0, CARRY_SETTLE_MS))
             var moved = ""
             try {
-                var box = bridge.claudeInput()
+                var box = read()
                 var passes = 0
                 while (box is ClaudeInput.Typed && passes++ < MAX_PASSES && canType()) {
                     // Counted as moved from here on: once the Backspaces are out, a cancel must
@@ -91,7 +95,7 @@ internal class TabCarry(
         val text = composer()
         if (text.isBlank() || !canType()) return
         if (text.length > MAX_CARRIED_CHARS || text.lines().size > MAX_CARRIED_LINES) return
-        if (bridge.claudeInput() != ClaudeInput.Empty) return
+        if (read() != ClaudeInput.Empty) return
         val pasted = text.replace("\r\n", "\n").replace(NOT_PASTED, "")
         type((PASTE_START + pasted + PASTE_END).toByteArray(Charsets.UTF_8))
         setComposer("")
@@ -109,7 +113,7 @@ internal class TabCarry(
         while (waited < CARRY_ERASE_TIMEOUT_MS) {
             delay(CARRY_POLL_MS)
             waited += CARRY_POLL_MS
-            val read = bridge.claudeInput()
+            val read = read()
             if (read != seen) {
                 seen = read
                 steadyFor = 0
@@ -126,7 +130,7 @@ internal class TabCarry(
 }
 
 /** [moved] after [existing], a space between them unless [existing] ends in one. */
-private fun appended(existing: String, moved: String): String = when {
+internal fun appended(existing: String, moved: String): String = when {
     existing.isEmpty() -> moved
     existing.last().isWhitespace() -> existing + moved
     else -> "$existing $moved"

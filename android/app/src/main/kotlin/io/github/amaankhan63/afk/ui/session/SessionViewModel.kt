@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.amaankhan63.afk.data.connection.ConnectionState
 import io.github.amaankhan63.afk.data.connection.ERROR_DISCONNECTED
 import io.github.amaankhan63.afk.data.protocol.AfkError
+import io.github.amaankhan63.afk.data.protocol.ChatKind
 import io.github.amaankhan63.afk.data.protocol.Pending
 import io.github.amaankhan63.afk.data.protocol.Session
 import io.github.amaankhan63.afk.data.protocol.SessionKind
@@ -23,6 +24,7 @@ import io.github.amaankhan63.afk.service.ForegroundTracker
 import io.github.amaankhan63.afk.ui.navigation.Routes
 import io.github.amaankhan63.afk.ui.session.chat.ChatEvents
 import io.github.amaankhan63.afk.ui.session.terminal.ClaudeInput
+import io.github.amaankhan63.afk.ui.session.terminal.InputBox
 import io.github.amaankhan63.afk.ui.session.terminal.TerminalBridge
 import io.github.amaankhan63.afk.ui.session.terminal.TerminalKeys
 import java.time.Instant
@@ -139,7 +141,8 @@ class SessionViewModel internal constructor(
         canType = ::canCarry,
         type = { repo.ptyInput(sessionId, it) },
         composer = { composer.value },
-        setComposer = ::setComposer
+        setComposer = ::setComposer,
+        box = ::inputBox
     )
 
     // A resume under way: a second tap meanwhile would start a second session.
@@ -239,8 +242,9 @@ class SessionViewModel internal constructor(
 
     /**
      * Types [bytes] as they are, such as a key bar key's sequence. Esc on the Chat tab can stop a
-     * message Claude has not answered yet: Claude then puts it back in its input box, and from
-     * there it moves into the composer, as on a change of tab.
+     * message the agent has not answered yet, which then goes back into the composer. Claude puts
+     * it back in its input box, and from there it moves into the composer, as on a change of tab;
+     * Codex drops it, and its text comes from the Chat message Codex took back.
      */
     fun sendKeys(bytes: ByteArray) {
         repo.ptyInput(sessionId, bytes)
@@ -250,17 +254,42 @@ class SessionViewModel internal constructor(
 
     private var takingBack: Job? = null
 
-    /** Waits for the stopped message in Claude's input box, then carries it to the composer. */
+    /**
+     * Waits for the stopped message, in Claude's input box or, for Codex, among the messages it
+     * took back, then puts it in the composer.
+     */
     private fun takeBackStopped() {
         takingBack?.cancel()
+        if (current.value?.kind == SessionKind.codex) return takeBackFromChat()
         takingBack = viewModelScope.launch {
             var waited = 0L
             while (waited < STOPPED_TEXT_WAIT_MS) {
                 delay(CARRY_POLL_MS)
                 waited += CARRY_POLL_MS
                 if (tab.value != SessionTab.Chat) return@launch
-                if (bridge.claudeInput() is ClaudeInput.Typed) {
+                if (bridge.agentInput(inputBox()) is ClaudeInput.Typed) {
                     carry.toChat()
+                    return@launch
+                }
+            }
+        }
+    }
+
+    /** Waits for Codex to take back the message it was stopped on, then puts its text back. */
+    private fun takeBackFromChat() {
+        val before = chat.events.value.orEmpty().filter { it.dropped }.map { it.id }.toSet()
+        takingBack = viewModelScope.launch {
+            var waited = 0L
+            while (waited < STOPPED_TEXT_WAIT_MS) {
+                delay(CARRY_POLL_MS)
+                waited += CARRY_POLL_MS
+                if (tab.value != SessionTab.Chat) return@launch
+                val stopped = chat.events.value.orEmpty().lastOrNull {
+                    it.kind == ChatKind.user && it.dropped && it.id !in before
+                }
+                val text = stopped?.text?.takeIf { it.isNotBlank() }
+                if (text != null) {
+                    setComposer(appended(composer.value, text))
                     return@launch
                 }
             }
@@ -360,10 +389,14 @@ class SessionViewModel internal constructor(
     private fun canCarry(): Boolean {
         val session = current.value ?: return false
         return repo.connection.value is ConnectionState.Connected &&
-            session.kind == SessionKind.claude &&
+            session.kind != SessionKind.shell &&
             session.state != SessionState.ended &&
             session.pending == null
     }
+
+    /** How this session's agent draws its input box. */
+    private fun inputBox(): InputBox =
+        if (current.value?.kind == SessionKind.codex) InputBox.Codex else InputBox.Claude
 
     /** Whether the app is connected; when it is not, [errors] says so. */
     private fun connected(): Boolean {
