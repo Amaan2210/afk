@@ -25,6 +25,9 @@ const INJECTED_PREFIXES = [
   "<user_instructions>",
   "<turn_aborted>",
   "# AGENTS.md instructions for ",
+  "<recommended_plugins>",
+  "<skill>",
+  "<subagent_notification>",
 ];
 
 export interface RolloutMeta {

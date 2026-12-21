@@ -224,6 +224,17 @@ describe("CodexRolloutNormalizer real Codex shapes", () => {
     expect(n.push(msg("user", "# My own heading", 3)).events).toHaveLength(1);
   });
 
+  it("ignores the plugin, skill and sub-agent notes Codex injects as user lines", () => {
+    const n = new CodexRolloutNormalizer();
+    for (const note of [
+      "<recommended_plugins>\n- github</recommended_plugins>",
+      "<skill>\n<name>review</name></skill>",
+      '<subagent_notification>{"agent_path":"/root/planning","status":"completed"}</subagent_notification>',
+    ]) {
+      expect(n.push(msg("user", note)).events).toEqual([]);
+    }
+  });
+
   it("falls back to a line counter for ids when ordinal is absent", () => {
     const n = new CodexRolloutNormalizer();
     n.push({ timestamp: T, type: "event_msg", payload: { type: "task_started" } });
