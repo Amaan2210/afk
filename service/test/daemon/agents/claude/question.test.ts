@@ -1,7 +1,7 @@
 import { questionFromAskUserInput } from "../../../../src/daemon/agents/claude/question.js";
 
 describe("questionFromAskUserInput", () => {
-  it("maps the first question, stripping (Recommended) case-insensitively", () => {
+  it("maps the question, stripping (Recommended) case-insensitively", () => {
     expect(
       questionFromAskUserInput("t1", {
         questions: [
@@ -14,7 +14,6 @@ describe("questionFromAskUserInput", () => {
               { nolabel: 1 },
             ],
           },
-          { question: "ignored" },
         ],
       }),
     ).toEqual({
@@ -27,8 +26,28 @@ describe("questionFromAskUserInput", () => {
     });
   });
 
-  it.each([undefined, null, "x", {}, { questions: [] }, { questions: [{ question: 3 }] }])(
-    "returns undefined for malformed input %j",
-    (input) => expect(questionFromAskUserInput("t", input)).toBeUndefined(),
+  it("puts the questions after the first in more, each with its header", () => {
+    const pending = questionFromAskUserInput("t2", {
+      questions: [
+        { header: "Stack", question: "Which stack?", options: [{ label: "React" }] },
+        { header: "", question: "Mock link?", multiSelect: true, options: [] },
+      ],
+    });
+    expect(pending).toMatchObject({ header: "Stack", text: "Which stack?" });
+    expect(pending?.more).toEqual([
+      { text: "Mock link?", multiSelect: true, allowsText: true, options: [] },
+    ]);
+  });
+
+  it.each([
+    undefined,
+    null,
+    "x",
+    {},
+    { questions: [] },
+    { questions: [{ question: 3 }] },
+    { questions: [{ question: "ok" }, { nope: 1 }] },
+  ])("returns undefined for malformed input %j", (input) =>
+    expect(questionFromAskUserInput("t", input)).toBeUndefined(),
   );
 });

@@ -85,6 +85,15 @@ export const PendingAnswerSchema = z.object({
   choiceIndices: z.array(z.number().int()).optional(),
   text: z.string().optional(),
   decision: z.enum(["allow", "allow_always", "deny"]).optional(),
+  /** One answer per question, for a question with `more`: its first, then each of `more`. */
+  answers: z
+    .array(
+      z.object({
+        choiceIndices: z.array(z.number().int()).optional(),
+        text: z.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 /** The slash commands the session's agent offers, for suggestions; answered with `commands`. */

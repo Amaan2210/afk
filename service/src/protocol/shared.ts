@@ -20,26 +20,37 @@ export const ErrorCodeSchema = z.enum([
 ]);
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
 
+/** One question of a prompt: what is asked and how it can be answered. */
+export const QuestionItemSchema = z.object({
+  /** A short title for it, such as the tab Claude shows over several questions. */
+  header: z.string().optional(),
+  text: z.string(),
+  multiSelect: z.boolean(),
+  allowsText: z.boolean(),
+  options: z.array(
+    z.object({
+      label: z.string(),
+      description: z.string().optional(),
+      recommended: z.boolean().optional(),
+    }),
+  ),
+});
+export type QuestionItem = z.infer<typeof QuestionItemSchema>;
+
 export const PendingSchema = z.discriminatedUnion("kind", [
-  z.object({
+  QuestionItemSchema.extend({
     kind: z.literal("question"),
     id: z.string(),
-    text: z.string(),
-    multiSelect: z.boolean(),
-    allowsText: z.boolean(),
-    options: z.array(
-      z.object({
-        label: z.string(),
-        description: z.string().optional(),
-        recommended: z.boolean().optional(),
-      }),
-    ),
+    /** The questions after this first one, when the agent asks several at once. */
+    more: z.array(QuestionItemSchema).optional(),
   }),
   z.object({
     kind: z.literal("permission"),
     id: z.string(),
     tool: z.string(),
     summary: z.string(),
+    /** Why the agent asks, in its own words (Codex says why it needs more access). */
+    detail: z.string().optional(),
   }),
 ]);
 export type Pending = z.infer<typeof PendingSchema>;
