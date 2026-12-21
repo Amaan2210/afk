@@ -71,6 +71,7 @@ fun PendingCard(
                 } else {
                     Question(pending, onAnswer, onFocusComposer)
                 }
+
                 is Pending.Permission -> Permission(pending, onAnswer)
             }
         }
