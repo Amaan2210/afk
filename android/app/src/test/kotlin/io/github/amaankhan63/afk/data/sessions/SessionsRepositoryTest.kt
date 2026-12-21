@@ -2,6 +2,7 @@ package io.github.amaankhan63.afk.data.sessions
 
 import io.github.amaankhan63.afk.data.connection.ERROR_DISCONNECTED
 import io.github.amaankhan63.afk.data.protocol.AfkError
+import io.github.amaankhan63.afk.data.protocol.Base64Codec
 import io.github.amaankhan63.afk.data.protocol.ClientMessage
 import io.github.amaankhan63.afk.data.protocol.DaemonSettings
 import io.github.amaankhan63.afk.data.protocol.DaemonSettingsPatch
@@ -237,6 +238,24 @@ class SessionsRepositoryTest {
         advanceTimeBy(200)
         runCurrent()
         assertEquals(listOf(text, ClientMessage.PtyInput("s_1", "DQ==")), manager.sent)
+    }
+
+    /** Codex takes fast typing as a paste and drops its Enter; a bracketed paste it sends. */
+    @Test fun aLineTypedIntoCodexIsAPasteThenEnter() = runTest {
+        val repo = repo()
+        val codex = session("s_1", kind = SessionKind.codex)
+        manager.receive(ServerMessage.SessionsSnapshot(listOf(codex)))
+        runCurrent()
+
+        repo.typeLine("s_1", "ls")
+        runCurrent()
+        val paste = "\u001b[200~ls\u001b[201~".toByteArray()
+        val pasted = ClientMessage.PtyInput("s_1", Base64Codec.encode(paste))
+        assertEquals(listOf(pasted), manager.sent)
+
+        advanceTimeBy(60)
+        runCurrent()
+        assertEquals(listOf(pasted, ClientMessage.PtyInput("s_1", "DQ==")), manager.sent)
     }
 
     @Test fun ptyInputAndResizeAreSent() = runTest {

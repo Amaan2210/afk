@@ -125,9 +125,13 @@ class DefaultSessionsRepository(
 
     override fun typeLine(id: String, text: String) {
         if (text.isEmpty()) return ptyInput(id, ENTER)
-        ptyInput(id, text.toByteArray(Charsets.UTF_8))
+        // Codex takes fast typing as a paste and drops the Enter that follows it; text it is told
+        // is a paste, then Enter, it sends.
+        val codex = mutableSessions.value.firstOrNull { it.id == id }?.kind == SessionKind.codex
+        val typed = if (codex) PASTE_START + text + PASTE_END else text
+        ptyInput(id, typed.toByteArray(Charsets.UTF_8))
         scope.launch {
-            delay(ENTER_DELAY_MS)
+            delay(if (codex) PASTE_ENTER_DELAY_MS else ENTER_DELAY_MS)
             ptyInput(id, ENTER)
         }
     }
@@ -372,6 +376,11 @@ class DefaultSessionsRepository(
 
         /** The pause between a line's text and its Enter: long enough for the agent to redraw. */
         const val ENTER_DELAY_MS = 150L
+
+        /** After a bracketed paste, Codex needs only a short pause before the Enter. */
+        const val PASTE_ENTER_DELAY_MS = 50L
+        const val PASTE_START = "\u001b[200~"
+        const val PASTE_END = "\u001b[201~"
         val ENTER = "\r".toByteArray(Charsets.UTF_8)
     }
 }

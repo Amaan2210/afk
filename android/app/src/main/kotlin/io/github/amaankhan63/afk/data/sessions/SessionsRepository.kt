@@ -74,8 +74,8 @@ interface SessionsRepository {
 
     /**
      * Types [text] into session [id], then Enter a moment later, as a person would: an agent takes
-     * text and Enter that arrive together as pasted text, and does not send it. Dropped while
-     * disconnected.
+     * text and Enter that arrive together as pasted text, and does not send it. Into Codex, the
+     * text goes as a bracketed paste, which Codex sends on the Enter. Dropped while disconnected.
      */
     fun typeLine(id: String, text: String)
 
