@@ -3,7 +3,11 @@ import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { renderClaudeSettings } from "../../src/launch/claude-settings.js";
-import { buildClaudeLaunch, buildCodexLaunch } from "../../src/launch/launch-spec.js";
+import {
+  buildClaudeLaunch,
+  buildCodexLaunch,
+  codexPermissionHook,
+} from "../../src/launch/launch-spec.js";
 
 const dirs: string[] = [];
 function tmp(): string {
@@ -91,7 +95,17 @@ describe("buildCodexLaunch", () => {
     expect(spec.args[1]).toBe(
       `notify=["C:\\\\n\\\\node.exe","D:\\\\a b\\\\cli.js","hook","codex-notify"]`,
     );
-    expect(spec.args.slice(2)).toEqual(["-c", "tui.status_line=[]", "--yolo"]);
+    expect(spec.args.slice(2, 4)).toEqual([
+      "-c",
+      `hooks.PermissionRequest=[{hooks=[{type="command",command="& \\"C:\\\\n\\\\node.exe\\" \\"D:\\\\a b\\\\cli.js\\" hook codex-permission"}]}]`,
+    ]);
+    expect(spec.args.slice(4)).toEqual(["-c", "tui.status_line=[]", "--yolo"]);
+  });
+
+  it("the hook's command calls node with & (Codex runs it in PowerShell) and names no session", () => {
+    expect(
+      codexPermissionHook({ nodeExe: "C:\\Program Files\\node.exe", cliEntry: "C:\\a\\cli.js" }),
+    ).toBe('& "C:\\Program Files\\node.exe" "C:\\a\\cli.js" hook codex-permission');
   });
 
   it("escapes double quotes for TOML, writes no files and sets the session env", () => {
@@ -107,6 +121,8 @@ describe("buildCodexLaunch", () => {
     expect(spec.args).toEqual([
       "-c",
       `notify=["/opt/\\"n\\"/node","/a/cli.js","hook","codex-notify"]`,
+      "-c",
+      expect.stringMatching(/^hooks\.PermissionRequest=.*codex-permission"\}\]\}\]$/),
       "-c",
       "tui.status_line=[]",
     ]);

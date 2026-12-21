@@ -103,6 +103,7 @@ describe("ClaudeTranscriptNormalizer on the main fixture", () => {
     expect(q.pending).toEqual({
       kind: "question",
       id: "toolu_3",
+      header: "Auth",
       text: "Which auth approach should I use?",
       multiSelect: false,
       allowsText: true,

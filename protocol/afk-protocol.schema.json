@@ -364,6 +364,24 @@
                 "allow_always",
                 "deny"
               ]
+            },
+            "answers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "choiceIndices": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              }
             }
           },
           "required": [
@@ -808,11 +826,7 @@
                       {
                         "type": "object",
                         "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "question"
-                          },
-                          "id": {
+                          "header": {
                             "type": "string"
                           },
                           "text": {
@@ -844,15 +858,70 @@
                               ],
                               "additionalProperties": true
                             }
+                          },
+                          "kind": {
+                            "type": "string",
+                            "const": "question"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "more": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "header": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "multiSelect": {
+                                  "type": "boolean"
+                                },
+                                "allowsText": {
+                                  "type": "boolean"
+                                },
+                                "options": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "description": {
+                                        "type": "string"
+                                      },
+                                      "recommended": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "label"
+                                    ],
+                                    "additionalProperties": true
+                                  }
+                                }
+                              },
+                              "required": [
+                                "text",
+                                "multiSelect",
+                                "allowsText",
+                                "options"
+                              ],
+                              "additionalProperties": true
+                            }
                           }
                         },
                         "required": [
-                          "kind",
-                          "id",
                           "text",
                           "multiSelect",
                           "allowsText",
-                          "options"
+                          "options",
+                          "kind",
+                          "id"
                         ],
                         "additionalProperties": true
                       },
@@ -870,6 +939,9 @@
                             "type": "string"
                           },
                           "summary": {
+                            "type": "string"
+                          },
+                          "detail": {
                             "type": "string"
                           }
                         },
@@ -1004,11 +1076,7 @@
                     {
                       "type": "object",
                       "properties": {
-                        "kind": {
-                          "type": "string",
-                          "const": "question"
-                        },
-                        "id": {
+                        "header": {
                           "type": "string"
                         },
                         "text": {
@@ -1040,15 +1108,70 @@
                             ],
                             "additionalProperties": true
                           }
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "question"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "more": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "header": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "multiSelect": {
+                                "type": "boolean"
+                              },
+                              "allowsText": {
+                                "type": "boolean"
+                              },
+                              "options": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    },
+                                    "recommended": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ],
+                                  "additionalProperties": true
+                                }
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "multiSelect",
+                              "allowsText",
+                              "options"
+                            ],
+                            "additionalProperties": true
+                          }
                         }
                       },
                       "required": [
-                        "kind",
-                        "id",
                         "text",
                         "multiSelect",
                         "allowsText",
-                        "options"
+                        "options",
+                        "kind",
+                        "id"
                       ],
                       "additionalProperties": true
                     },
@@ -1066,6 +1189,9 @@
                           "type": "string"
                         },
                         "summary": {
+                          "type": "string"
+                        },
+                        "detail": {
                           "type": "string"
                         }
                       },
@@ -1427,11 +1553,7 @@
                       {
                         "type": "object",
                         "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "question"
-                          },
-                          "id": {
+                          "header": {
                             "type": "string"
                           },
                           "text": {
@@ -1463,15 +1585,70 @@
                               ],
                               "additionalProperties": true
                             }
+                          },
+                          "kind": {
+                            "type": "string",
+                            "const": "question"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "more": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "header": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "multiSelect": {
+                                  "type": "boolean"
+                                },
+                                "allowsText": {
+                                  "type": "boolean"
+                                },
+                                "options": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "description": {
+                                        "type": "string"
+                                      },
+                                      "recommended": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "label"
+                                    ],
+                                    "additionalProperties": true
+                                  }
+                                }
+                              },
+                              "required": [
+                                "text",
+                                "multiSelect",
+                                "allowsText",
+                                "options"
+                              ],
+                              "additionalProperties": true
+                            }
                           }
                         },
                         "required": [
-                          "kind",
-                          "id",
                           "text",
                           "multiSelect",
                           "allowsText",
-                          "options"
+                          "options",
+                          "kind",
+                          "id"
                         ],
                         "additionalProperties": true
                       },
@@ -1489,6 +1666,9 @@
                             "type": "string"
                           },
                           "summary": {
+                            "type": "string"
+                          },
+                          "detail": {
                             "type": "string"
                           }
                         },
@@ -1656,11 +1836,7 @@
                     {
                       "type": "object",
                       "properties": {
-                        "kind": {
-                          "type": "string",
-                          "const": "question"
-                        },
-                        "id": {
+                        "header": {
                           "type": "string"
                         },
                         "text": {
@@ -1692,15 +1868,70 @@
                             ],
                             "additionalProperties": true
                           }
+                        },
+                        "kind": {
+                          "type": "string",
+                          "const": "question"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "more": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "header": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "multiSelect": {
+                                "type": "boolean"
+                              },
+                              "allowsText": {
+                                "type": "boolean"
+                              },
+                              "options": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    },
+                                    "recommended": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ],
+                                  "additionalProperties": true
+                                }
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "multiSelect",
+                              "allowsText",
+                              "options"
+                            ],
+                            "additionalProperties": true
+                          }
                         }
                       },
                       "required": [
-                        "kind",
-                        "id",
                         "text",
                         "multiSelect",
                         "allowsText",
-                        "options"
+                        "options",
+                        "kind",
+                        "id"
                       ],
                       "additionalProperties": true
                     },
@@ -1718,6 +1949,9 @@
                           "type": "string"
                         },
                         "summary": {
+                          "type": "string"
+                        },
+                        "detail": {
                           "type": "string"
                         }
                       },
@@ -1889,11 +2123,7 @@
                       {
                         "type": "object",
                         "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "question"
-                          },
-                          "id": {
+                          "header": {
                             "type": "string"
                           },
                           "text": {
@@ -1925,15 +2155,70 @@
                               ],
                               "additionalProperties": true
                             }
+                          },
+                          "kind": {
+                            "type": "string",
+                            "const": "question"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "more": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "header": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "multiSelect": {
+                                  "type": "boolean"
+                                },
+                                "allowsText": {
+                                  "type": "boolean"
+                                },
+                                "options": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "description": {
+                                        "type": "string"
+                                      },
+                                      "recommended": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "label"
+                                    ],
+                                    "additionalProperties": true
+                                  }
+                                }
+                              },
+                              "required": [
+                                "text",
+                                "multiSelect",
+                                "allowsText",
+                                "options"
+                              ],
+                              "additionalProperties": true
+                            }
                           }
                         },
                         "required": [
-                          "kind",
-                          "id",
                           "text",
                           "multiSelect",
                           "allowsText",
-                          "options"
+                          "options",
+                          "kind",
+                          "id"
                         ],
                         "additionalProperties": true
                       },
@@ -1951,6 +2236,9 @@
                             "type": "string"
                           },
                           "summary": {
+                            "type": "string"
+                          },
+                          "detail": {
                             "type": "string"
                           }
                         },
@@ -2119,11 +2407,7 @@
                 {
                   "type": "object",
                   "properties": {
-                    "kind": {
-                      "type": "string",
-                      "const": "question"
-                    },
-                    "id": {
+                    "header": {
                       "type": "string"
                     },
                     "text": {
@@ -2155,15 +2439,70 @@
                         ],
                         "additionalProperties": true
                       }
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "question"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "more": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "header": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "multiSelect": {
+                            "type": "boolean"
+                          },
+                          "allowsText": {
+                            "type": "boolean"
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "description": {
+                                  "type": "string"
+                                },
+                                "recommended": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "label"
+                              ],
+                              "additionalProperties": true
+                            }
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "multiSelect",
+                          "allowsText",
+                          "options"
+                        ],
+                        "additionalProperties": true
+                      }
                     }
                   },
                   "required": [
-                    "kind",
-                    "id",
                     "text",
                     "multiSelect",
                     "allowsText",
-                    "options"
+                    "options",
+                    "kind",
+                    "id"
                   ],
                   "additionalProperties": true
                 },
@@ -2181,6 +2520,9 @@
                       "type": "string"
                     },
                     "summary": {
+                      "type": "string"
+                    },
+                    "detail": {
                       "type": "string"
                     }
                   },
@@ -2406,11 +2748,7 @@
             {
               "type": "object",
               "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "question"
-                },
-                "id": {
+                "header": {
                   "type": "string"
                 },
                 "text": {
@@ -2442,15 +2780,70 @@
                     ],
                     "additionalProperties": true
                   }
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "question"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "more": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "header": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "multiSelect": {
+                        "type": "boolean"
+                      },
+                      "allowsText": {
+                        "type": "boolean"
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "recommended": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "label"
+                          ],
+                          "additionalProperties": true
+                        }
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "multiSelect",
+                      "allowsText",
+                      "options"
+                    ],
+                    "additionalProperties": true
+                  }
                 }
               },
               "required": [
-                "kind",
-                "id",
                 "text",
                 "multiSelect",
                 "allowsText",
-                "options"
+                "options",
+                "kind",
+                "id"
               ],
               "additionalProperties": true
             },
@@ -2468,6 +2861,9 @@
                   "type": "string"
                 },
                 "summary": {
+                  "type": "string"
+                },
+                "detail": {
                   "type": "string"
                 }
               },
@@ -2621,11 +3017,7 @@
             {
               "type": "object",
               "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "question"
-                },
-                "id": {
+                "header": {
                   "type": "string"
                 },
                 "text": {
@@ -2657,15 +3049,70 @@
                     ],
                     "additionalProperties": true
                   }
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "question"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "more": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "header": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "multiSelect": {
+                        "type": "boolean"
+                      },
+                      "allowsText": {
+                        "type": "boolean"
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "recommended": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "label"
+                          ],
+                          "additionalProperties": true
+                        }
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "multiSelect",
+                      "allowsText",
+                      "options"
+                    ],
+                    "additionalProperties": true
+                  }
                 }
               },
               "required": [
-                "kind",
-                "id",
                 "text",
                 "multiSelect",
                 "allowsText",
-                "options"
+                "options",
+                "kind",
+                "id"
               ],
               "additionalProperties": true
             },
@@ -2683,6 +3130,9 @@
                   "type": "string"
                 },
                 "summary": {
+                  "type": "string"
+                },
+                "detail": {
                   "type": "string"
                 }
               },

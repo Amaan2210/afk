@@ -89,11 +89,16 @@ export const ptyHandlers: Pick<HandlerMap, PtyType> = {
    * during the pause, the rest would land in whatever it shows now.
    */
   async "pending.answer"(conn, msg, ctx) {
-    const { sessionId, pendingId, choiceIndices, text, decision } = msg;
+    const { sessionId, pendingId, choiceIndices, text, decision, answers } = msg;
     const { session } = liveSessionOf(ctx, sessionId);
     const pending = session.pending;
     if (pending?.id !== pendingId) throw notFound(`no pending ${pendingId} on ${sessionId}`);
-    const chunks = chunksForAnswer(session.kind, pending, { choiceIndices, text, decision });
+    const chunks = chunksForAnswer(session.kind, pending, {
+      choiceIndices,
+      text,
+      decision,
+      answers,
+    });
     if (!ctx.answered.claim(sessionId, pendingId)) {
       throw badRequest(`pending ${pendingId} was already answered`);
     }

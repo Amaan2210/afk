@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelStore
 import io.github.amaankhan63.afk.data.connection.ConnectionState
 import io.github.amaankhan63.afk.data.connection.ERROR_DISCONNECTED
 import io.github.amaankhan63.afk.data.protocol.AfkError
+import io.github.amaankhan63.afk.data.protocol.ClientMessage
 import io.github.amaankhan63.afk.data.protocol.ModelInfo
 import io.github.amaankhan63.afk.data.protocol.Pending
 import io.github.amaankhan63.afk.data.protocol.SessionKind
@@ -166,6 +167,56 @@ class SessionViewModelTest {
         )
         assertEquals(emptyList<Pair<String, ByteArray>>(), repo.ptyInputs)
         assertEquals("", vm.ui.value.composer)
+    }
+
+    /** Questions asked together: Pets picks an option, Name takes typed text. */
+    private fun several() = question().copy(
+        allowsText = false,
+        header = "Pets",
+        more = listOf(Pending.QuestionItem("Name", "What name?", false, true, emptyList()))
+    )
+
+    /** The composer types the answer to the question shown, and the card moves on. */
+    @Test fun sendLineAnswersTheQuestionShownOfSeveral() = runTest {
+        repo.connection.value = ConnectionState.Connected(HELLO)
+        val q = several()
+        repo.sessions.value = listOf(waiting(q))
+        collecting(vm.ui)
+        assertEquals("Answer the questions above", vm.ui.value.composerPlaceholder)
+        vm.onComposer("Rex")
+        assertFalse(vm.sendLine()) // Pets takes no typed answer
+
+        vm.steps.answer(q, StepAnswer(choices = listOf(1)), advance = true)
+        assertEquals("Your answer to \"Name\"…", vm.ui.value.composerPlaceholder)
+        assertTrue(vm.sendLine())
+        assertEquals("", vm.ui.value.composer)
+        assertEquals(2, vm.steps.of(q).step)
+        assertEquals(emptyList<FakeSessionsRepository.Answer>(), repo.answers)
+
+        assertTrue(vm.submitSteps(q))
+        val sent = listOf(
+            ClientMessage.AnswerItem(choiceIndices = listOf(1)),
+            ClientMessage.AnswerItem(text = "Rex")
+        )
+        assertEquals(
+            listOf(FakeSessionsRepository.Answer("s_1", "q_1", null, null, null, sent)),
+            repo.answers
+        )
+        assertTrue(vm.steps.of(q).sent)
+    }
+
+    @Test fun severalQuestionsAreNotSentUntilEachHasAnAnswer() = runTest {
+        repo.connection.value = ConnectionState.Connected(HELLO)
+        val q = several()
+        repo.sessions.value = listOf(waiting(q))
+        vm.steps.answer(q, StepAnswer(choices = listOf(0)), advance = true)
+        assertFalse(vm.submitSteps(q))
+        assertEquals(emptyList<FakeSessionsRepository.Answer>(), repo.answers)
+    }
+
+    @Test fun cancelQuestionsPressesEsc() = runTest {
+        vm.cancelQuestions()
+        assertArrayEquals(byteArrayOf(0x1b), repo.lastInput)
     }
 
     @Test fun sendLineTypesWhenNothingIsPending() = runTest {

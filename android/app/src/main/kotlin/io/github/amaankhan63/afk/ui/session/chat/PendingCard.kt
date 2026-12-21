@@ -42,6 +42,9 @@ private val SUMMARY_MAX_HEIGHT = 180.dp
  * offers "Other…", which goes to the composer through [onFocusComposer], whose text then answers
  * it; there is none without a composer. A permission is allowed once, always, or denied.
  *
+ * Several questions asked together are answered step by step through [steps], then sent as one;
+ * without it (a screen that keeps no answers) only the first is shown.
+ *
  * The card stays answerable after the prompt has moved on elsewhere: the daemon refuses such an
  * answer, and the screen says so.
  */
@@ -50,7 +53,8 @@ fun PendingCard(
     pending: Pending,
     onAnswer: (pendingId: String, choices: List<Int>?, text: String?, decision: String?) -> Boolean,
     onFocusComposer: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    steps: StepsCard? = null
 ) {
     val amber = LocalAfkPalette.current.amber
     Surface(
@@ -62,7 +66,12 @@ fun PendingCard(
     ) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             when (pending) {
-                is Pending.Question -> Question(pending, onAnswer, onFocusComposer)
+                is Pending.Question -> if (pending.several && steps != null) {
+                    SeveralQuestions(pending, steps)
+                } else {
+                    Question(pending, onAnswer, onFocusComposer)
+                }
+
                 is Pending.Permission -> Permission(pending, onAnswer)
             }
         }
@@ -87,6 +96,9 @@ private fun Permission(
             fontFamily = FontFamily.Monospace,
             style = type.bodySmall
         )
+    }
+    permission.detail?.takeIf { it.isNotBlank() }?.let {
+        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = type.bodySmall)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button({ decide(ALLOW) }, Modifier.weight(1f)) { Text("Allow") }

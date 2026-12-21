@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.ui.session.chat.ChatTab
+import io.github.amaankhan63.afk.ui.session.chat.StepsCard
 import io.github.amaankhan63.afk.ui.session.chat.activityLine
 import io.github.amaankhan63.afk.ui.session.terminal.TerminalTab
 import io.github.amaankhan63.afk.ui.settings.AppSettingsViewModel
@@ -258,7 +259,15 @@ fun SessionScreen(
                             activity = activityLine(session, events),
                             hasOlder = hasOlder,
                             loadingOlder = loadingOlder,
-                            onLoadOlder = viewModel.chat::loadOlder
+                            onLoadOlder = viewModel.chat::loadOlder,
+                            steps = StepsCard(
+                                state = state.steps,
+                                go = viewModel.steps::go,
+                                answer = viewModel.steps::answer,
+                                submit = viewModel::submitSteps,
+                                cancel = viewModel::cancelQuestions,
+                                focusComposer = { composerFocus.requestFocus() }
+                            )
                         )
                         BackgroundPill(
                             tasks = session?.background.orEmpty(),

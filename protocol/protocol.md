@@ -80,16 +80,27 @@ type BackgroundTask = {
   startedAt: string;
 };
 
+interface QuestionItem {
+  header?: string; // a short title, such as the tab Claude shows over several questions
+  text: string;
+  multiSelect: boolean;
+  allowsText: boolean;
+  options: { label: string; description?: string; recommended?: boolean }[];
+}
+
 type Pending =
-  | {
+  | (QuestionItem & {
       kind: "question";
       id: string;
-      text: string;
-      multiSelect: boolean;
-      allowsText: boolean;
-      options: { label: string; description?: string; recommended?: boolean }[];
-    }
-  | { kind: "permission"; id: string; tool: string; summary: string };
+      more?: QuestionItem[]; // the questions after this first one, when several are asked at once
+    })
+  | {
+      kind: "permission";
+      id: string;
+      tool: string;
+      summary: string;
+      detail?: string; // why the agent asks, in its own words (Codex)
+    };
 
 interface ChatEvent {
   id: string; // stable per transcript line
@@ -171,7 +182,7 @@ interface DaemonSettings {
 | `chat.subscribe`                     | `id`, `sessionId`, `threadId?` (default `"main"`), `limit?` (1 to 1000: the snapshot holds only the latest `limit` events) | `ack`, then `chat.snapshot`, then `chat.event` stream                                                                                                                                           |
 | `chat.unsubscribe`                   | `sessionId`, `threadId?`                                                                                                   | —                                                                                                                                                                                               |
 | `chat.older`                         | `id`, `sessionId`, `threadId?`, `before` (a position), `limit` (1 to 1000)                                                 | `chat.page`: the `limit` events before position `before`                                                                                                                                        |
-| `pending.answer`                     | `id`, `sessionId`, `pendingId`, `choiceIndices?: number[]`, `text?`, `decision?: "allow"\|"allow_always"\|"deny"`          | `ack`                                                                                                                                                                                           |
+| `pending.answer`                     | `id`, `sessionId`, `pendingId`, `choiceIndices?: number[]`, `text?`, `decision?: "allow"\|"allow_always"\|"deny"`, `answers?: { choiceIndices?, text? }[]` | `ack`                                                                                                                                                                                           |
 | `commands.list`                      | `id`, `sessionId`                                                                                                          | `commands`                                                                                                                                                                                      |
 | `upload.begin`                       | `id`, `sessionId`, `name`, `size` (bytes, at most 50 MB)                                                                   | `upload.ready`                                                                                                                                                                                  |
 | `upload.chunk`                       | `id`, `uploadId`, `offset`, `data` (base64, at most 512 KiB of file)                                                       | `upload.received`                                                                                                                                                                               |
@@ -192,7 +203,7 @@ Uploads send a file from the phone to the session's `uploads` folder, inside its
 
 Session names (`session.create` `name`, `session.rename` `name`) are trimmed and capped at 64 characters; a name with a control character is a `bad_request`. A blank name on `session.create` means the folder's name; on `session.rename` it is a `bad_request`. Names are unique among live sessions, so the name a session ends up with can differ from the one asked for: one another live session holds gets the first free `-2`, `-3`, … suffix. The `ack` of `session.create` and `session.rename` does not carry the name; the final one arrives in the `session.updated` for that session (sent before the `ack`).
 
-`pending.answer` semantics: the daemon translates the answer into the keystrokes the agent's prompt expects, then clears `pending` when the agent confirms (hook or transcript) or after the next output. `text` without `choiceIndices` means a free-text answer typed into the composer. Some answers are typed in several chunks with a short pause between them; if the session's `pending` changes (or clears) during a pause, the daemon types nothing more and replies `pending_changed`: part of the answer may have reached the prompt, so the client should show the session's current state rather than retry.
+`pending.answer` semantics: the daemon translates the answer into the keystrokes the agent's prompt expects, then clears `pending` when the agent confirms (hook or transcript) or after the next output. `text` without `choiceIndices` means a free-text answer typed into the composer. A question with `more` takes `answers` instead, one per question (the first, then each of `more`), all typed in one go. Some answers are typed in several chunks with a short pause between them; if the session's `pending` changes (or clears) during a pause, the daemon types nothing more and replies `pending_changed`: part of the answer may have reached the prompt, so the client should show the session's current state rather than retry.
 
 ## Daemon → client
 

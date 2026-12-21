@@ -4,20 +4,29 @@ import com.termux.terminal.TerminalEmulator
 import com.termux.terminal.TextStyle
 import com.termux.terminal.WcWidth
 
-/** Claude Code's prompt mark, which starts its input box's first row. */
-private const val PROMPT_MARK = '❯'
+/**
+ * How an agent draws its input box: [mark] starts its first row, and a row leaves
+ * [unusedColumns] of the screen's width unused (the indent and a margin on the right).
+ */
+internal enum class InputBox(val mark: Char, val unusedColumns: Int) {
+    /** Claude Code 2.1: `❯ `, and two columns on the right. */
+    Claude('❯', 4),
+
+    /** Codex 0.179: `› `, and one column on the right. */
+    Codex('›', 3)
+}
 
 /** Where the text starts on every row of the box: after the mark and a space, or two spaces. */
 private const val INDENT = 2
 
-/** The columns a row of the box leaves unused: the indent, and two on the right. */
-private const val UNUSED_COLUMNS = 4
-
 /** The line Claude Code draws above and below its input box. */
 private const val RULE = '─'
 
-/** What Claude Code shows in place of a paste or an image: moved, what it stands for is lost. */
-private val STAND_INS = listOf("[Pasted text #", "[Image #")
+/**
+ * What an agent shows in place of a paste or an image: moved, what it stands for is lost. Claude
+ * shows `[Pasted text #1]`, Codex `[Pasted Content 1200 chars]`.
+ */
+private val STAND_INS = listOf("[Pasted text #", "[Pasted Content ", "[Image #", "[Image ")
 
 /** A row's last word at least this long that reaches the edge was cut in two, not wrapped. */
 private const val LONG_WORD = 15
@@ -25,7 +34,7 @@ private const val LONG_WORD = 15
 /** How far up from the cursor the box's first row is looked for. */
 private const val MAX_BOX_ROWS = 60
 
-/** What Claude Code's input box holds, read off the screen. */
+/** What an agent's input box holds, read off the screen. */
 internal sealed interface ClaudeInput {
     /** Nothing typed: the box is blank, or shows Claude's dimmed hint. */
     data object Empty : ClaudeInput
@@ -38,18 +47,21 @@ internal sealed interface ClaudeInput {
 }
 
 /**
- * Claude Code's input box as this screen shows it, from Claude Code 2.1's layout: a rule, rows
- * whose first starts with `❯ ` and the others with two spaces, the terminal's cursor in the last
- * of them, and a rule. Null when the screen does not show the box that way, when the cursor is not
+ * An agent's input box as this screen shows it, drawn as [box] says: a rule, rows whose first
+ * starts with the mark and a space and the others with two spaces, the terminal's cursor in the
+ * last of them, and a rule. Claude Code 2.1 and Codex 0.179 both draw it this way. Null when the screen does not show the box that way, when the cursor is not
  * after the text (Backspace erases before it), or when the box holds a paste or an image Claude
  * shows in short.
  *
  * Only the rows on the screen are read. A long text shows only its last rows, which then start
  * with `❯ ` too: erasing them shows the rows before.
  */
-internal fun TerminalEmulator.claudeInput(): ClaudeInput? {
+internal fun TerminalEmulator.claudeInput(): ClaudeInput? = agentInput(InputBox.Claude)
+
+/** See [claudeInput]; [style] is how the agent draws its box. */
+internal fun TerminalEmulator.agentInput(style: InputBox): ClaudeInput? {
     if (!isCursorEnabled) return null
-    val box = BoxRows(this)
+    val box = BoxRows(this, style.mark)
     val last = cursorRow
     val col = cursorCol
     var first = last
@@ -71,7 +83,7 @@ internal fun TerminalEmulator.claudeInput(): ClaudeInput? {
     val text = StringBuilder(rows.first())
     var unsure = 0
     for (i in 1 until rows.size) {
-        when (rowBreak(rows[i - 1], rows[i], mColumns - UNUSED_COLUMNS)) {
+        when (rowBreak(rows[i - 1], rows[i], mColumns - style.unusedColumns)) {
             RowBreak.Wrap -> text.append(' ')
             RowBreak.NewLine -> text.append('\n')
             RowBreak.Cut -> unsure++
@@ -86,8 +98,8 @@ internal fun TerminalEmulator.claudeInput(): ClaudeInput? {
 private enum class RowBreak { Wrap, NewLine, Cut }
 
 /**
- * What ends row [above], followed by [below], in a box [width] columns wide. Claude wraps at
- * spaces and drops the space it wraps at; a word wider than the row it cuts.
+ * What ends row [above], followed by [below], in a box [width] columns wide. Claude and Codex wrap
+ * at spaces and drop the space they wrap at; a word wider than the row they cut.
  */
 private fun rowBreak(above: String, below: String, width: Int): RowBreak {
     val used = columns(above)
@@ -109,8 +121,8 @@ private fun columns(text: String): Int {
     return width
 }
 
-/** The screen's rows as text, for [claudeInput]. */
-private class BoxRows(private val emulator: TerminalEmulator) {
+/** The screen's rows as text, for [agentInput]; [mark] starts the box's first row. */
+private class BoxRows(private val emulator: TerminalEmulator, private val mark: Char) {
     private val screen = emulator.screen
     private val cols = emulator.mColumns
     private val rows = emulator.mRows
@@ -130,7 +142,7 @@ private class BoxRows(private val emulator: TerminalEmulator) {
 
     fun isPromptRow(row: Int): Boolean {
         val text = text(row)
-        return text.firstOrNull() == PROMPT_MARK && (text.length == 1 || text[1] == ' ')
+        return text.firstOrNull() == mark && (text.length == 1 || text[1] == ' ')
     }
 
     fun isRule(row: Int): Boolean {

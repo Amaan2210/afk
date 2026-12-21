@@ -740,6 +740,65 @@ describe("ChatHub and the conversation's own name", () => {
     await vi.waitFor(() => expect(session().name).toBe("Debug R21"));
   });
 
+  describe("Codex's names, from its session_index.jsonl", () => {
+    const THREAD = "01a297a7-a9d2-73e2-b82f-5f3fb311aa7f";
+    let index: string;
+    let codexRollout: string;
+    const named = (id: string, threadName: string) => ({
+      id,
+      thread_name: threadName,
+      updated_at: LINE_AT,
+    });
+
+    beforeEach(() => {
+      const day = join(dir, "codex-home", "sessions", "2026", "12", "21");
+      mkdirSync(day, { recursive: true });
+      codexRollout = join(day, `rollout-2026-12-21T13-41-17-${THREAD}.jsonl`);
+      index = join(dir, "codex-home", "session_index.jsonl");
+      write(codexRollout, ROLLOUT);
+    });
+
+    it("takes the latest name of this conversation, then each rename", async () => {
+      const codex = await newSession("codex");
+      write(index, [named(THREAD, "Improve strip accuracy"), named("other", "Not this one")]);
+      append(index, named(THREAD, "Strip accuracy"));
+      hub.attachCodex(codex, codexRollout);
+      await vi.waitFor(() => expect(session(codex).name).toBe("Strip accuracy"));
+
+      append(index, named("other", "Still not this one"), named(THREAD, "Forvia strips"));
+      await vi.waitFor(() => expect(session(codex).name).toBe("Forvia strips"));
+    });
+
+    it("waits for a list Codex has not written yet", async () => {
+      const codex = await newSession("codex");
+      hub.attachCodex(codex, codexRollout);
+      await vi.waitFor(() => expect(hub.history(codex, "main")).toHaveLength(3));
+      write(index, [named(THREAD, "Named later")]);
+      await vi.waitFor(() => expect(session(codex).name).toBe("Named later"));
+    });
+
+    it("keeps a name the user gave the session", async () => {
+      const codex = await newSession("codex");
+      registry.rename(codex, "mine");
+      write(index, [named(THREAD, "Codex's")]);
+      hub.attachCodex(codex, codexRollout);
+      await vi.waitFor(() => expect(hub.history(codex, "main")).toHaveLength(3));
+      await pause(POLL_MS * 3);
+      expect(session(codex).name).toBe("mine");
+    });
+
+    it("reads no list for a rollout outside a Codex home", async () => {
+      const codex = await newSession("codex");
+      const before = session(codex).name;
+      write(join(dir, "session_index.jsonl"), [named(THREAD, "Wrong home")]);
+      write(rollout, ROLLOUT);
+      hub.attachCodex(codex, rollout);
+      await vi.waitFor(() => expect(hub.history(codex, "main")).toHaveLength(3));
+      await pause(POLL_MS * 3);
+      expect(session(codex).name).toBe(before);
+    });
+  });
+
   it("keeps a name the user gave the session", async () => {
     registry.rename(sid, "mine");
     write(transcript, [...MAIN, title("Claude's")]);
@@ -860,6 +919,120 @@ describe("ChatHub attachments", () => {
     expect(strips).toEqual([]);
     expect(hub.threads("no-such-session")).toEqual([]);
     expect(hub.history(sid, "no-such-thread")).toEqual([]);
+  });
+});
+
+describe("ChatHub and Codex sub-agents", () => {
+  const PARENT = "01a08b9c-35d8-7032-9a1d-219af226667b";
+  const CHILD = "01a08bd2-b618-73e2-81f6-ae7d74af2c4f";
+  let day: string;
+  let parentRollout: string;
+
+  const meta = (id: string, source: unknown = "cli") => ({
+    timestamp: LINE_AT,
+    type: "session_meta",
+    payload: { id, cwd: dir, source },
+  });
+  const spawned = (callId: string, output: string) => [
+    {
+      timestamp: LINE_AT,
+      type: "response_item",
+      payload: {
+        type: "function_call",
+        name: "spawn_agent",
+        arguments: '{"task_name":"planning","message":"gAAA"}',
+        call_id: callId,
+      },
+    },
+    {
+      timestamp: LINE_AT,
+      type: "response_item",
+      payload: { type: "function_call_output", call_id: callId, output },
+    },
+  ];
+  const childMeta = (agentPath: string) =>
+    meta(CHILD, {
+      subagent: {
+        thread_spawn: {
+          parent_thread_id: PARENT,
+          depth: 1,
+          agent_path: agentPath,
+          agent_nickname: "Halley",
+        },
+      },
+    });
+  const childLine = (text: string) => ({
+    timestamp: LINE_AT,
+    type: "response_item",
+    payload: { type: "message", role: "assistant", content: [{ type: "output_text", text }] },
+  });
+
+  beforeEach(() => {
+    day = join(dir, "codex-home", "sessions", "2026", "10", "31");
+    mkdirSync(day, { recursive: true });
+    parentRollout = join(day, `rollout-2026-10-31T10-00-00-${PARENT}.jsonl`);
+  });
+
+  it("shows a spawned sub-agent's rollout as its thread, linked from the row that spawned it", async () => {
+    const codex = await newSession("codex");
+    write(parentRollout, [meta(PARENT), ...spawned("call_s", '{"task_name":"/root/planning"}')]);
+    hub.attachCodex(codex, parentRollout);
+    await vi.waitFor(() => expect(mainEvent("call_s", codex)?.kind).toBe("subagent"));
+
+    const child = join(day, `rollout-2026-10-31T10-00-05-${CHILD}.jsonl`);
+    write(child, [
+      childMeta("/root/planning"),
+      codexEventAt(AFTER_START, { type: "task_started" }),
+    ]);
+    await vi.waitFor(() =>
+      expect(mainEvent("call_s", codex)?.subagent).toMatchObject({
+        threadId: CHILD,
+        name: "Halley (planning)",
+        status: "running",
+      }),
+    );
+    expect(hub.threads(codex)).toContain(CHILD);
+    await vi.waitFor(() =>
+      expect(session(codex).background?.map((t) => t.label)).toEqual(["Halley"]),
+    );
+
+    append(child, childLine("Plan ready."), codexEventAt(AFTER_START, { type: "task_complete" }));
+    await vi.waitFor(() => expect(mainEvent("call_s", codex)?.subagent?.status).toBe("done"));
+    expect(hub.history(codex, CHILD).map((e) => e.text)).toContain("Plan ready.");
+    await vi.waitFor(() => expect(session(codex).background).toBeUndefined());
+  });
+
+  it("links a sub-agent found before the spawn's output was read", async () => {
+    const codex = await newSession("codex");
+    const child = join(day, `rollout-2026-10-31T10-00-05-${CHILD}.jsonl`);
+    write(child, [childMeta("/root/planning")]);
+    const [call, output] = spawned("call_s", '{"task_name":"/root/planning"}');
+    write(parentRollout, [meta(PARENT), call]);
+    hub.attachCodex(codex, parentRollout);
+    await vi.waitFor(() => expect(hub.threads(codex)).toContain(CHILD));
+    expect(mainEvent("call_s", codex)?.subagent?.threadId).toBe("call_s");
+    append(parentRollout, output);
+    await vi.waitFor(() => expect(mainEvent("call_s", codex)?.subagent?.threadId).toBe(CHILD));
+  });
+
+  it("leaves other threads' sub-agents alone", async () => {
+    const codex = await newSession("codex");
+    write(parentRollout, [meta(PARENT), ...spawned("call_s", '{"task_name":"/root/planning"}')]);
+    const other = join(
+      day,
+      `rollout-2026-10-31T10-00-05-01a08bd3-043a-7f63-b5b3-76cabe2800fb.jsonl`,
+    );
+    write(other, [
+      meta("01a08bd3-043a-7f63-b5b3-76cabe2800fb", {
+        subagent: {
+          thread_spawn: { parent_thread_id: "someone-else", agent_path: "/root/planning" },
+        },
+      }),
+    ]);
+    hub.attachCodex(codex, parentRollout);
+    await vi.waitFor(() => expect(mainEvent("call_s", codex)).toBeDefined());
+    await pause(POLL_MS * 10);
+    expect(hub.threads(codex)).toEqual(["main"]);
   });
 });
 

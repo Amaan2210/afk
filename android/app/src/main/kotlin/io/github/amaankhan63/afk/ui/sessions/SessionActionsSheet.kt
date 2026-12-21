@@ -141,8 +141,9 @@ internal const val ALL_DONE_LABEL = "Notify only when all done"
 /** What that switch says under its name. */
 internal const val ALL_DONE_NOTE = "Not when a shell or agent ends. Questions still notify."
 
-/** Whether a session offers [ALL_DONE_LABEL]: only Claude's background work is known. */
-internal fun Session.offersAllDone() = kind == SessionKind.claude && state != SessionState.ended
+/** Whether a session offers [ALL_DONE_LABEL]: only an agent's background work is known. */
+internal fun Session.offersAllDone() =
+    (kind == SessionKind.claude || kind == SessionKind.codex) && state != SessionState.ended
 
 /** What the action that hides a session from the phone's list, or shows it again, is called. */
 internal fun hideLabel(hidden: Boolean) = if (hidden) "Show on phone" else "Hide from phone"

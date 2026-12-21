@@ -52,7 +52,8 @@ fun ChatEventRow(
     onOpenThread: (String) -> Unit,
     onAnswer: (pendingId: String, choices: List<Int>?, text: String?, decision: String?) -> Boolean,
     onFocusComposer: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    steps: StepsCard? = null
 ) {
     val tool = event.tool
     val subagent = event.subagent
@@ -74,7 +75,7 @@ fun ChatEventRow(
             SubagentCard(subagent, onClick = { onOpenThread(subagent.threadId) }, modifier)
 
         (kind == ChatKind.question || kind == ChatKind.permission) && pending != null ->
-            PendingCard(pending, onAnswer, onFocusComposer, modifier)
+            PendingCard(pending, onAnswer, onFocusComposer, modifier, steps)
 
         kind == ChatKind.turn -> if (event.turn?.phase == TURN_START) {
             val line = MaterialTheme.colorScheme.outline

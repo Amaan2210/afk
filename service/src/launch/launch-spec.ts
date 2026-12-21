@@ -50,15 +50,36 @@ export async function buildClaudeLaunch(c: LaunchContext): Promise<LaunchSpec> {
 }
 
 /**
- * Codex gets the turn-complete relay through a `-c notify=[...]` config override, and an empty
- * status line: its three lines of model and usage crowd a phone's screen. Codex cannot tell when a
- * phone watches, so the laptop's window goes without them too.
+ * The PermissionRequest hook's command. Codex runs a hook command through PowerShell, where a line
+ * that starts with a quoted path is a string, not a command: `&` calls it. Codex trusts a hook by
+ * a hash of this text, so it must not change from session to session (no session id in it; the
+ * hook finds the session through AFK_SESSION_ID, which it inherits).
+ */
+export function codexPermissionHook(c: Pick<LaunchContext, "nodeExe" | "cliEntry">): string {
+  return `& "${c.nodeExe}" "${c.cliEntry}" hook codex-permission`;
+}
+
+/**
+ * Codex gets the turn-complete relay through a `-c notify=[...]` config override, its approval
+ * prompts through a PermissionRequest hook, and an empty status line: its three lines of model and
+ * usage crowd a phone's screen. Codex cannot tell when a phone watches, so the laptop's window goes
+ * without them too. Codex asks once ("Hooks need review") before it runs the hook; trusted, it is
+ * kept in the user's Codex config.
  */
 export function buildCodexLaunch(c: LaunchContext): LaunchSpec {
   const notify = [c.nodeExe, c.cliEntry, "hook", "codex-notify"].map(tomlString).join(",");
+  const permission = `[{hooks=[{type="command",command=${tomlString(codexPermissionHook(c))}}]}]`;
   return {
     exe: c.realBinary,
-    args: ["-c", `notify=[${notify}]`, "-c", "tui.status_line=[]", ...c.userArgs],
+    args: [
+      "-c",
+      `notify=[${notify}]`,
+      "-c",
+      `hooks.PermissionRequest=${permission}`,
+      "-c",
+      "tui.status_line=[]",
+      ...c.userArgs,
+    ],
     env: sessionEnv(c),
     filesWritten: [],
   };

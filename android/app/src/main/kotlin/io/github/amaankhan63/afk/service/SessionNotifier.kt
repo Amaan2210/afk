@@ -87,10 +87,11 @@ class SessionNotifier(
 
     /**
      * The first options as buttons, plus Reply when the question takes a typed answer. A
-     * multi-select question gets none: one tap cannot pick several options.
+     * multi-select question gets none: one tap cannot pick several options. Nor do several
+     * questions asked together: they are answered as one, on the card.
      */
     private fun questionActions(sessionId: String, q: Pending.Question) = when {
-        q.multiSelect -> emptyList()
+        q.multiSelect || q.several -> emptyList()
         q.allowsText -> choices(sessionId, q, MAX_ACTIONS - 1) + reply(sessionId, q.id)
         else -> choices(sessionId, q, MAX_ACTIONS)
     }

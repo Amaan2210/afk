@@ -51,6 +51,10 @@ enum class BackgroundKind { shell, agent }
 @Serializable
 @JsonClassDiscriminator("kind")
 sealed interface Pending {
+    /**
+     * A question, with the questions asked with it in [more]: all are answered together, in one
+     * `pending.answer` with `answers`. [header] is a short name for it, such as "Auth".
+     */
     @Serializable
     @SerialName("question")
     data class Question(
@@ -58,8 +62,28 @@ sealed interface Pending {
         val text: String,
         val multiSelect: Boolean,
         val allowsText: Boolean,
+        val options: List<Option>,
+        val header: String? = null,
+        val more: List<QuestionItem>? = null
+    ) : Pending {
+        /** This question and the ones asked with it, in order. */
+        val items: List<QuestionItem>
+            get() = listOf(QuestionItem(header, text, multiSelect, allowsText, options)) +
+                more.orEmpty()
+
+        /** Whether it comes with other questions, answered as one. */
+        val several: Boolean get() = !more.isNullOrEmpty()
+    }
+
+    /** One of the questions a [Question] asks. */
+    @Serializable
+    data class QuestionItem(
+        val header: String? = null,
+        val text: String,
+        val multiSelect: Boolean,
+        val allowsText: Boolean,
         val options: List<Option>
-    ) : Pending
+    )
 
     @Serializable
     data class Option(
@@ -70,7 +94,13 @@ sealed interface Pending {
 
     @Serializable
     @SerialName("permission")
-    data class Permission(val id: String, val tool: String, val summary: String) : Pending
+    data class Permission(
+        val id: String,
+        val tool: String,
+        val summary: String,
+        /** Why the agent asks, in its words: Codex says what its command is for. */
+        val detail: String? = null
+    ) : Pending
 }
 
 @Serializable

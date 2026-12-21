@@ -214,6 +214,27 @@ describe("CodexRolloutNormalizer real Codex shapes", () => {
     expect(n.push(msg("user", "real prompt", 3)).events).toHaveLength(1);
   });
 
+  it("ignores the turn_aborted note and the AGENTS.md text Codex injects as user lines", () => {
+    const n = new CodexRolloutNormalizer();
+    const aborted = "<turn_aborted>\nThe user interrupted the previous turn on purpose.";
+    expect(n.push(msg("user", aborted)).events).toEqual([]);
+    expect(n.push(msg("user", "# AGENTS.md instructions for D:\\p\n\nBe brief.")).events).toEqual(
+      [],
+    );
+    expect(n.push(msg("user", "# My own heading", 3)).events).toHaveLength(1);
+  });
+
+  it("ignores the plugin, skill and sub-agent notes Codex injects as user lines", () => {
+    const n = new CodexRolloutNormalizer();
+    for (const note of [
+      "<recommended_plugins>\n- github</recommended_plugins>",
+      "<skill>\n<name>review</name></skill>",
+      '<subagent_notification>{"agent_path":"/root/planning","status":"completed"}</subagent_notification>',
+    ]) {
+      expect(n.push(msg("user", note)).events).toEqual([]);
+    }
+  });
+
   it("falls back to a line counter for ids when ordinal is absent", () => {
     const n = new CodexRolloutNormalizer();
     n.push({ timestamp: T, type: "event_msg", payload: { type: "task_started" } });
@@ -420,5 +441,171 @@ describe("CodexRolloutNormalizer tools", () => {
     );
     n.push(item({ type: "function_call_output", call_id: "f", output: "done" }));
     expect(start.events[0].tool?.status).toBe("running");
+  });
+});
+
+describe("CodexRolloutNormalizer rollbacks", () => {
+  const event = (payload: object) => ({ timestamp: T, type: "event_msg", payload });
+  const started = event({ type: "task_started", turn_id: "t" });
+  const call = (id: string, ordinal: number) =>
+    item({ type: "function_call", name: "shell", arguments: "{}", call_id: id }, ordinal);
+
+  it("drops every event of the turns Codex rolls back, in their latest form", () => {
+    const n = new CodexRolloutNormalizer();
+    n.push(started);
+    n.push(msg("user", "first", 1));
+    n.push(msg("assistant", "kept", 2));
+    n.push(started);
+    n.push(msg("user", "stopped", 3));
+    n.push(call("c1", 4));
+    n.push(item({ type: "function_call_output", call_id: "c1", output: "done" }, 5));
+    n.push(event({ type: "turn_aborted", turn_id: "t" }));
+    const out = n.push(event({ type: "thread_rolled_back", num_turns: 1 }));
+    expect(out.events).toEqual([
+      expect.objectContaining({ id: "ord-3", text: "stopped", dropped: true }),
+      expect.objectContaining({
+        id: "c1",
+        dropped: true,
+        tool: expect.objectContaining({ status: "ok" }),
+      }),
+    ]);
+    // An earlier turn goes with a later rollback.
+    const more = n.push(event({ type: "thread_rolled_back", num_turns: 2 }));
+    expect(more.events.map((e) => [e.id, e.dropped])).toEqual([
+      ["ord-1", true],
+      ["ord-2", true],
+    ]);
+  });
+
+  it("ignores a rollback with nothing to roll back or no count", () => {
+    const n = new CodexRolloutNormalizer();
+    expect(n.push(event({ type: "thread_rolled_back", num_turns: 1 })).events).toEqual([]);
+    n.push(started);
+    n.push(msg("user", "hi", 1));
+    expect(n.push(event({ type: "thread_rolled_back" })).events).toEqual([]);
+  });
+});
+
+describe("CodexRolloutNormalizer questions", () => {
+  const ARGS = JSON.stringify({
+    questions: [
+      { title: "Pick a fruit", options: ["Apple (Recommended)", "Pear"] },
+      { title: "Pick a drink", options: ["Tea", "Coffee"] },
+    ],
+  });
+  const ask = (name = "request_user_input_async") =>
+    item({ type: "function_call", name, arguments: ARGS, call_id: "call_q" }, 5);
+  const reply = (index: number, answer: string, callId = "call_q") =>
+    msg(
+      "user",
+      `<send_user_message_question_reply>\n${JSON.stringify([
+        {
+          answer,
+          question: "x",
+          questionItemId: JSON.stringify(["request_user_input_async", callId, index]),
+        },
+      ])}\n</send_user_message_question_reply>`,
+      6 + index,
+    );
+
+  it("an async question opens a card with every question, and asks for an answer", () => {
+    const n = new CodexRolloutNormalizer();
+    const out = n.push(ask());
+    const pending = {
+      kind: "question",
+      id: "call_q",
+      text: "Pick a fruit",
+      multiSelect: false,
+      allowsText: true,
+      options: [{ label: "Apple", recommended: true }, { label: "Pear" }],
+      more: [
+        {
+          text: "Pick a drink",
+          multiSelect: false,
+          allowsText: true,
+          options: [{ label: "Tea" }, { label: "Coffee" }],
+        },
+      ],
+    };
+    expect(out.events).toEqual([
+      expect.objectContaining({ id: "call_q", kind: "question", text: "Pick a fruit", pending }),
+    ]);
+    expect(out.signals).toEqual([{ kind: "pending", pending }]);
+    expect(n.pendingQuestion).toEqual(pending);
+    // The async tool's own output comes at once and answers nothing.
+    expect(
+      n.push(item({ type: "function_call_output", call_id: "call_q", output: "queued" })).events,
+    ).toEqual([]);
+    expect(n.pendingQuestion).toBeDefined();
+  });
+
+  it("each answer is a hidden user message; the last one closes the card", () => {
+    const n = new CodexRolloutNormalizer();
+    n.push(ask());
+    const first = n.push(reply(0, "Pear"));
+    expect(first.events).toEqual([]);
+    expect(first.signals).toEqual([]);
+    expect(n.push(reply(0, "x", "other_call")).events).toEqual([]);
+    const last = n.push(reply(1, "Tea"));
+    expect(last.signals).toEqual([{ kind: "pending_cleared", pendingId: "call_q" }]);
+    expect(last.events).toHaveLength(1);
+    expect(last.events[0]?.pending).toBeUndefined();
+    expect(last.events[0]?.text).toBe(
+      "Pick a fruit\n\n**Answer:** Pick a fruit: Pear; Pick a drink: Tea",
+    );
+    expect(n.pendingQuestion).toBeUndefined();
+  });
+
+  it("Plan mode's question takes its answers from the call's output", () => {
+    const n = new CodexRolloutNormalizer();
+    n.push(
+      item(
+        {
+          type: "function_call",
+          name: "request_user_input",
+          arguments: JSON.stringify({
+            questions: [
+              {
+                header: "Fruit",
+                id: "f",
+                question: "Pick a fruit",
+                options: [{ label: "Pear", description: "green" }],
+              },
+            ],
+          }),
+          call_id: "call_p",
+        },
+        5,
+      ),
+    );
+    expect(n.pendingQuestion).toMatchObject({
+      header: "Fruit",
+      options: [{ label: "Pear", description: "green" }],
+    });
+    const out = n.push(item({ type: "function_call_output", call_id: "call_p", output: "Pear" }));
+    expect(out.signals).toEqual([{ kind: "pending_cleared", pendingId: "call_p" }]);
+    expect(out.events[0]?.text).toBe("Pick a fruit\n\n**Answer:** Pear");
+  });
+
+  it("a call with arguments it cannot read stays a tool row", () => {
+    const n = new CodexRolloutNormalizer();
+    const out = n.push(
+      item({ type: "function_call", name: "request_user_input", arguments: "{", call_id: "c" }),
+    );
+    expect(out.events[0]?.kind).toBe("tool");
+    expect(out.signals).toEqual([]);
+  });
+
+  it("a rolled-back question stops waiting", () => {
+    const n = new CodexRolloutNormalizer();
+    n.push({ timestamp: T, type: "event_msg", payload: { type: "task_started" } });
+    n.push(ask());
+    const out = n.push({
+      timestamp: T,
+      type: "event_msg",
+      payload: { type: "thread_rolled_back", num_turns: 1 },
+    });
+    expect(out.signals).toEqual([{ kind: "pending_cleared", pendingId: "call_q" }]);
+    expect(n.pendingQuestion).toBeUndefined();
   });
 });
