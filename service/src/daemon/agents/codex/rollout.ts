@@ -1,7 +1,14 @@
-import type { ChatEvent, Strip } from "../../../protocol/index.js";
+import type { ChatEvent, Pending, Strip } from "../../../protocol/index.js";
 import { isRecord } from "../../../util/is-record.js";
 import type { AgentSignal } from "../../sessions/state.js";
 import { truncate } from "../summarize.js";
+import {
+  ASYNC_QUESTION_TOOL,
+  codexQuestionFrom,
+  QUESTION_TOOLS,
+  questionRepliesOf,
+  type QuestionReply,
+} from "./question.js";
 import { describeArgs, failed, isNumber, joinText, outputText } from "./rollout-parts.js";
 
 /** Longest tool input or result carried in a chat event. */
@@ -32,6 +39,14 @@ export interface RolloutResult {
 }
 
 type Record_ = Record<string, unknown>;
+type QuestionPending = Extract<Pending, { kind: "question" }>;
+
+/** A question call still waiting for answers: its event, and each question's answer so far. */
+interface OpenQuestion {
+  event: ChatEvent & { pending: QuestionPending };
+  async: boolean;
+  answers: (string | undefined)[];
+}
 
 /**
  * Turns the lines of one Codex rollout file into chat events, signals, a status strip and session
@@ -45,6 +60,7 @@ export class CodexRolloutNormalizer {
   private readonly open = new Map<string, ChatEvent>();
   /** The events of each turn so far, by id, latest form; a rollback takes turns off the end. */
   private readonly turns: Map<string, ChatEvent>[] = [];
+  private question: OpenQuestion | undefined;
   private lines = 0;
   private lastAt: string | undefined;
   private lastText: string | undefined;
@@ -52,6 +68,11 @@ export class CodexRolloutNormalizer {
   private contextSize: number | undefined;
 
   constructor(private readonly threadId: string = "main") {}
+
+  /** The question of a Codex question call that is not answered yet. */
+  get pendingQuestion(): Pending | undefined {
+    return this.question?.event.pending;
+  }
 
   /** Text of the latest assistant message. */
   get lastAssistantText(): string | undefined {
@@ -144,12 +165,79 @@ export class CodexRolloutNormalizer {
     }
   }
 
+  /** A question call opens a question card and asks the session for an answer. */
+  private questionStart(
+    name: unknown,
+    args: unknown,
+    id: unknown,
+    at: string,
+    out: RolloutResult,
+  ): boolean {
+    if (typeof name !== "string" || !QUESTION_TOOLS.has(name) || typeof id !== "string") {
+      return false;
+    }
+    const pending = codexQuestionFrom(id, args);
+    if (pending === undefined) return false;
+    if (this.question !== undefined) this.questionDone(undefined, out);
+    const event = this.event(id, at, "question", {
+      text: pending.text,
+      pending,
+    }) as OpenQuestion["event"];
+    this.question = {
+      event,
+      async: name === ASYNC_QUESTION_TOOL,
+      answers: new Array<string | undefined>(1 + (pending.more?.length ?? 0)).fill(undefined),
+    };
+    out.events.push(event);
+    out.signals.push({ kind: "pending", pending });
+    return true;
+  }
+
+  /** Answers to the open question; the last one closes it. */
+  private questionReplies(replies: QuestionReply[], out: RolloutResult): void {
+    const open = this.question;
+    if (open === undefined) return;
+    for (const r of replies) {
+      if (r.callId === open.event.id && r.index >= 0 && r.index < open.answers.length) {
+        open.answers[r.index] = r.answer;
+      }
+    }
+    if (open.answers.every((a) => a !== undefined)) this.questionDone(undefined, out);
+  }
+
+  /**
+   * Closes the open question: its card shows the answers ([output] for a call that returned them)
+   * and the session stops waiting.
+   */
+  private questionDone(output: string | undefined, out: RolloutResult): void {
+    const open = this.question;
+    if (open === undefined) return;
+    this.question = undefined;
+    const { pending, ...done } = open.event;
+    const texts = [pending, ...(pending.more ?? [])].map((item) => item.text);
+    const given = open.answers.flatMap((a, i) => (a === undefined ? [] : [[texts[i], a] as const]));
+    const answer =
+      output ??
+      (given.length === 1 && texts.length === 1
+        ? given[0]?.[1]
+        : given.map(([q, a]) => `${q}: ${a}`).join("; "));
+    if (answer !== undefined && answer !== "") {
+      done.text = `${done.text ?? ""}\n\n**Answer:** ${answer}`;
+    }
+    out.events.push(done);
+    out.signals.push({ kind: "pending_cleared", pendingId: pending.id });
+  }
+
   /** The dropped form of every event of the last [count] turns, which are forgotten. */
   private rollBack(count: number, out: RolloutResult): void {
     const gone = this.turns.splice(Math.max(0, this.turns.length - count));
     for (const turn of gone) {
       for (const event of turn.values()) {
         this.open.delete(event.id);
+        if (this.question?.event.id === event.id) {
+          this.question = undefined;
+          out.signals.push({ kind: "pending_cleared", pendingId: event.id });
+        }
         out.events.push({ ...event, dropped: true });
       }
     }
@@ -188,7 +276,9 @@ export class CodexRolloutNormalizer {
         this.message(payload, ordinal, at, out);
         break;
       case "function_call":
-        this.toolStart(payload.name, payload.arguments, payload.call_id, at, out);
+        if (!this.questionStart(payload.name, payload.arguments, payload.call_id, at, out)) {
+          this.toolStart(payload.name, payload.arguments, payload.call_id, at, out);
+        }
         break;
       case "custom_tool_call":
         this.toolStart(payload.name, payload.input, payload.call_id, at, out);
@@ -207,6 +297,8 @@ export class CodexRolloutNormalizer {
     const text = joinText(payload.content);
     if (text === undefined) return;
     if (payload.role === "user") {
+      const replies = questionRepliesOf(text);
+      if (replies !== undefined) return this.questionReplies(replies, out);
       const head = text.trimStart();
       if (INJECTED_PREFIXES.some((prefix) => head.startsWith(prefix))) return;
     } else {
@@ -239,6 +331,11 @@ export class CodexRolloutNormalizer {
 
   private toolOutput(id: unknown, output: unknown, at: string, out: RolloutResult): void {
     if (typeof id !== "string") return;
+    if (this.question?.event.id === id) {
+      // The async tool returns at once; its answers come later, as user messages.
+      if (!this.question.async) this.questionDone(outputText(output), out);
+      return;
+    }
     const prev =
       this.open.get(id) ??
       this.event(id, at, "tool", { tool: { name: UNKNOWN_TOOL, summary: "", status: "running" } });

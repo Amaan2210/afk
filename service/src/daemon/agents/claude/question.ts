@@ -30,6 +30,7 @@ export function questionFromAskUserInput(
 function itemFrom(question: unknown): QuestionItem | undefined {
   if (!isRecord(question) || typeof question.question !== "string") return undefined;
   const options = Array.isArray(question.options) ? question.options.filter(isRecord) : [];
+
   return {
     ...(typeof question.header === "string" &&
       question.header !== "" && { header: question.header }),
@@ -40,9 +41,13 @@ function itemFrom(question: unknown): QuestionItem | undefined {
   };
 }
 
-/** An option with "(Recommended)" moved from its label to the `recommended` flag. */
-function optionFrom(option: Record<string, unknown>): QuestionOption[] {
-  if (typeof option.label !== "string") return [];
+/**
+ * An option with "(Recommended)" moved from its label to the `recommended` flag. A plain string
+ * is an option with that label (Codex lists options so).
+ */
+export function optionFrom(option: unknown): QuestionOption[] {
+  if (typeof option === "string") return optionFrom({ label: option });
+  if (!isRecord(option) || typeof option.label !== "string") return [];
   const recommended = RECOMMENDED.test(option.label);
   return [
     {
