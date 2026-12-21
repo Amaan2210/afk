@@ -2,7 +2,7 @@ import { CLAUDE_HOOK_EVENTS } from "../launch/claude-settings.js";
 import { mapClaudeHook } from "./agents/claude/hooks.js";
 import { mapStatusline } from "./agents/claude/statusline.js";
 import { findRolloutFile } from "./agents/codex/locate.js";
-import { mapCodexNotify } from "./agents/codex/notify.js";
+import { mapCodexNotify, mapCodexPermission } from "./agents/codex/notify.js";
 import { truncate } from "./agents/summarize.js";
 import type { CodexLocator } from "./http-codex-locate.js";
 import type { HttpDeps } from "./http.js";
@@ -62,6 +62,11 @@ export const claudeHook: RouteHandler = (ctx) => {
     if (transcriptPath !== undefined) ctx.deps.hub.attachClaude(ctx.sessionId, transcriptPath);
   }
   applySignals(ctx, signals);
+};
+
+/** Codex's approval prompt opened: the session waits on it. */
+export const codexPermission: RouteHandler = (ctx) => {
+  applySignals(ctx, mapCodexPermission(ctx.body));
 };
 
 export const codexNotify: RouteHandler = async (ctx) => {

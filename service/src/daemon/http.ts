@@ -8,6 +8,7 @@ import {
   agentStart,
   claudeHook,
   codexNotify,
+  codexPermission,
   hookDropped,
   HttpError,
   statusline,
@@ -61,6 +62,12 @@ const ROUTES: Route[] = [
     handler: claudeHook,
   },
   { method: "POST", pattern: /^\/hooks\/codex$/, session: "header", handler: codexNotify },
+  {
+    method: "POST",
+    pattern: /^\/hooks\/codex\/permission$/,
+    session: "header",
+    handler: codexPermission,
+  },
   { method: "POST", pattern: /^\/hooks\/dropped$/, session: "header", handler: hookDropped },
   { method: "POST", pattern: /^\/statusline$/, session: "header", handler: statusline },
   {

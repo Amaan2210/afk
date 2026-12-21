@@ -39,8 +39,14 @@ async function relay(event: string, sessionId: string, io: HookIo): Promise<void
   const [route, body] =
     parsed === undefined
       ? ["/hooks/dropped", { event, reason: cut === undefined ? NOT_JSON : `${cut}, ${NOT_JSON}` }]
-      : [event === "codex-notify" ? "/hooks/codex" : `/hooks/claude/${event}`, parsed];
+      : [routeOf(event), parsed];
   await io.post(portFromEnv(io.env), route, body, { "X-AFK-Session": sessionId }, POST_TIMEOUT_MS);
+}
+
+function routeOf(event: string): string {
+  if (event === "codex-notify") return "/hooks/codex";
+  if (event === "codex-permission") return "/hooks/codex/permission";
+  return `/hooks/claude/${event}`;
 }
 
 /**
