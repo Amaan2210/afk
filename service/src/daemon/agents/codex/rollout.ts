@@ -7,8 +7,16 @@ import { describeArgs, failed, isNumber, joinText, outputText } from "./rollout-
 /** Longest tool input or result carried in a chat event. */
 const MAX_TOOL_TEXT = 4000;
 const UNKNOWN_TOOL = "unknown";
-/** Codex injects these as user-role messages; they are not something the user typed. */
-const INJECTED_PREFIXES = ["<environment_context>", "<user_instructions>"];
+/**
+ * Codex injects these as user-role messages; they are not something the user typed. A
+ * `<turn_aborted>` note follows each turn the user stopped.
+ */
+const INJECTED_PREFIXES = [
+  "<environment_context>",
+  "<user_instructions>",
+  "<turn_aborted>",
+  "# AGENTS.md instructions for ",
+];
 
 export interface RolloutMeta {
   threadId?: string;
@@ -35,6 +43,8 @@ type Record_ = Record<string, unknown>;
 export class CodexRolloutNormalizer {
   /** Latest event of each tool call still waiting for its output. */
   private readonly open = new Map<string, ChatEvent>();
+  /** The events of each turn so far, by id, latest form; a rollback takes turns off the end. */
+  private readonly turns: Map<string, ChatEvent>[] = [];
   private lines = 0;
   private lastAt: string | undefined;
   private lastText: string | undefined;
@@ -74,6 +84,8 @@ export class CodexRolloutNormalizer {
       default:
         break;
     }
+    const turn = this.turns.at(-1);
+    for (const event of out.events) if (event.dropped !== true) turn?.set(event.id, event);
     return out;
   }
 
@@ -101,12 +113,18 @@ export class CodexRolloutNormalizer {
   private eventMsg(payload: Record_, at: string, out: RolloutResult): void {
     switch (payload.type) {
       case "task_started":
+        this.turns.push(new Map());
         this.rememberContextSize(payload.model_context_window);
         out.signals.push({ kind: "turn_start" });
         break;
       // The user interrupted the turn (Ctrl+C or Esc): no task_complete follows.
       case "turn_aborted":
         out.signals.push({ kind: "turn_abort" });
+        break;
+      // Esc before a reply, or going back to edit an earlier message: Codex forgets the last
+      // turns, and puts the stopped message back in its input box.
+      case "thread_rolled_back":
+        if (isNumber(payload.num_turns)) this.rollBack(payload.num_turns, out);
         break;
       case "task_complete": {
         const last = payload.last_agent_message;
@@ -123,6 +141,17 @@ export class CodexRolloutNormalizer {
       }
       default:
         break;
+    }
+  }
+
+  /** The dropped form of every event of the last [count] turns, which are forgotten. */
+  private rollBack(count: number, out: RolloutResult): void {
+    const gone = this.turns.splice(Math.max(0, this.turns.length - count));
+    for (const turn of gone) {
+      for (const event of turn.values()) {
+        this.open.delete(event.id);
+        out.events.push({ ...event, dropped: true });
+      }
     }
   }
 

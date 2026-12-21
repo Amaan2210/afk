@@ -214,6 +214,16 @@ describe("CodexRolloutNormalizer real Codex shapes", () => {
     expect(n.push(msg("user", "real prompt", 3)).events).toHaveLength(1);
   });
 
+  it("ignores the turn_aborted note and the AGENTS.md text Codex injects as user lines", () => {
+    const n = new CodexRolloutNormalizer();
+    const aborted = "<turn_aborted>\nThe user interrupted the previous turn on purpose.";
+    expect(n.push(msg("user", aborted)).events).toEqual([]);
+    expect(n.push(msg("user", "# AGENTS.md instructions for D:\\p\n\nBe brief.")).events).toEqual(
+      [],
+    );
+    expect(n.push(msg("user", "# My own heading", 3)).events).toHaveLength(1);
+  });
+
   it("falls back to a line counter for ids when ordinal is absent", () => {
     const n = new CodexRolloutNormalizer();
     n.push({ timestamp: T, type: "event_msg", payload: { type: "task_started" } });
@@ -420,5 +430,47 @@ describe("CodexRolloutNormalizer tools", () => {
     );
     n.push(item({ type: "function_call_output", call_id: "f", output: "done" }));
     expect(start.events[0].tool?.status).toBe("running");
+  });
+});
+
+describe("CodexRolloutNormalizer rollbacks", () => {
+  const event = (payload: object) => ({ timestamp: T, type: "event_msg", payload });
+  const started = event({ type: "task_started", turn_id: "t" });
+  const call = (id: string, ordinal: number) =>
+    item({ type: "function_call", name: "shell", arguments: "{}", call_id: id }, ordinal);
+
+  it("drops every event of the turns Codex rolls back, in their latest form", () => {
+    const n = new CodexRolloutNormalizer();
+    n.push(started);
+    n.push(msg("user", "first", 1));
+    n.push(msg("assistant", "kept", 2));
+    n.push(started);
+    n.push(msg("user", "stopped", 3));
+    n.push(call("c1", 4));
+    n.push(item({ type: "function_call_output", call_id: "c1", output: "done" }, 5));
+    n.push(event({ type: "turn_aborted", turn_id: "t" }));
+    const out = n.push(event({ type: "thread_rolled_back", num_turns: 1 }));
+    expect(out.events).toEqual([
+      expect.objectContaining({ id: "ord-3", text: "stopped", dropped: true }),
+      expect.objectContaining({
+        id: "c1",
+        dropped: true,
+        tool: expect.objectContaining({ status: "ok" }),
+      }),
+    ]);
+    // An earlier turn goes with a later rollback.
+    const more = n.push(event({ type: "thread_rolled_back", num_turns: 2 }));
+    expect(more.events.map((e) => [e.id, e.dropped])).toEqual([
+      ["ord-1", true],
+      ["ord-2", true],
+    ]);
+  });
+
+  it("ignores a rollback with nothing to roll back or no count", () => {
+    const n = new CodexRolloutNormalizer();
+    expect(n.push(event({ type: "thread_rolled_back", num_turns: 1 })).events).toEqual([]);
+    n.push(started);
+    n.push(msg("user", "hi", 1));
+    expect(n.push(event({ type: "thread_rolled_back" })).events).toEqual([]);
   });
 });
