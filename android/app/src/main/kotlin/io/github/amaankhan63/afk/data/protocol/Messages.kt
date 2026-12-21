@@ -214,7 +214,10 @@ sealed interface ClientMessage {
     @SerialName("chat.unsubscribe")
     data class ChatUnsubscribe(val sessionId: String, val threadId: String? = null) : ClientMessage
 
-    /** [decision] is `allow`, `allow_always` or `deny`. */
+    /**
+     * [decision] is `allow`, `allow_always` or `deny`. A question asked with others is answered
+     * through [answers], one per question, in order.
+     */
     @Serializable
     @SerialName("pending.answer")
     data class PendingAnswer(
@@ -223,8 +226,13 @@ sealed interface ClientMessage {
         val pendingId: String,
         val choiceIndices: List<Int>? = null,
         val text: String? = null,
-        val decision: String? = null
+        val decision: String? = null,
+        val answers: List<AnswerItem>? = null
     ) : ClientMessage
+
+    /** The answer to one of several questions: options picked, or typed [text]. */
+    @Serializable
+    data class AnswerItem(val choiceIndices: List<Int>? = null, val text: String? = null)
 
     @Serializable
     @SerialName("commands.list")

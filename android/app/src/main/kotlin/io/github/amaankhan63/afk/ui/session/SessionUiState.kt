@@ -24,7 +24,9 @@ data class SessionUiState(
     val tab: SessionTab = SessionTab.Terminal,
     val composer: String = "",
     val connection: ConnectionState,
-    val workingSince: Instant? = null
+    val workingSince: Instant? = null,
+    /** The answers so far to several questions asked together. */
+    val steps: StepsState? = null
 ) {
     /** The strip's chips that have a value, as text; none, which hides the strip, in a shell. */
     val shownChips: List<String> =
@@ -40,6 +42,10 @@ data class SessionUiState(
      * and elsewhere it types.
      */
     val composerPlaceholder: String = when {
+        session?.severalQuestions() != null -> session.severalQuestions()
+            ?.let { stepPlaceholder(it, steps) }
+            .orEmpty()
+
         session?.textQuestion() != null -> "Your answer…"
 
         session?.pending != null -> answerPromptHint(tab)
@@ -67,7 +73,26 @@ internal fun answerPromptHint(tab: SessionTab): String =
 
 /** The session's pending question when the composer's text answers it, else null. */
 internal fun Session.textQuestion(): Pending.Question? =
-    (pending as? Pending.Question)?.takeIf { it.takesText }
+    (pending as? Pending.Question)?.takeIf { it.takesText && !it.several }
+
+/** The session's pending question when it comes with others, answered step by step. */
+internal fun Session.severalQuestions(): Pending.Question? =
+    (pending as? Pending.Question)?.takeIf { it.several }
+
+/**
+ * What the composer says while several questions wait: the question shown takes a typed answer,
+ * by its name; otherwise the card answers them.
+ */
+internal fun stepPlaceholder(question: Pending.Question, steps: StepsState?): String {
+    val state = steps?.takeIf { it.pendingId == question.id }
+    val step = state?.step ?: 0
+    val item = question.items.getOrNull(step)
+    return when {
+        state?.sent == true || item == null -> "Answer the questions above"
+        item.takesText -> "Your answer to \"${stepName(question.items, step)}\"…"
+        else -> "Answer the questions above"
+    }
+}
 
 /**
  * The session's agent and state, `Claude · needs your input`; a working session's time counts

@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.amaankhan63.afk.data.connection.ConnectionState
 import io.github.amaankhan63.afk.data.connection.ERROR_DISCONNECTED
 import io.github.amaankhan63.afk.data.protocol.AfkError
+import io.github.amaankhan63.afk.data.protocol.Pending
 import io.github.amaankhan63.afk.data.protocol.Session
 import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
@@ -144,13 +145,16 @@ class SessionViewModel internal constructor(
     // A resume under way: a second tap meanwhile would start a second session.
     private var resuming = false
 
+    /** The answers so far to several questions asked together; the card and composer share them. */
+    val steps = QuestionSteps()
+
     val ui: StateFlow<SessionUiState> = combine(
         combine(watched, repo.strip(sessionId), repo.stats, ::Triple),
         stripChips,
         tab,
-        composer,
+        combine(composer, steps.state, ::Pair),
         repo.connection
-    ) { (watched, strip, stats), chips, selected, text, connection ->
+    ) { (watched, strip, stats), chips, selected, (text, stepsState), connection ->
         SessionUiState(
             watched.first,
             strip,
@@ -159,7 +163,8 @@ class SessionViewModel internal constructor(
             selected,
             text,
             connection,
-            workingSince = watched.second
+            workingSince = watched.second,
+            steps = stepsState
         )
     }.stateIn(
         viewModelScope,
@@ -214,6 +219,8 @@ class SessionViewModel internal constructor(
     fun sendLine(): Boolean {
         if (!connected()) return false
         val session = current.value
+        val several = (session?.pending as? Pending.Question)?.takeIf { it.several }
+        if (several != null) return answerStep(several)
         val question = session?.textQuestion()
         if (session?.pending != null && question == null) {
             errorEvents.trySend(AfkError(ERROR_PROMPT_WAITING, answerPromptHint(tab.value)))
@@ -271,6 +278,40 @@ class SessionViewModel internal constructor(
             repo.answerPending(sessionId, pendingId, choices, text, decision)
         }
         return true
+    }
+
+    /**
+     * The composer's text answers the question shown of several asked together, and the card moves
+     * to the next. A question shown that takes no typed answer, or the check step, takes none:
+     * [errors] says to answer the card.
+     */
+    private fun answerStep(question: Pending.Question): Boolean {
+        val text = composer.value
+        if (steps.shown(question)?.takesText != true || text.isBlank()) {
+            errorEvents.trySend(AfkError(ERROR_PROMPT_WAITING, answerPromptHint(tab.value)))
+            return false
+        }
+        composer.value = ""
+        steps.answer(question, StepAnswer(text = text), advance = true)
+        attachments.sent()
+        return true
+    }
+
+    /**
+     * Sends the answers to several questions asked together, once each has one, and returns whether
+     * they went out. While not connected nothing goes out: [errors] says so.
+     */
+    fun submitSteps(question: Pending.Question): Boolean {
+        val answers = steps.toSend(question) ?: return false
+        if (!connected()) return false
+        steps.sent(question)
+        request(answering = true) { repo.answerPending(sessionId, question.id, answers = answers) }
+        return true
+    }
+
+    /** Closes the agent's questions without answering them, as Esc does in its terminal. */
+    fun cancelQuestions() {
+        repo.ptyInput(sessionId, TerminalKeys.ESC)
     }
 
     /** Kills the session, or deletes it once ended; on success [closed] says so. */

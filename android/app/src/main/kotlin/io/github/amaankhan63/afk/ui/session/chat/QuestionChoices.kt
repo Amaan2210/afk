@@ -89,21 +89,22 @@ internal fun Question(
 /**
  * One answer of a question; [lead] is its number or checkbox. A button, or, when [checked] is not
  * null, a checkbox row: the whole row ticks, and screen readers hear whether it is ticked. Not
- * [enabled], it is faint and takes no tap.
+ * [enabled], it is faint and takes no tap. A [picked] button is marked as the answer given.
  */
 @Composable
-private fun Choice(
+internal fun Choice(
     label: String,
     onClick: () -> Unit,
     lead: @Composable () -> Unit,
     description: String? = null,
     recommended: Boolean = false,
     checked: Boolean? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    picked: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val palette = LocalAfkPalette.current
-    val selected = checked == true
+    val selected = checked == true || picked
     val color = if (selected) palette.accentSoft else colors.surfaceContainerLow
     val border = BorderStroke(1.dp, if (selected) palette.accent else colors.outline)
     val shape = MaterialTheme.shapes.small
@@ -168,7 +169,7 @@ private fun ChoiceContent(
 
 /** An option's number in a small disc, as the agent's terminal prompt numbers it. */
 @Composable
-private fun Number(n: Int) {
+internal fun Number(n: Int) {
     val colors = MaterialTheme.colorScheme
     Text(
         text = "$n",

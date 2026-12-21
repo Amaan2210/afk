@@ -2,6 +2,7 @@ package io.github.amaankhan63.afk.data.sessions
 
 import io.github.amaankhan63.afk.data.connection.ConnectionState
 import io.github.amaankhan63.afk.data.protocol.AfkError
+import io.github.amaankhan63.afk.data.protocol.ClientMessage
 import io.github.amaankhan63.afk.data.protocol.DaemonSettings
 import io.github.amaankhan63.afk.data.protocol.DaemonSettingsPatch
 import io.github.amaankhan63.afk.data.protocol.ServerMessage
@@ -50,7 +51,8 @@ class FakeSessionsRepository : SessionsRepository {
         val pendingId: String,
         val choices: List<Int>?,
         val text: String?,
-        val decision: String?
+        val decision: String?,
+        val answers: List<ClientMessage.AnswerItem>? = null
     )
 
     val created = mutableListOf<Create>()
@@ -203,9 +205,10 @@ class FakeSessionsRepository : SessionsRepository {
         pendingId: String,
         choices: List<Int>?,
         text: String?,
-        decision: String?
+        decision: String?,
+        answers: List<ClientMessage.AnswerItem>?
     ): Result<Unit> {
-        answers += Answer(id, pendingId, choices, text, decision)
+        this.answers += Answer(id, pendingId, choices, text, decision, answers)
         return answerResult
     }
 

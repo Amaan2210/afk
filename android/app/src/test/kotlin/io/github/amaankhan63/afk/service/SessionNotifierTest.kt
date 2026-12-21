@@ -97,6 +97,14 @@ class SessionNotifierTest {
         assertEquals(listOf("Open"), n.titles())
     }
 
+    /** Answered together on the card: a button would answer only the first. */
+    @Test fun severalQuestionsHaveOnlyOpen() {
+        val more = Pending.QuestionItem(null, "Which port?", false, true, emptyList())
+        val several = question(options = 2).copy(more = listOf(more))
+        val n = notifier().build(notify(pending = several))!!
+        assertEquals(listOf("Open"), n.titles())
+    }
+
     @Test fun shortQuestionKeepsOpenInTheFreeSlot() {
         val n = notifier().build(notify(pending = question(options = 1)))!!
         assertEquals(listOf("Option 1", "Reply", "Open"), n.titles())

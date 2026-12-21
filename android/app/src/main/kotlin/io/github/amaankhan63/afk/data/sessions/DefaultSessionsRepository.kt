@@ -165,9 +165,10 @@ class DefaultSessionsRepository(
         pendingId: String,
         choices: List<Int>?,
         text: String?,
-        decision: String?
+        decision: String?,
+        answers: List<ClientMessage.AnswerItem>?
     ): Result<Unit> = call(
-        ClientMessage.PendingAnswer(NO_ID, id, pendingId, choices, text, decision),
+        ClientMessage.PendingAnswer(NO_ID, id, pendingId, choices, text, decision, answers),
         read = ::acked
     )
 

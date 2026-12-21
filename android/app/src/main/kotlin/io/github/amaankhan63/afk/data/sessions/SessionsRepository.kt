@@ -2,6 +2,7 @@ package io.github.amaankhan63.afk.data.sessions
 
 import io.github.amaankhan63.afk.data.connection.ConnectionState
 import io.github.amaankhan63.afk.data.protocol.AfkError
+import io.github.amaankhan63.afk.data.protocol.ClientMessage
 import io.github.amaankhan63.afk.data.protocol.DaemonSettings
 import io.github.amaankhan63.afk.data.protocol.DaemonSettingsPatch
 import io.github.amaankhan63.afk.data.protocol.ServerMessage
@@ -108,7 +109,8 @@ interface SessionsRepository {
         pendingId: String,
         choices: List<Int>? = null,
         text: String? = null,
-        decision: String? = null
+        decision: String? = null,
+        answers: List<ClientMessage.AnswerItem>? = null
     ): Result<Unit>
 
     /** The slash commands session [id]'s agent offers, sorted by name. */

@@ -48,7 +48,8 @@ import kotlinx.coroutines.launch
  * rather than "No messages yet" for a thread that may have many. A sub-agent's card opens its
  * thread through [onOpenThread]; a question's or permission's card answers through [onAnswer],
  * which says whether the answer went out; "Other…" focuses the composer through
- * [onFocusComposer], and is not offered without one (a sub-agent's thread).
+ * [onFocusComposer], and is not offered without one (a sub-agent's thread). Several questions asked
+ * together are answered step by step through [steps].
  *
  * Runs of tool calls fold into one row each (see [chatRows]). While the agent works, [activity]
  * says what it is doing on a line under the last row.
@@ -69,7 +70,8 @@ fun ChatTab(
     activity: String? = null,
     hasOlder: Boolean = false,
     loadingOlder: Boolean = false,
-    onLoadOlder: () -> Unit = {}
+    onLoadOlder: () -> Unit = {},
+    steps: StepsCard? = null
 ) {
     val rows = remember(events) { events?.filter(::hasRow)?.let(::chatRows) }
     val list = rememberLazyListState()
@@ -134,7 +136,8 @@ fun ChatTab(
                             onToggleTool = { expanded = expanded.toggled(row.key) },
                             onOpenThread = onOpenThread,
                             onAnswer = onAnswer,
-                            onFocusComposer = onFocusComposer
+                            onFocusComposer = onFocusComposer,
+                            steps = steps
                         )
 
                         is ChatRow.Tools -> ToolGroupRow(
