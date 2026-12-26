@@ -86,4 +86,14 @@ describe("renderQr", () => {
     const qr = renderQr({ afk: 1, host: "100.1.1.1", port: 2350, token: "t" });
     expect(qr.split("\n").length).toBeGreaterThan(5);
   });
+
+  it("has a light border around the code, rows all one width", () => {
+    const rows = renderQr({ afk: 1, host: "100.1.1.1", port: 2350, token: "t" }).split("\n");
+    const width = rows[0]!.length;
+    expect(rows.every((row) => row.length === width)).toBe(true);
+    for (const row of [rows[0]!, rows[1]!, rows.at(-1)!, rows.at(-2)!]) {
+      expect(row).toBe("\u2588".repeat(width));
+    }
+    for (const row of rows) expect(row.slice(0, 3) + row.slice(-3)).toBe("\u2588".repeat(6));
+  });
 });

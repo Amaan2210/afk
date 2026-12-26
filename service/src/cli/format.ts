@@ -58,9 +58,25 @@ export function pairPayload(host: string, token: string, port: number = DEFAULT_
   return { afk: 1, host, port, token };
 }
 
+/** A full block: a light square on a dark terminal, two rows high in `small` codes. */
+const LIGHT = "\u2588";
+
+/** Light squares added on each side, for a border of 4: qrcode-terminal draws only 1. */
+const BORDER_COLS = 3;
+const BORDER_ROWS = 2;
+
+/**
+ * The pairing QR code for a terminal. Light squares are blocks and dark ones the terminal's
+ * background, so on a dark terminal the code is dark on light, with a light border 4 squares wide
+ * that scanners need around it.
+ */
 export function renderQr(payload: object): string {
   let out = "";
   // With `small`, qrcode-terminal calls back synchronously.
   qrcode.generate(JSON.stringify(payload), { small: true }, (code) => (out = code));
-  return out.replace(/\n+$/, "");
+  const rows = out.replace(/\n+$/, "").split("\n");
+  const side = LIGHT.repeat(BORDER_COLS);
+  const full = LIGHT.repeat((rows[0]?.length ?? 0) + 2 * BORDER_COLS);
+  const edge = Array<string>(BORDER_ROWS).fill(full);
+  return [...edge, ...rows.map((row) => side + row + side), ...edge].join("\n");
 }
