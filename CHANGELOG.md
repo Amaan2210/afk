@@ -28,6 +28,8 @@ All notable changes to this project are documented in this file. The format is b
 - Codex's own notes (plugins, skills, sub-agent notices) stay out of Chat.
 - Esc on the Chat tab puts a stopped Claude message back in the Chat box also once Claude's
   reply has begun, while no reply text shows; Claude itself gives it back only before that.
+- The phone reads the `afk pair` QR code more reliably: it has a wider light border, and the
+  scanner also reads light-on-dark codes.
 
 ## [1.0.2] - 2026-12-18
 
