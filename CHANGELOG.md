@@ -26,6 +26,8 @@ All notable changes to this project are documented in this file. The format is b
 - Esc before Codex replies removes the stopped message from Chat.
 - The "finished" notification says the reply that just ended the turn, not the one before.
 - Codex's own notes (plugins, skills, sub-agent notices) stay out of Chat.
+- Esc on the Chat tab puts a stopped Claude message back in the Chat box also once Claude's
+  reply has begun, while no reply text shows; Claude itself gives it back only before that.
 
 ## [1.0.2] - 2026-12-18
 
