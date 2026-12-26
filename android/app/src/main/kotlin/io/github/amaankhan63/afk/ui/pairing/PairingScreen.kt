@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 
@@ -276,3 +277,5 @@ private fun scanOptions(): ScanOptions = ScanOptions()
     .setBeepEnabled(false)
     // Follows the device's rotation; the manifest lifts zxing's landscape-only declaration.
     .setOrientationLocked(false)
+    // Also light on dark, as a terminal with a light theme shows the code.
+    .addExtra(Intents.Scan.SCAN_TYPE, Intents.Scan.MIXED_SCAN)

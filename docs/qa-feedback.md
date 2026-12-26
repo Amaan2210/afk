@@ -583,6 +583,19 @@ Screenshots stay with the owner. Do not commit.
 - [x] **R11-11. The "finished" notification says the previous reply.** Claude can end its turn
   before writing the reply to its file; the laptop now takes the reply Claude sends with the end.
 
+## Feedback round 12 (2026-12-26, v1.0.2)
+
+- [x] **R12-1. Esc in Chat stops a Claude message but does not put it back in the Chat box.**
+  Claude gives a message back only if Esc comes within about 1 to 2 seconds, before its reply
+  begins, even unseen; in Terminal too. Now, if no reply text shows in Chat yet, the app puts
+  Chat's copy back once the turn has stopped.
+- [x] **R12-2. Chat showed another conversation than Terminal.** Not an app fault: test Claudes
+  run from inside this session took its AFK id and hooks and told the laptop they were it. Probes
+  now unset `AFK_SESSION_ID`; the session was pointed back at its own file.
+- [x] **R12-3. The phone often does not read the `afk pair` QR code.** qrcode-terminal leaves a
+  light border 1 square wide; scanners want 4. The laptop now draws 4, and the scanner also reads
+  light-on-dark codes.
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):
