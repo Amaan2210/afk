@@ -257,22 +257,52 @@ class SessionViewModel internal constructor(
     /**
      * Waits for the stopped message, in Claude's input box or, for Codex, among the messages it
      * took back, then puts it in the composer.
+     *
+     * Claude gives a message back only if Esc comes before its reply begins, even unseen. One it
+     * keeps, with no reply text in Chat yet, comes from Chat once the turn has stopped and the
+     * box is still empty.
      */
     private fun takeBackStopped() {
         takingBack?.cancel()
-        if (current.value?.kind == SessionKind.codex) return takeBackFromChat()
+        val session = current.value
+        if (session?.kind == SessionKind.codex) return takeBackFromChat()
+        val unanswered = if (
+            session?.kind == SessionKind.claude && session.state == SessionState.working
+        ) {
+            unansweredMessage()
+        } else {
+            null
+        }
         takingBack = viewModelScope.launch {
             var waited = 0L
             while (waited < STOPPED_TEXT_WAIT_MS) {
                 delay(CARRY_POLL_MS)
                 waited += CARRY_POLL_MS
                 if (tab.value != SessionTab.Chat) return@launch
-                if (bridge.agentInput(inputBox()) is ClaudeInput.Typed) {
+                val box = bridge.agentInput(inputBox())
+                if (box is ClaudeInput.Typed) {
                     carry.toChat()
+                    return@launch
+                }
+                val stopped = current.value?.state != SessionState.working
+                val kept = waited >= KEPT_MESSAGE_WAIT_MS && stopped && box == ClaudeInput.Empty
+                if (unanswered != null && kept) {
+                    setComposer(appended(composer.value, unanswered))
                     return@launch
                 }
             }
         }
+    }
+
+    /** The latest message in Chat, while no text of a reply to it shows; else null. */
+    private fun unansweredMessage(): String? {
+        val events = chat.events.value.orEmpty().filter { !it.dropped }
+        val last = events.indexOfLast { it.kind == ChatKind.user }
+        if (last < 0) return null
+        val replied = events.drop(last + 1).any {
+            it.kind == ChatKind.assistant && !it.text.isNullOrBlank()
+        }
+        return if (replied) null else events[last].text?.takeIf { it.isNotBlank() }
     }
 
     /** Waits for Codex to take back the message it was stopped on, then puts its text back. */
@@ -424,6 +454,12 @@ class SessionViewModel internal constructor(
 
         /** How long Claude has to put a stopped message back in its input box. */
         const val STOPPED_TEXT_WAIT_MS = 3_000L
+
+        /**
+         * How long after Esc Chat's copy of a message Claude kept goes back: Claude gives one back
+         * within about 300 ms.
+         */
+        const val KEPT_MESSAGE_WAIT_MS = 1_000L
         const val DEFAULT_COLS = 80
         const val DEFAULT_ROWS = 24
 

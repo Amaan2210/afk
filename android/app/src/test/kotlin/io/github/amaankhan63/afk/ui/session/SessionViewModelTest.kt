@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelStore
 import io.github.amaankhan63.afk.data.connection.ConnectionState
 import io.github.amaankhan63.afk.data.connection.ERROR_DISCONNECTED
 import io.github.amaankhan63.afk.data.protocol.AfkError
+import io.github.amaankhan63.afk.data.protocol.ChatKind
 import io.github.amaankhan63.afk.data.protocol.ClientMessage
 import io.github.amaankhan63.afk.data.protocol.ModelInfo
 import io.github.amaankhan63.afk.data.protocol.Pending
@@ -11,10 +12,12 @@ import io.github.amaankhan63.afk.data.protocol.SessionKind
 import io.github.amaankhan63.afk.data.protocol.SessionState
 import io.github.amaankhan63.afk.data.protocol.SlashCommand
 import io.github.amaankhan63.afk.data.protocol.Strip
+import io.github.amaankhan63.afk.data.sessions.ChatUpdate
 import io.github.amaankhan63.afk.data.sessions.ComposerDrafts
 import io.github.amaankhan63.afk.data.sessions.FakeSessionsRepository
 import io.github.amaankhan63.afk.data.sessions.HELLO
 import io.github.amaankhan63.afk.data.sessions.PtyFrame
+import io.github.amaankhan63.afk.data.sessions.chatEvent
 import io.github.amaankhan63.afk.data.sessions.session
 import io.github.amaankhan63.afk.data.uploads.PickedFile
 import io.github.amaankhan63.afk.data.uploads.PickedFiles
@@ -36,6 +39,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -308,6 +312,68 @@ class SessionViewModelTest {
         repo.ptyFrames("s_1").tryEmit(PtyFrame.Data(ClaudeScreens.empty()))
         advanceTimeBy(2_000)
         assertEquals("fix the bug", vm.composerText)
+    }
+
+    /**
+     * Once its reply has begun, unseen, Claude keeps a message Esc stops: with no reply text in
+     * Chat, Chat's copy goes back to the composer once the turn has stopped.
+     */
+    @Test fun escOnChatBringsBackAMessageClaudeKept() = runTest {
+        repo.connection.value = ConnectionState.Connected(HELLO)
+        repo.sessions.value =
+            listOf(session(id = "s_1", kind = SessionKind.claude, state = SessionState.working))
+        collecting(vm.chat.events)
+        runCurrent()
+        repo.chatUpdates("s_1").tryEmit(
+            ChatUpdate.Snapshot(
+                listOf(
+                    chatEvent("e1", "an old reply"),
+                    chatEvent("e2", "write a story").copy(kind = ChatKind.user)
+                )
+            )
+        )
+        runCurrent()
+        vm.attachTerminal()
+        vm.selectTab(SessionTab.Chat)
+        repo.ptyFrames("s_1").tryEmit(PtyFrame.Data(ClaudeScreens.empty()))
+
+        vm.sendKeys(TerminalKeys.ESC)
+        advanceTimeBy(500)
+        repo.sessions.value =
+            listOf(session(id = "s_1", kind = SessionKind.claude, state = SessionState.idle))
+        advanceTimeBy(400)
+        assertEquals("", vm.composerText)
+
+        advanceTimeBy(300)
+        assertEquals("write a story", vm.composerText)
+        assertArrayEquals(TerminalKeys.ESC, repo.lastInput)
+    }
+
+    /** Once reply text shows, Esc only stops it. */
+    @Test fun escOnChatAfterReplyTextLeavesTheComposer() = runTest {
+        repo.connection.value = ConnectionState.Connected(HELLO)
+        repo.sessions.value =
+            listOf(session(id = "s_1", kind = SessionKind.claude, state = SessionState.working))
+        collecting(vm.chat.events)
+        runCurrent()
+        repo.chatUpdates("s_1").tryEmit(
+            ChatUpdate.Snapshot(
+                listOf(
+                    chatEvent("e1", "write a story").copy(kind = ChatKind.user),
+                    chatEvent("e2", "Once upon a time")
+                )
+            )
+        )
+        runCurrent()
+        vm.attachTerminal()
+        vm.selectTab(SessionTab.Chat)
+        repo.ptyFrames("s_1").tryEmit(PtyFrame.Data(ClaudeScreens.empty()))
+
+        vm.sendKeys(TerminalKeys.ESC)
+        repo.sessions.value =
+            listOf(session(id = "s_1", kind = SessionKind.claude, state = SessionState.idle))
+        advanceTimeBy(5_000)
+        assertEquals("", vm.composerText)
     }
 
     @Test fun escOnTheTerminalTabLeavesTheTextThere() = runTest {
