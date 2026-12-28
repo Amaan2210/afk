@@ -153,7 +153,7 @@ private class BoxRows(private val emulator: TerminalEmulator, private val mark: 
         val text = text(row)
         if (text.length < cols / 2) return false
         if (text.all { it == RULE }) return true
-        return text.startsWith("$RULE$RULE") && text.last() == RULE &&
-            text.count { it == RULE } >= cols / 4
+        val framed = text.startsWith("$RULE$RULE") && text.last() == RULE
+        return framed && text.count { it == RULE } >= cols / 4
     }
 }
