@@ -596,6 +596,15 @@ Screenshots stay with the owner. Do not commit.
   light border 1 square wide; scanners want 4. The laptop now draws 4, and the scanner also reads
   light-on-dark codes.
 
+## Feedback round 13 (2026-12-28, v1.1.0)
+
+- [x] **R13-1. Esc in Chat still did not put the message back, in a named conversation.** Claude
+  writes the conversation's name into the line above its box (`──── Forvia Queries ─`), so the
+  app did not find the box. It now reads that line too.
+- [x] **R13-2. A message from another Claude session showed in Terminal, not in Chat.** Claude
+  writes it as its own line, which Chat left out. It now shows as a card headed "From" and the
+  sending session's name.
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):

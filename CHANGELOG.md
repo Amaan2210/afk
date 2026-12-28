@@ -6,6 +6,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- Chat shows a message another Claude session sent, as a card headed "From" and that session's
+  name (`ChatEvent.from`).
+
+### Fixed
+
+- Esc in Chat did not put a stopped message back in a named Claude conversation: the name in
+  the line above Claude's box hid the box from the app.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added
