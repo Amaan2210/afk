@@ -72,6 +72,13 @@ class ClaudeInputBoxTest {
         assertEquals(ClaudeInput.Typed(text, text.length + 1), input)
     }
 
+    @Test fun aNamedConversationsNameInTheRuleAboveIsRead() = runTest {
+        // As Claude Code 2.1.358 draws a conversation named with /rename.
+        val named = "─".repeat(COLS - 17) + " Forvia Queries ─"
+        val bytes = screen(listOf(named, "❯ hello there", RULE), row = 1, col = 13)
+        assertEquals(ClaudeInput.Typed("hello there", 11), read(bytes))
+    }
+
     @Test fun nothingWhenTheCursorIsNotAfterTheText() = runTest {
         assertNull(read(screen(listOf(RULE, "❯ hello there", RULE), row = 1, col = 5)))
     }

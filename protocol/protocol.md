@@ -130,6 +130,7 @@ interface ChatEvent {
     toolUses: number;
   };
   pending?: Pending; // question, permission
+  from?: string; // on a user event another Claude session sent: that session's name
   dropped?: boolean; // on a branch the user replaced: clients hide it
   turn?: { phase: "start" | "end" };
 }

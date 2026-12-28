@@ -294,10 +294,13 @@ class SessionViewModel internal constructor(
         }
     }
 
-    /** The latest message in Chat, while no text of a reply to it shows; else null. */
+    /**
+     * The user's latest message in Chat, while no text of a reply to it shows; else null. Another
+     * session's message is not the user's to take back.
+     */
     private fun unansweredMessage(): String? {
         val events = chat.events.value.orEmpty().filter { !it.dropped }
-        val last = events.indexOfLast { it.kind == ChatKind.user }
+        val last = events.indexOfLast { it.kind == ChatKind.user && it.from == null }
         if (last < 0) return null
         val replied = events.drop(last + 1).any {
             it.kind == ChatKind.assistant && !it.text.isNullOrBlank()

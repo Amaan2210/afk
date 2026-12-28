@@ -1,6 +1,7 @@
 package io.github.amaankhan63.afk.ui.session.chat
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -59,7 +61,11 @@ fun ChatEventRow(
     val subagent = event.subagent
     val pending = event.pending
     val kind = event.kind
+    val from = event.from
     when {
+        kind == ChatKind.user && from != null ->
+            OtherSessionMessage(event, from, modifier.padding(vertical = MESSAGE_GAP))
+
         kind == ChatKind.user -> Column(
             modifier.padding(top = MESSAGE_GAP),
             verticalArrangement = Arrangement.spacedBy(MESSAGE_GAP)
@@ -101,6 +107,33 @@ private fun UserBubble(text: String, modifier: Modifier) {
                 )
             }
         }
+    }
+}
+
+/** A card across the row, rounded all round: not the user's bubble, not the agent's text. */
+private val OTHER_SESSION_SHAPE = RoundedCornerShape(12.dp)
+
+/**
+ * A message another Claude session sent: a card across the row, headed "From" and that
+ * session's name, so it does not read as the user's own.
+ */
+@Composable
+private fun OtherSessionMessage(event: ChatEvent, from: String, modifier: Modifier) {
+    val palette = LocalAfkPalette.current
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(palette.surface, OTHER_SESSION_SHAPE)
+            .border(1.dp, palette.border, OTHER_SESSION_SHAPE)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            "From $from",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium
+        )
+        AssistantText(event, Modifier)
     }
 }
 
