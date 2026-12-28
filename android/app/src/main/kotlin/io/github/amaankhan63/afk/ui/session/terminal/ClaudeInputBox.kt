@@ -145,8 +145,15 @@ private class BoxRows(private val emulator: TerminalEmulator, private val mark: 
         return text.firstOrNull() == mark && (text.length == 1 || text[1] == ' ')
     }
 
+    /**
+     * A line of [RULE]s. Claude Code 2.1 writes a named conversation's name into the line above
+     * its box (`──── Forvia Queries ─`), so text between rules counts too.
+     */
     fun isRule(row: Int): Boolean {
         val text = text(row)
-        return text.length >= cols / 2 && text.all { it == RULE }
+        if (text.length < cols / 2) return false
+        if (text.all { it == RULE }) return true
+        return text.startsWith("$RULE$RULE") && text.last() == RULE &&
+            text.count { it == RULE } >= cols / 4
     }
 }
