@@ -376,6 +376,33 @@ class SessionViewModelTest {
         assertEquals("", vm.composerText)
     }
 
+    /** Esc stops work on another session's message, but that message is not the user's. */
+    @Test fun escOnChatLeavesAnotherSessionsMessageOut() = runTest {
+        repo.connection.value = ConnectionState.Connected(HELLO)
+        repo.sessions.value =
+            listOf(session(id = "s_1", kind = SessionKind.claude, state = SessionState.working))
+        collecting(vm.chat.events)
+        runCurrent()
+        repo.chatUpdates("s_1").tryEmit(
+            ChatUpdate.Snapshot(
+                listOf(
+                    chatEvent("e1", "an old reply"),
+                    chatEvent("e2", "build part 2").copy(kind = ChatKind.user, from = "Planner")
+                )
+            )
+        )
+        runCurrent()
+        vm.attachTerminal()
+        vm.selectTab(SessionTab.Chat)
+        repo.ptyFrames("s_1").tryEmit(PtyFrame.Data(ClaudeScreens.empty()))
+
+        vm.sendKeys(TerminalKeys.ESC)
+        repo.sessions.value =
+            listOf(session(id = "s_1", kind = SessionKind.claude, state = SessionState.idle))
+        advanceTimeBy(5_000)
+        assertEquals("", vm.composerText)
+    }
+
     @Test fun escOnTheTerminalTabLeavesTheTextThere() = runTest {
         repo.connection.value = ConnectionState.Connected(HELLO)
         repo.sessions.value = listOf(session(id = "s_1", kind = SessionKind.claude))

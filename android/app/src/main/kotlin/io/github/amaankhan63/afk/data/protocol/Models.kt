@@ -148,6 +148,8 @@ data class ChatEvent(
     val turn: TurnInfo? = null,
     /** What a slash command the user ran printed, on that command's `user` event. */
     val output: String? = null,
+    /** On a `user` event another Claude session sent, not the user: that session's name. */
+    val from: String? = null,
     val dropped: Boolean = false
 )
 
