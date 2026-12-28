@@ -58,6 +58,8 @@ export class ClaudeTranscriptNormalizer {
   private readonly emitted = new Map<string, ChatEvent[]>();
   /** The latest event, while it is a slash command the user ran: its output comes next. */
   private command: ChatEvent | undefined;
+  /** Messages from other sessions already shown, by message id. */
+  private readonly peers = new Set<string>();
 
   constructor(private readonly threadId: string) {}
 
@@ -88,7 +90,10 @@ export class ClaudeTranscriptNormalizer {
     const uuid = line.uuid;
     const parent = typeof line.parentUuid === "string" ? line.parentUuid : undefined;
     // A message taken into a running turn replaces nothing: Esc cannot take it back.
-    const isTyped = line.type === "user" && events.some((e) => e.kind === "user" && e.id === uuid);
+    // Another session's message is not the user's either.
+    const isTyped =
+      line.type === "user" &&
+      events.some((e) => e.kind === "user" && e.id === uuid && e.from === undefined);
     const dropped: ChatEvent[] = [];
     if (parent !== undefined) {
       const siblings = this.children.get(parent) ?? [];
@@ -152,6 +157,10 @@ export class ClaudeTranscriptNormalizer {
     if (!isRecord(line.message)) return [];
     const at = typeof line.timestamp === "string" ? line.timestamp : this.fallbackTime();
     const uuid = typeof line.uuid === "string" ? line.uuid : undefined;
+    if (line.type === "user") {
+      const peer = this.peerMessage(line.origin, uuid, at);
+      if (peer !== undefined) return peer;
+    }
     const blocks = contentBlocks(line.message.content);
     // After /compact, Claude Code writes its summary of the conversation as a user line. The
     // user did not type it, and the terminal shows only "Compacted".
@@ -284,12 +293,39 @@ export class ClaudeTranscriptNormalizer {
   private queuedLine(line: Record<string, unknown>): ChatEvent[] {
     const queued = line.attachment;
     if (!isRecord(queued) || queued.type !== "queued_command") return [];
+    const at = typeof line.timestamp === "string" ? line.timestamp : this.fallbackTime();
+    const uuid = typeof line.uuid === "string" ? line.uuid : undefined;
+    const peer = this.peerMessage(queued.origin, uuid, at);
+    if (peer !== undefined) return peer;
     if (!isRecord(queued.origin) || queued.origin.kind !== "human") return [];
     const text = typeof queued.prompt === "string" ? typedByUser(queued.prompt) : undefined;
-    if (text === undefined || typeof line.uuid !== "string") return [];
-    const at = typeof line.timestamp === "string" ? line.timestamp : this.fallbackTime();
+    if (text === undefined || uuid === undefined) return [];
     this.lastAt = at;
-    return [this.event(line.uuid, at, "user", { text })];
+    return [this.event(uuid, at, "user", { text })];
+  }
+
+  /**
+   * A message another Claude session sent, from the `origin` (`kind` peer) Claude Code gives the
+   * line: a user line when Claude was idle, a `queued_command` attachment when it was working.
+   * Undefined when `origin` is not one; no events for a message already shown.
+   */
+  private peerMessage(
+    origin: unknown,
+    uuid: string | undefined,
+    at: string,
+  ): ChatEvent[] | undefined {
+    if (!isRecord(origin) || origin.kind !== "peer") return undefined;
+    const text = typeof origin.body === "string" ? origin.body.trim() : "";
+    if (text === "" || uuid === undefined) return [];
+    const key = typeof origin.msg_id === "string" ? origin.msg_id : uuid;
+    if (this.peers.has(key)) return [];
+    this.peers.add(key);
+    const from =
+      typeof origin.name === "string" && origin.name.trim() !== ""
+        ? origin.name.trim()
+        : "Another session";
+    this.lastAt = at;
+    return [this.event(uuid, at, "user", { text, from })];
   }
 
   private userLine(

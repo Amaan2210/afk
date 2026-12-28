@@ -1701,6 +1701,9 @@
                   "output": {
                     "type": "string"
                   },
+                  "from": {
+                    "type": "string"
+                  },
                   "dropped": {
                     "type": "boolean"
                   }
@@ -1982,6 +1985,9 @@
                   "additionalProperties": true
                 },
                 "output": {
+                  "type": "string"
+                },
+                "from": {
                   "type": "string"
                 },
                 "dropped": {
@@ -2269,6 +2275,9 @@
                     "additionalProperties": true
                   },
                   "output": {
+                    "type": "string"
+                  },
+                  "from": {
                     "type": "string"
                   },
                   "dropped": {
@@ -3163,6 +3172,9 @@
           "additionalProperties": true
         },
         "output": {
+          "type": "string"
+        },
+        "from": {
           "type": "string"
         },
         "dropped": {

@@ -526,7 +526,7 @@ describe("messages sent while Claude works", () => {
     ]);
   });
 
-  it("leaves out task notifications, other sessions' messages and other attachments", () => {
+  it("leaves out task notifications, empty messages from other sessions and other attachments", () => {
     const m = new ClaudeTranscriptNormalizer("main");
     const note = "<task-notification><task-id>b1</task-id></task-notification>";
     expect(m.push(queued("q1", note, "task-notification"))).toEqual([]);
@@ -545,6 +545,76 @@ describe("messages sent while Claude works", () => {
       message: { role: "user", content: "second" },
     };
     expect(m.push(typed).map((e) => [e.id, e.dropped])).toEqual([["u2", undefined]]);
+  });
+});
+
+describe("messages from another Claude session", () => {
+  const T2 = "2026-12-28T10:40:50.336Z";
+  const origin = (body: string, msgId = "m1") => ({
+    kind: "peer",
+    from: "uds:\\\\.\\pipe\\LOCAL\\cc-msg-1",
+    msg_id: msgId,
+    name: "Parts List Scanning",
+    fromMode: "bypass",
+    body,
+    verifiedLocal: true,
+  });
+  const wrapped = (body: string) =>
+    `Another Claude session sent a message:\n<cross-session-message from-name="Parts List Scanning">\n${body}\n</cross-session-message>`;
+  // As Claude Code 2.1.358 writes one that arrives while Claude is idle.
+  const idle = (uuid: string, body: string, msgId?: string) => ({
+    type: "user",
+    uuid,
+    parentUuid: "a1",
+    timestamp: T2,
+    isMeta: true,
+    origin: origin(body, msgId),
+    message: { role: "user", content: wrapped(body) },
+  });
+  // And one that arrives while it works.
+  const busy = (uuid: string, body: string, msgId?: string) => ({
+    type: "attachment",
+    uuid,
+    parentUuid: "a1",
+    timestamp: T2,
+    attachment: {
+      type: "queued_command",
+      prompt: wrapped(body),
+      commandMode: "prompt",
+      isMeta: true,
+      origin: origin(body, msgId),
+    },
+  });
+  const shown = (id: string, text: string) => ({
+    id,
+    threadId: "main",
+    at: T2,
+    kind: "user",
+    text,
+    from: "Parts List Scanning",
+  });
+
+  it("shows one that arrives while Claude is idle, with the session's name", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    expect(m.push(idle("p1", "Build plan part 2"))).toEqual([shown("p1", "Build plan part 2")]);
+  });
+
+  it("shows one that arrives while Claude works", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    expect(m.push(busy("p1", "Build plan part 2"))).toEqual([shown("p1", "Build plan part 2")]);
+  });
+
+  it("shows the same message once", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    m.push(busy("p1", "Build plan part 2"));
+    expect(m.push(idle("p2", "Build plan part 2"))).toEqual([]);
+    expect(m.push(idle("p3", "Another plan", "m2"))).toEqual([shown("p3", "Another plan")]);
+  });
+
+  it("does not replace the user's message under the same line", () => {
+    const m = new ClaudeTranscriptNormalizer("main");
+    m.push(user("u1", "Hello", { parentUuid: "a1" }));
+    expect(m.push(idle("p1", "Build plan part 2")).some((e) => e.dropped)).toBe(false);
   });
 });
 
