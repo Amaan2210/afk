@@ -123,6 +123,7 @@ private fun TerminalView.takeOver(bridge: TerminalBridge, shown: Shown) {
     shown.redraw = redraw
     bridge.onScreenChanged = redraw
     bridge.toggleKeyboard = ::toggleSoftKeyboard
+    bridge.showKeyboard = ::showSoftKeyboard
     bridge.resetKeyboard = ::restartKeyboard
     // A selection is of text the snapshot replaced; held, it would also keep the view still.
     bridge.onSnapshot = { if (isSelectingText) stopTextSelectionMode() }
@@ -175,6 +176,7 @@ private fun TerminalBridge.release(shown: Shown) {
     if (onScreenChanged !== shown.redraw) return
     onScreenChanged = null
     toggleKeyboard = null
+    showKeyboard = null
     resetKeyboard = null
     onSnapshot = null
     session.onCopyText = null

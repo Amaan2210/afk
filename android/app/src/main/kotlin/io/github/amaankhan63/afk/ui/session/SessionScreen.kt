@@ -161,6 +161,20 @@ fun SessionScreen(
             pager.animateScrollToPage(page)
         }
     }
+    // The keyboard follows a change of tab: left on the other tab's input, out of sight, what is
+    // typed would land there, and the pager would scroll back to show it.
+    val imeOpen by rememberUpdatedState(WindowInsets.isImeVisible)
+    var keyboardTab by remember { mutableStateOf(tab) }
+    LaunchedEffect(tab) {
+        if (keyboardTab == tab) return@LaunchedEffect
+        keyboardTab = tab
+        if (!imeOpen) return@LaunchedEffect
+        when (tab) {
+            SessionTab.Terminal -> viewModel.bridge.showKeyboard?.invoke()
+            // Its page is kept composed beside the terminal's, so the field is there to focus.
+            SessionTab.Chat -> runCatching { composerFocus.requestFocus() }
+        }
+    }
     LaunchedEffect(pager, hasChat) {
         // A terminal alone has no tab to select.
         if (!hasChat) return@LaunchedEffect
