@@ -605,6 +605,13 @@ Screenshots stay with the owner. Do not commit.
   writes it as its own line, which Chat left out. It now shows as a card headed "From" and the
   sending session's name.
 
+## Feedback round 14 (2026-12-29, v1.1.0)
+
+- [x] **R14-1. Typing in Terminal jumped to Chat.** After a change from Chat to Terminal with the
+  keyboard open, the keyboard stayed on Chat's box, out of sight: what was typed went there, and
+  the screen scrolled to show it. A change of tab with the keyboard open now moves the keyboard
+  to that tab's input, both ways.
+
 ## Fix log
 
 Decisions taken before the fixes (owner, 2026-11-12):

@@ -15,6 +15,8 @@ All notable changes to this project are documented in this file. The format is b
 
 - Esc in Chat did not put a stopped message back in a named Claude conversation: the name in
   the line above Claude's box hid the box from the app.
+- Typing on the Terminal tab could jump to Chat: after a change of tab with the keyboard open,
+  the keyboard stayed on Chat's box. It now moves to the tab's input.
 
 ## [1.1.0] - 2026-12-26
 
