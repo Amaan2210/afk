@@ -171,6 +171,7 @@ fun SessionScreen(
         if (!imeOpen) return@LaunchedEffect
         when (tab) {
             SessionTab.Terminal -> viewModel.bridge.showKeyboard?.invoke()
+
             // Its page is kept composed beside the terminal's, so the field is there to focus.
             SessionTab.Chat -> runCatching { composerFocus.requestFocus() }
         }
