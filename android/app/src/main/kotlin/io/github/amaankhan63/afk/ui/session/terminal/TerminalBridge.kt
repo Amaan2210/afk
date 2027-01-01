@@ -55,6 +55,13 @@ class TerminalBridge(
      */
     var toggleKeyboard: (() -> Unit)? = null
 
+    /**
+     * Focuses the terminal's view and opens the keyboard on it; [TerminalHost] sets it while it
+     * shows one. A change to the Terminal tab with the keyboard open calls it, so typing goes on
+     * in the terminal rather than in Chat's box out of sight.
+     */
+    var showKeyboard: (() -> Unit)? = null
+
     val session = AfkTerminalSession(
         client = ScreenClient(),
         onInput = {
